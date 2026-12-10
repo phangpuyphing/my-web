@@ -62,6 +62,7 @@ local S = {
 local added = {}          -- { obj = Instance, group = "korblox" | ... }
 local hidden = {}         -- [BasePart] = group
 local hideOwnAcc = false  -- sembunyikan accessory sendiri selama copy avatar
+local hideSelf = false    -- sembunyikan seluruh karakter saat clone avatar aktif
 local hideConn = nil
 local ui = {}
 local notify = function() end
@@ -120,6 +121,16 @@ local function refreshHide()
                     if h and h:IsA("BasePart") then
                         h.LocalTransparencyModifier = 1
                     end
+                end
+            end
+        end
+    end
+    if hideSelf then
+        local c = char()
+        if c then
+            for _, p in ipairs(c:GetDescendants()) do
+                if p:IsA("BasePart") then
+                    p.LocalTransparencyModifier = 1
                 end
             end
         end
@@ -676,12 +687,35 @@ local function copyAvatar(target)
     end
 end
 
-local function copyByUsername(name)
-    name = tostring(name or ""):match("^%s*(.-)%s*$")
-    if name == "" then
-        notify("Username masih kosong")
+local copied = {}
+local cloneModel = nil
+local cloneConn = nil
+local cloneAnim = {}
+
+local function clearClone()
+    if cloneConn then
+        cloneConn:Disconnect()
+        cloneConn = nil
+    end
+    if cloneModel then
+        pcall(function()
+            cloneModel:Destroy()
+        end)
+        cloneModel = nil
+    end
+    cloneAnim = {}
+    hideSelf = false
+end
+
+local function copyByUsernameExact(name)
+    local Players = game:GetService("Players")
+    local myChar = char()
+    local myHRP = myChar and myChar:FindFirstChild("HumanoidRootPart")
+    if not myChar or not myHRP then
+        notify("Karakter belum siap")
         return
     end
+
     local ok, uid = pcall(function()
         return Players:GetUserIdFromNameAsync(name)
     end)
@@ -689,20 +723,89 @@ local function copyByUsername(name)
         notify("Username tidak ditemukan")
         return
     end
+
     local ok2, model = pcall(function()
         return Players:CreateHumanoidModelFromUserId(uid)
     end)
     if not ok2 or not model then
-        notify("Gagal ambil avatar dari Roblox")
+        notify("Gagal ambil avatar")
         return
     end
-    local done = copyAppearanceFrom(model)
-    pcall(function()
-        model:Destroy()
-    end)
-    if done then
-        notify("Avatar " .. name .. " disalin (visual)")
+
+    clearClone()
+
+    -- buang script/sound dari model
+    for _, d in ipairs(model:GetDescendants()) do
+        if d:IsA("Script") or d:IsA("LocalScript") or d:IsA("Sound") then
+            d:Destroy()
+        end
     end
+
+    local chrp = model:FindFirstChild("HumanoidRootPart")
+    local chum = model:FindFirstChildOfClass("Humanoid")
+    if not chrp or not chum then
+        model:Destroy()
+        notify("Model avatar tidak lengkap")
+        return
+    end
+
+    chum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+    chrp.Anchored = true
+    chrp.CFrame = myHRP.CFrame
+    model.Name = "IPUYAvatar"
+    model.Parent = workspace
+
+    cloneModel = model
+    hideSelf = true
+    ensureHideLoop()
+
+    local RunService = game:GetService("RunService")
+    cloneConn = RunService.RenderStepped:Connect(function()
+        local c = char()
+        local hrp = c and c:FindFirstChild("HumanoidRootPart")
+        local myHum = c and c:FindFirstChildOfClass("Humanoid")
+        if not (hrp and cloneModel and cloneModel.Parent and chrp.Parent) then
+            return
+        end
+        chrp.CFrame = hrp.CFrame
+
+        if myHum then
+            local ma = myHum:FindFirstChildOfClass("Animator")
+            local ca = chum:FindFirstChildOfClass("Animator")
+            if ma and ca then
+                local playing = {}
+                for _, t in ipairs(ma:GetPlayingAnimationTracks()) do
+                    playing[t.Animation] = true
+                    local ct = cloneAnim[t.Animation]
+                    if not ct then
+                        ct = ca:LoadAnimation(t.Animation)
+                        cloneAnim[t.Animation] = ct
+                    end
+                    if not ct.IsPlaying then
+                        ct:Play(0, math.max(t.WeightCurrent, 0.01))
+                    end
+                    ct.TimePosition = t.TimePosition
+                    ct:AdjustWeight(math.max(t.WeightCurrent, 0.01), 0)
+                end
+                for anim, ct in pairs(cloneAnim) do
+                    if not playing[anim] and ct.IsPlaying then
+                        ct:Stop(0)
+                    end
+                end
+            end
+        end
+    end)
+
+    notify("Avatar " .. name .. " dicopy (visual)")
+end
+
+local function copyByUsername(name)
+    name = tostring(name or ""):match("^%s*(.-)%s*$")
+    if name == "" then
+        notify("Username masih kosong")
+        return
+    end
+    copyByUsernameExact(name)
 end
 
 -- ============================================================
@@ -721,6 +824,8 @@ local function resetAll()
         end)
         dwHeadRestore = nil
     end
+    clearClone()
+    hideSelf = false
     clearCopyRestore()
     clearAllGroups()
     for part in pairs(hidden) do
