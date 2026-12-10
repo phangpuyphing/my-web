@@ -100,6 +100,13 @@ h1{font-size:clamp(2rem,5.4vw,3.4rem);line-height:1.05;letter-spacing:-.035em}
 .modal-close:hover{color:var(--text)}
 .code{background:#07080c;border:1px solid var(--line);border-radius:12px;padding:16px;margin:16px 0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.8rem;line-height:1.55;color:#c9d1e4;white-space:pre-wrap;word-break:break-word;max-height:42vh;overflow:auto}
 .modal-actions{display:flex;gap:10px;flex-wrap:wrap}
+.m-info{margin:16px 0}
+.m-desc{color:var(--muted);font-size:.9rem;margin-bottom:14px}
+.m-info h4{font-size:.95rem;letter-spacing:-.01em;margin:16px 0 8px}
+.m-info ul{margin:0;padding-left:18px;color:#c9d1e4;font-size:.88rem;line-height:1.6}
+.m-info li{margin:3px 0}
+.m-info ul.notes{color:var(--muted)}
+.modal-actions a[hidden]{display:none}
 .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#101322;border:1px solid #2b3250;color:var(--text);padding:11px 18px;border-radius:10px;font-size:.85rem;z-index:80;box-shadow:0 20px 40px -20px rgba(0,0,0,.8);animation:pop .18s ease-out}
 .toast[hidden]{display:none}
 @keyframes pop{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}

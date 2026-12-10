@@ -18,7 +18,22 @@
         "universal",
         "mobile"
       ],
-      "type": "script"
+      "type": "script",
+      "features": [
+        "Fly halus: arah gerak, badan karakter, dan kamera selalu sinkron",
+        "PC: WASD ikut arah kamera, Space naik, LeftCtrl turun, F untuk toggle",
+        "HP: joystick ikut arah kamera + tombol NAIK/TURUN",
+        "Slider kecepatan 5 - 300",
+        "Panel bisa digeser (mouse & sentuh), ada tombol F mengambang",
+        "Thumbnail otomatis diambil dari web hub",
+        "Aman untuk respawn dan otomatis mati saat script di-reload"
+      ],
+      "notes": [
+        "Memakai BodyVelocity + BodyGyro (network ownership karakter). Game dengan anti-cheat server-side ketat bisa menarik/menendang karakter.",
+        "Kalau kena anti-cheat, turunkan kecepatan dulu (sekitar 30 - 60).",
+        "Game dengan karakter custom tanpa Humanoid + HumanoidRootPart tidak didukung.",
+        "Butuh executor yang mendukung loadstring + HttpGet."
+      ]
     }
   ]
 }

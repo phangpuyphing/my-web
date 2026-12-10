@@ -155,19 +155,47 @@ function render() {
   renderTabs();
 }
 
+function escHtml(t) {
+  return String(t == null ? "" : t).replace(/[&<>"]/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+  });
+}
+
 function openModal(s) {
   el("mTitle").textContent = s.name;
   el("mMeta").textContent = (s.game || "—") + " · " + TYPE_LABEL[typeOf(s)] + " · v" + (s.version || "1.0") + " · diperbarui " + timeAgo(s.updated);
-  el("mGame").href = s.gameUrl || "#";
-  el("mCode").textContent = "memuat…";
+
+  var game = el("mGame");
+  if (s.gameUrl) {
+    game.href = s.gameUrl;
+    game.hidden = false;
+  } else {
+    game.href = "#";
+    game.hidden = true;
+  }
+
+  var parts = [];
+  if (s.description) {
+    parts.push('<p class="m-desc">' + escHtml(s.description) + '</p>');
+  }
+  var feats = s.features || [];
+  if (feats.length) {
+    parts.push('<h4>Fitur</h4><ul>' + feats.map(function (f) {
+      return '<li>' + escHtml(f) + '</li>';
+    }).join('') + '</ul>');
+  }
+  var notes = s.notes || [];
+  if (notes.length) {
+    parts.push('<h4>Catatan</h4><ul class="notes">' + notes.map(function (n) {
+      return '<li>' + escHtml(n) + '</li>';
+    }).join('') + '</ul>');
+  }
+  el("mInfo").innerHTML = parts.join('');
+
   el("modal").hidden = false;
   el("mCopy").onclick = function () {
     copyText(loaderFor(s)).then(function () { toast("Loadstring disalin"); });
   };
-  fetch(resolveUrl(s.raw), { cache: "no-store" })
-    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
-    .then(function (t) { el("mCode").textContent = t; })
-    .catch(function () { el("mCode").textContent = "-- gagal memuat script dari " + resolveUrl(s.raw); });
 }
 
 function closeModal() { el("modal").hidden = true; }
