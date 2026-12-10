@@ -299,7 +299,6 @@ local function applyKorblox()
         if original and original:IsA("BasePart") and source then
             local clone = source:Clone()
             clone.Name = "Korblox" .. name
-            clone.Size = original.Size
             clone.CFrame = original.CFrame
             clone.Anchored = false
             clone.CanCollide = false
@@ -456,6 +455,9 @@ local function clearCopyRestore()
                 entry.obj.Texture = entry.value
             elseif entry.kind == "color" then
                 entry.obj.Color = entry.value
+            elseif entry.kind == "mesh" then
+                entry.obj.MeshId = entry.mesh
+                entry.obj.TextureID = entry.tex
             end
         end)
     end
@@ -553,6 +555,23 @@ local function copyAppearanceFrom(tChar)
                 table.insert(copyRestore, { kind = "color", obj = part, value = part.Color })
                 part.Color = tp.Color
             end
+        end
+    end
+
+    -- mesh badan (biar mirip target, termasuk bentuk kepala)
+    for _, part in ipairs(myChar:GetChildren()) do
+        local tp = tChar:FindFirstChild(part.Name)
+        if tp and part:IsA("MeshPart") and tp:IsA("MeshPart") then
+            table.insert(copyRestore, {
+                kind = "mesh",
+                obj = part,
+                mesh = part.MeshId,
+                tex = part.TextureID,
+            })
+            pcall(function()
+                part.MeshId = tp.MeshId
+                part.TextureID = tp.TextureID
+            end)
         end
     end
 
@@ -706,7 +725,7 @@ local function addToggle(parent, y, label, desc, key)
         Position = UDim2.new(1, -46, 0.5, -13),
         BackgroundColor3 = C.track,
         BorderSizePixel = 0,
-        Active = true,
+        Active = false,
         ZIndex = 23,
     }, row)
     corner(sw, 13)
@@ -721,16 +740,7 @@ local function addToggle(parent, y, label, desc, key)
     }, sw)
     corner(knob, 10)
 
-    sw.InputBegan:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1
-            or input.UserInputType == Enum.UserInputType.Touch then
-            S[key] = not S[key]
-            setSwitch(sw, knob, S[key])
-            setFeature(key, S[key])
-        end
-    end)
-
-    -- seluruh baris juga bisa ditekan (PC & HP)
+    -- satu handler di baris saja (switch ikut kena), biar tidak dobel toggle
     row.InputBegan:Connect(function(input)
         if input.UserInputType == Enum.UserInputType.MouseButton1
             or input.UserInputType == Enum.UserInputType.Touch then
