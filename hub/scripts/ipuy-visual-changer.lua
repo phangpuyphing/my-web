@@ -752,6 +752,18 @@ local function copyByUsernameExact(name)
     chum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
     chrp.Anchored = true
     chrp.CFrame = myHRP.CFrame
+
+    -- jangan tabrakan dengan karakter asli (biar nggak kelempar/terbang)
+    for _, p in ipairs(model:GetDescendants()) do
+        if p:IsA("BasePart") then
+            p.CanCollide = false
+            p.CanQuery = false
+            p.CanTouch = false
+            p.Massless = true
+        end
+    end
+    chum.PlatformStand = true
+
     model.Name = "IPUYAvatar"
     model.Parent = workspace
 
@@ -768,6 +780,15 @@ local function copyByUsernameExact(name)
             return
         end
         chrp.CFrame = hrp.CFrame
+
+        -- Humanoid bisa balikin CanCollide, jadi dipaksa tiap frame
+        for _, p in ipairs(cloneModel:GetDescendants()) do
+            if p:IsA("BasePart") then
+                p.CanCollide = false
+                p.CanQuery = false
+                p.CanTouch = false
+            end
+        end
 
         if myHum then
             local ma = myHum:FindFirstChildOfClass("Animator")
