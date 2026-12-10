@@ -14,7 +14,8 @@
       "tags": [
         "ui",
         "menu"
-      ]
+      ],
+      "type": "script"
     },
     {
       "id": "player-tools",
@@ -29,7 +30,8 @@
       "tags": [
         "utility",
         "tools"
-      ]
+      ],
+      "type": "script"
     },
     {
       "id": "template",
@@ -44,7 +46,8 @@
       "tags": [
         "template",
         "starter"
-      ]
+      ],
+      "type": "script"
     }
   ]
 }

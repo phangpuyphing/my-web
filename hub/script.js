@@ -1,7 +1,9 @@
-var STATE = { all: [], cat: "all", q: "", sig: "", lastSync: null };
+var STATE = { all: [], type: "all", cat: "all", q: "", sig: "" };
 
 var el = function (id) { return document.getElementById(id); };
-var grid = el("grid"), chips = el("chips"), search = el("search");
+var grid = el("grid"), chips = el("chips"), search = el("search"), tabs = el("tabs");
+
+var TYPE_LABEL = { script: "Script", ugc: "UGC" };
 
 function timeAgo(iso) {
   if (!iso) return "—";
@@ -45,8 +47,13 @@ function loaderFor(s) {
   return 'loadstring(game:HttpGet("' + resolveUrl(s.raw) + '"))()';
 }
 
+function typeOf(s) {
+  return (s.type || "script").toLowerCase() === "ugc" ? "ugc" : "script";
+}
+
 function card(s) {
   var initial = (s.name || "?").trim().charAt(0).toUpperCase();
+  var type = typeOf(s);
   var tags = (s.tags || []).map(function (t) { return '<span class="tag">' + t + '</span>'; }).join("");
   var media = s.image
     ? '<div class="thumb"><img src="' + resolveUrl(s.image) + '" alt="' + (s.game || "") + '" loading="lazy" /></div>'
@@ -61,8 +68,8 @@ function card(s) {
     media +
     '<div class="card-top"><div class="icon">' + initial + '</div>' +
       '<div><h3>' + s.name + '</h3>' + gameEl + '</div></div>' +
+    '<div class="tags"><span class="type-badge ' + type + '">' + TYPE_LABEL[type] + '</span>' + tags + '</div>' +
     '<p>' + (s.description || "") + '</p>' +
-    '<div class="tags">' + tags + '</div>' +
     '<div class="card-foot"><span class="ver">v' + (s.version || "1.0") + ' · ' + timeAgo(s.updated) + '</span>' +
       '<button class="btn primary">Salin</button></div>';
 
@@ -84,14 +91,29 @@ function card(s) {
   return a;
 }
 
+function inType(s) {
+  return STATE.type === "all" || typeOf(s) === STATE.type;
+}
+
 function visible() {
   var q = STATE.q.toLowerCase();
   return STATE.all.filter(function (s) {
-    var okCat = STATE.cat === "all" || (s.category || "").toLowerCase() === STATE.cat;
-    if (!okCat) return false;
+    if (!inType(s)) return false;
+    if (STATE.cat !== "all" && (s.category || "").toLowerCase() !== STATE.cat) return false;
     if (!q) return true;
     var hay = [s.name, s.game, s.description, (s.tags || []).join(" "), s.category].join(" ").toLowerCase();
     return hay.indexOf(q) !== -1;
+  });
+}
+
+function renderTabs() {
+  var counts = { all: STATE.all.length, script: 0, ugc: 0 };
+  STATE.all.forEach(function (s) { counts[typeOf(s)]++; });
+  tabs.querySelectorAll(".tab").forEach(function (b) {
+    var t = b.getAttribute("data-type");
+    b.classList.toggle("active", t === STATE.type);
+    var c = b.querySelector("[data-count]");
+    if (c) c.textContent = counts[t];
   });
 }
 
@@ -99,11 +121,21 @@ function render() {
   var list = visible();
   grid.innerHTML = "";
   list.forEach(function (s) { grid.appendChild(card(s)); });
-  el("empty").hidden = list.length > 0;
+
+  var empty = el("empty");
+  empty.hidden = list.length > 0;
+  if (list.length === 0) {
+    empty.querySelector("p").textContent = STATE.type === "ugc" ? "Belum ada entri UGC." : "Tidak ada hasil.";
+    empty.querySelector("span").textContent = STATE.type === "ugc"
+      ? "Tambahkan entri dengan \"type\": \"ugc\" di scripts.json."
+      : "Coba kata kunci lain atau pilih kategori “Semua”.";
+  }
+
   el("count").textContent = STATE.all.length;
 
+  var pool = STATE.all.filter(inType);
   var cats = {};
-  STATE.all.forEach(function (s) { if (s.category) cats[s.category] = 1; });
+  pool.forEach(function (s) { if (s.category) cats[s.category] = 1; });
   el("cats").textContent = Object.keys(cats).length;
 
   chips.innerHTML = "";
@@ -119,11 +151,13 @@ function render() {
     b.addEventListener("click", function () { STATE.cat = c.toLowerCase(); render(); });
     chips.appendChild(b);
   });
+
+  renderTabs();
 }
 
 function openModal(s) {
   el("mTitle").textContent = s.name;
-  el("mMeta").textContent = (s.game || "—") + " · v" + (s.version || "1.0") + " · diperbarui " + timeAgo(s.updated);
+  el("mMeta").textContent = (s.game || "—") + " · " + TYPE_LABEL[typeOf(s)] + " · v" + (s.version || "1.0") + " · diperbarui " + timeAgo(s.updated);
   el("mGame").href = s.gameUrl || "#";
   el("mCode").textContent = "memuat…";
   el("modal").hidden = false;
@@ -144,6 +178,24 @@ document.addEventListener("keydown", function (e) { if (e.key === "Escape") clos
 
 search.addEventListener("input", function () { STATE.q = search.value; render(); });
 
+tabs.addEventListener("click", function (e) {
+  var b = e.target.closest(".tab");
+  if (!b) return;
+  STATE.type = b.getAttribute("data-type");
+  STATE.cat = "all";
+  try {
+    var u = new URL(location.href);
+    if (STATE.type === "all") u.searchParams.delete("type");
+    else u.searchParams.set("type", STATE.type);
+    history.replaceState(null, "", u);
+  } catch (err) {}
+  render();
+});
+
+var params = new URLSearchParams(location.search);
+var startType = params.get("type");
+STATE.type = startType === "script" || startType === "ugc" ? startType : "all";
+
 function load(initial) {
   return fetch("scripts.json?t=" + Date.now(), { cache: "no-store" })
     .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
@@ -153,7 +205,6 @@ function load(initial) {
       var changed = sig !== STATE.sig;
       STATE.sig = sig;
       STATE.all = scripts;
-      STATE.lastSync = new Date();
       el("synced").textContent = "baru saja";
       el("status").textContent = scripts.length + " script";
       if (changed || initial) render();
@@ -167,6 +218,8 @@ function load(initial) {
       }
     });
 }
+
+el("refresh").addEventListener("click", function () { load(true); });
 
 load(true);
 setInterval(function () { load(false); }, 45000);

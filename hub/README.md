@@ -18,6 +18,7 @@ Struktur:
       "name": "Nama Script",
       "game": "Nama Game",
       "gameUrl": "https://www.roblox.com/games/ID",
+      "type": "script",
       "category": "Utility",
       "version": "1.0.0",
       "updated": "2026-12-10",
@@ -39,3 +40,13 @@ Ganti link di `scripts.json` → situs ikut berubah, tanpa edit HTML.
 
 Isi field `image` dengan path lokal (`assets/thumbs/x.png`) atau URL penuh.
 Kalau gambar gagal dimuat, kartu otomatis menyembunyikan area foto.
+
+## Tipe: script vs UGC
+
+Field `type` menentukan tab tempat entri muncul:
+
+- `"type": "script"` — tab Script
+- `"type": "ugc"` — tab UGC
+
+Kalau field ini tidak diisi, dianggap `script`. Tab juga bisa dibuka langsung lewat URL:
+`?type=script` atau `?type=ugc`.
