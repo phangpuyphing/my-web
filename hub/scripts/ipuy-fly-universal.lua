@@ -852,8 +852,47 @@ local function buildGUI()
     UI.swKnob = swKnob
     UI.fab = fab
 
-    -- FAB: buka/tutup panel (MouseButton1Click juga jalan untuk sentuhan)
+    -- FAB: geser (PC & HP), tap = buka/tutup panel
+    local fabDrag = false
+    local fabMoved = false
+    local fabStart, fabStartPos
+
+    fab.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1
+            or input.UserInputType == Enum.UserInputType.Touch then
+            fabDrag = true
+            fabMoved = false
+            fabStart = input.Position
+            fabStartPos = fab.Position
+            input.Changed:Connect(function()
+                if input.UserInputState == Enum.UserInputState.End then
+                    fabDrag = false
+                end
+            end)
+        end
+    end)
+
+    UserInputService.InputChanged:Connect(function(input)
+        if not fabDrag then
+            return
+        end
+        if input.UserInputType == Enum.UserInputType.MouseMovement
+            or input.UserInputType == Enum.UserInputType.Touch then
+            local d = input.Position - fabStart
+            if math.abs(d.X) > 6 or math.abs(d.Y) > 6 then
+                fabMoved = true
+            end
+            local nx = math.clamp(fabStartPos.X.Offset + d.X, -vp.X + 52, 0)
+            local ny = math.clamp(fabStartPos.Y.Offset + d.Y, 0, vp.Y - 52)
+            fab.Position = UDim2.new(fabStartPos.X.Scale, nx, fabStartPos.Y.Scale, ny)
+        end
+    end)
+
     fab.MouseButton1Click:Connect(function()
+        if fabMoved then
+            fabMoved = false
+            return
+        end
         panel.Visible = not panel.Visible
     end)
 

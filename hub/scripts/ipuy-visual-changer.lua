@@ -1,0 +1,1111 @@
+--!nocheck
+--[[
+    ============================================================
+    IPUY VISUAL CHANGER - ubah tampilan karakter (client-side)
+    ============================================================
+    Fitur:
+      - Copy Avatar (ambil tampilan player lain)
+      - Korblox (kaki kanan)
+      - Fiery Horns of the Netherworld
+      - 8-Bit Royal Crown
+      - Headless (kepala dihilangkan)
+      - Headless Deathwalker (hood + mata neon)
+
+    Semua visual dibuat di client (instance lokal + LocalTransparencyModifier),
+    jadi hanya terlihat oleh kamu sendiri.
+    ============================================================
+]]
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+
+local LP = Players.LocalPlayer
+
+local ASSETS = {
+    KorbloxLeg = 139607718,
+    Horns = 117003334690360,      -- Blue Fiery Horns (flame cyan)
+    Crown = 72676245978483,       -- 8-Bit Royal Crown (gold)
+}
+
+local CONFIG = {
+    ToggleKey = Enum.KeyCode.F,
+}
+
+local genv = (type(getgenv) == "function" and getgenv()) or _G
+if genv.__VisualStop then
+    pcall(genv.__VisualStop)
+end
+
+local C = {
+    bg = Color3.fromRGB(16, 17, 22),
+    panel = Color3.fromRGB(27, 29, 37),
+    panel2 = Color3.fromRGB(23, 25, 32),
+    track = Color3.fromRGB(42, 45, 56),
+    accent = Color3.fromRGB(86, 132, 255),
+    accent2 = Color3.fromRGB(150, 92, 255),
+    text = Color3.fromRGB(240, 242, 250),
+    muted = Color3.fromRGB(148, 154, 172),
+    danger = Color3.fromRGB(255, 110, 110),
+}
+
+local S = {
+    korblox = false,
+    horns = false,
+    crown = false,
+    headless = false,
+    deathwalker = false,
+}
+
+local added = {}          -- { obj = Instance, group = "korblox" | ... }
+local hidden = {}         -- [BasePart] = group
+local hideConn = nil
+local ui = {}
+local notify = function() end
+
+-- ============================================================
+-- Util
+-- ============================================================
+local function new(class, props, parent)
+    local inst = Instance.new(class)
+    for k, v in pairs(props or {}) do
+        inst[k] = v
+    end
+    if parent then
+        inst.Parent = parent
+    end
+    return inst
+end
+
+local function corner(obj, radius)
+    local c = Instance.new("UICorner")
+    c.CornerRadius = UDim.new(0, radius)
+    c.Parent = obj
+    return c
+end
+
+local function char()
+    local c = LP.Character
+    if c and c.Parent then
+        return c
+    end
+    return nil
+end
+
+local function headPart()
+    local c = char()
+    return c and c:FindFirstChild("Head")
+end
+
+-- ============================================================
+-- Hide / show (client-side saja)
+-- LocalTransparencyModifier di-reset engine tiap frame,
+-- jadi diset ulang lewat RenderStepped.
+-- ============================================================
+local function refreshHide()
+    for part in pairs(hidden) do
+        if part and part.Parent then
+            part.LocalTransparencyModifier = 1
+        end
+    end
+end
+
+local function ensureHideLoop()
+    if hideConn then
+        return
+    end
+    hideConn = RunService.RenderStepped:Connect(refreshHide)
+end
+
+local function hidePart(part, group)
+    if not part then
+        return
+    end
+    hidden[part] = group
+    ensureHideLoop()
+    refreshHide()
+end
+
+local function unhideGroup(group)
+    for part, g in pairs(hidden) do
+        if g == group then
+            if part and part.Parent then
+                pcall(function()
+                    part.LocalTransparencyModifier = 0
+                end)
+            end
+            hidden[part] = nil
+        end
+    end
+    if next(hidden) == nil and hideConn then
+        hideConn:Disconnect()
+        hideConn = nil
+    end
+end
+
+-- ============================================================
+-- Grup instance visual
+-- ============================================================
+local function track(obj, group)
+    table.insert(added, { obj = obj, group = group })
+end
+
+local function removeGroup(group)
+    for i = #added, 1, -1 do
+        if added[i].group == group then
+            pcall(function()
+                added[i].obj:Destroy()
+            end)
+            table.remove(added, i)
+        end
+    end
+end
+
+local function clearAllGroups()
+    for i = #added, 1, -1 do
+        pcall(function()
+            added[i].obj:Destroy()
+        end)
+    end
+    added = {}
+end
+
+-- ============================================================
+-- Asset loader + accessory
+-- ============================================================
+local function loadAsset(id)
+    local ok, objs = pcall(function()
+        return game:GetObjects("rbxassetid://" .. tostring(id))
+    end)
+    if not ok or type(objs) ~= "table" or not objs[1] then
+        return nil
+    end
+    return objs[1]
+end
+
+local function findAttachment(part, name)
+    for _, c in ipairs(part:GetChildren()) do
+        if c:IsA("Attachment") and c.Name == name then
+            return c
+        end
+    end
+    return nil
+end
+
+local function findPartWithAttachment(character, name)
+    for _, c in ipairs(character:GetChildren()) do
+        if c:IsA("BasePart") then
+            local att = findAttachment(c, name)
+            if att then
+                return c, att
+            end
+        end
+    end
+    return nil
+end
+
+local function attachAccessory(assetId, label, group)
+    local c = char()
+    if not c then
+        return false
+    end
+
+    local asset = loadAsset(assetId)
+    if not asset then
+        return false
+    end
+
+    local handle = asset:FindFirstChild("Handle") or asset
+    if not handle or not handle:IsA("BasePart") then
+        pcall(function()
+            asset:Destroy()
+        end)
+        return false
+    end
+
+    local clone = handle:Clone()
+    clone.Name = label or clone.Name
+    clone.Anchored = false
+    clone.CanCollide = false
+    clone.CanQuery = false
+    clone.CanTouch = false
+    clone.Massless = true
+
+    local attached = false
+    for _, att in ipairs(clone:GetChildren()) do
+        if att:IsA("Attachment") then
+            local part, targetAtt = findPartWithAttachment(c, att.Name)
+            if part and targetAtt then
+                local w = Instance.new("Weld")
+                w.Part0 = part
+                w.Part1 = clone
+                w.C0 = targetAtt.CFrame
+                w.C1 = att.CFrame
+                w.Parent = clone
+                clone.Parent = c
+                attached = true
+                break
+            end
+        end
+    end
+
+    pcall(function()
+        asset:Destroy()
+    end)
+
+    if attached then
+        track(clone, group)
+    end
+    return attached
+end
+
+-- ============================================================
+-- Fitur
+-- ============================================================
+local refreshToggles = function() end
+
+local function applyKorblox()
+    local c = char()
+    if not c then
+        return
+    end
+
+    local folder = loadAsset(ASSETS.KorbloxLeg)
+    if not folder then
+        return
+    end
+
+    local byName = {}
+    for _, p in ipairs(folder:GetChildren()) do
+        if p:IsA("BasePart") then
+            byName[p.Name] = p
+        end
+    end
+
+    local hum = c:FindFirstChildOfClass("Humanoid")
+    local r15 = hum and hum.RigType == Enum.HumanoidRigType.R15
+
+    local targets
+    if r15 then
+        targets = { "RightUpperLeg", "RightLowerLeg", "RightFoot" }
+    else
+        targets = { "Right Leg" }
+    end
+
+    for _, name in ipairs(targets) do
+        local original = c:FindFirstChild(name)
+        local source = byName[name] or byName.RightUpperLeg
+        if original and original:IsA("BasePart") and source then
+            local clone = source:Clone()
+            clone.Name = "Korblox" .. name
+            clone.Size = original.Size
+            clone.CFrame = original.CFrame
+            clone.Anchored = false
+            clone.CanCollide = false
+            clone.CanQuery = false
+            clone.CanTouch = false
+            clone.Massless = true
+            clone.Parent = c
+
+            local w = Instance.new("Weld")
+            w.Part0 = original
+            w.Part1 = clone
+            w.Parent = clone
+
+            track(clone, "korblox")
+            hidePart(original, "korblox")
+        end
+    end
+
+    pcall(function()
+        folder:Destroy()
+    end)
+end
+
+local function syncHead()
+    local h = headPart()
+    if not h then
+        return
+    end
+    if S.headless or S.deathwalker then
+        hidePart(h, "head")
+    else
+        unhideGroup("head")
+    end
+end
+
+local function applyDeathwalker()
+    local c = char()
+    if not c then
+        return
+    end
+    local h = headPart()
+    if not h then
+        return
+    end
+
+    -- hanya mata api (tanpa hood/jubah)
+    local sx, sy, sz = h.Size.X, h.Size.Y, h.Size.Z
+    for _, x in ipairs({ -0.13 * sx, 0.13 * sx }) do
+        local eye = Instance.new("Part")
+        eye.Name = "IPUYDWEye"
+        eye.Shape = Enum.PartType.Ball
+        eye.Size = Vector3.new(0.16, 0.34, 0.12)
+        eye.Color = Color3.fromRGB(70, 215, 255)
+        eye.Material = Enum.Material.Neon
+        eye.Anchored = false
+        eye.CanCollide = false
+        eye.CanQuery = false
+        eye.CanTouch = false
+        eye.Massless = true
+        eye.Parent = c
+
+        local w = Instance.new("Weld")
+        w.Part0 = h
+        w.Part1 = eye
+        w.C0 = CFrame.new(x, 0.06 * sy, -0.44 * sz)
+        w.Parent = eye
+
+        local light = Instance.new("PointLight")
+        light.Color = Color3.fromRGB(120, 240, 255)
+        light.Range = 6
+        light.Brightness = 1.2
+        light.Parent = eye
+
+        local emitter = Instance.new("ParticleEmitter")
+        emitter.Texture = "rbxasset://textures/particles/fire_main.dds"
+        emitter.Color = ColorSequence.new({
+            ColorSequenceKeypoint.new(0, Color3.fromRGB(150, 245, 255)),
+            ColorSequenceKeypoint.new(0.5, Color3.fromRGB(60, 200, 255)),
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(30, 90, 190)),
+        })
+        emitter.LightEmission = 1
+        emitter.LightInfluence = 0
+        emitter.Size = NumberSequence.new({
+            NumberSequenceKeypoint.new(0, 0.22),
+            NumberSequenceKeypoint.new(1, 0.03),
+        })
+        emitter.Transparency = NumberSequence.new({
+            NumberSequenceKeypoint.new(0, 0.05),
+            NumberSequenceKeypoint.new(1, 1),
+        })
+        emitter.Lifetime = NumberRange.new(0.3, 0.5)
+        emitter.Rate = 16
+        emitter.Speed = NumberRange.new(0.6, 1.4)
+        emitter.SpreadAngle = Vector2.new(6, 6)
+        emitter.Acceleration = Vector3.new(0, 4, 0)
+        emitter.EmissionDirection = Enum.NormalId.Top
+        emitter.Parent = eye
+
+        track(eye, "dw")
+    end
+end
+
+local function setFeature(key, on)
+    S[key] = on
+    if key == "korblox" then
+        removeGroup("korblox")
+        unhideGroup("korblox")
+        if on then
+            task.spawn(applyKorblox)
+        end
+    elseif key == "horns" then
+        removeGroup("horns")
+        if on then
+            task.spawn(function()
+                if not attachAccessory(ASSETS.Horns, "IPUYHorns", "horns") then
+                    notify("Gagal memuat Fiery Horns")
+                end
+            end)
+        end
+    elseif key == "crown" then
+        removeGroup("crown")
+        if on then
+            task.spawn(function()
+                if not attachAccessory(ASSETS.Crown, "IPUYCrown", "crown") then
+                    notify("Gagal memuat 8-Bit Crown")
+                end
+            end)
+        end
+    elseif key == "headless" then
+        syncHead()
+    elseif key == "deathwalker" then
+        removeGroup("dw")
+        syncHead()
+        if on then
+            task.spawn(applyDeathwalker)
+        end
+    end
+    refreshToggles()
+end
+
+-- ============================================================
+-- Copy avatar
+-- ============================================================
+local copyRestore = {}
+
+local function clearCopyRestore()
+    for _, entry in ipairs(copyRestore) do
+        pcall(function()
+            if entry.kind == "shirt" then
+                entry.obj.ShirtTemplate = entry.value
+            elseif entry.kind == "pants" then
+                entry.obj.PantsTemplate = entry.value
+            elseif entry.kind == "decal" then
+                entry.obj.Texture = entry.value
+            elseif entry.kind == "color" then
+                entry.obj.Color = entry.value
+            end
+        end)
+    end
+    copyRestore = {}
+end
+
+local function copyOneAccessory(acc, myChar)
+    local handle = acc:FindFirstChild("Handle")
+    if not handle then
+        return
+    end
+    for _, att in ipairs(handle:GetChildren()) do
+        if att:IsA("Attachment") then
+            local part, targetAtt = findPartWithAttachment(myChar, att.Name)
+            if part and targetAtt then
+                local clone = handle:Clone()
+                clone.Anchored = false
+                clone.CanCollide = false
+                clone.CanQuery = false
+                clone.CanTouch = false
+                clone.Massless = true
+                local w = Instance.new("Weld")
+                w.Part0 = part
+                w.Part1 = clone
+                w.C0 = targetAtt.CFrame
+                w.C1 = att.CFrame
+                w.Parent = clone
+                clone.Parent = myChar
+                track(clone, "copy")
+                return
+            end
+        end
+    end
+end
+
+local function copyAppearanceFrom(tChar)
+    local myChar = char()
+    if not myChar or not tChar then
+        notify("Karakter target tidak ada")
+        return false
+    end
+
+    clearCopyRestore()
+    removeGroup("copy")
+
+    for _, obj in ipairs(tChar:GetChildren()) do
+        if obj:IsA("Accessory") then
+            copyOneAccessory(obj, myChar)
+        end
+    end
+
+    -- wajah
+    local tHead = tChar:FindFirstChild("Head")
+    local mHead = myChar:FindFirstChild("Head")
+    if tHead and mHead then
+        for _, d in ipairs(tHead:GetChildren()) do
+            if d:IsA("Decal") and d.Name == "face" then
+                local mine = mHead:FindFirstChild("face")
+                if mine and mine:IsA("Decal") then
+                    table.insert(copyRestore, { kind = "decal", obj = mine, value = mine.Texture })
+                    mine.Texture = d.Texture
+                else
+                    local clone = d:Clone()
+                    clone.Name = "IPUYFace"
+                    clone.Parent = mHead
+                    track(clone, "copy")
+                end
+            end
+        end
+    end
+
+    -- baju & celana
+    for _, cls in ipairs({ "Shirt", "Pants" }) do
+        local tItem = tChar:FindFirstChildOfClass(cls)
+        if tItem then
+            local prop = cls == "Shirt" and "ShirtTemplate" or "PantsTemplate"
+            local mItem = myChar:FindFirstChildOfClass(cls)
+            if mItem then
+                table.insert(copyRestore, { kind = cls == "Shirt" and "shirt" or "pants", obj = mItem, value = mItem[prop] })
+                mItem[prop] = tItem[prop]
+            else
+                local clone = tItem:Clone()
+                clone.Name = "IPUY" .. cls
+                clone.Parent = myChar
+                track(clone, "copy")
+            end
+        end
+    end
+
+    -- warna badan
+    for _, part in ipairs(myChar:GetChildren()) do
+        if part:IsA("BasePart") then
+            local tp = tChar:FindFirstChild(part.Name)
+            if tp and tp:IsA("BasePart") then
+                table.insert(copyRestore, { kind = "color", obj = part, value = part.Color })
+                part.Color = tp.Color
+            end
+        end
+    end
+
+    -- skala tubuh
+    local tHum = tChar:FindFirstChildOfClass("Humanoid")
+    local mHum = myChar:FindFirstChildOfClass("Humanoid")
+    if tHum and mHum then
+        for _, k in ipairs({ "BodyHeightScale", "BodyWidthScale", "BodyDepthScale", "HeadScale", "BodyTypeScale", "ProportionScale" }) do
+            pcall(function()
+                mHum[k] = tHum[k]
+            end)
+        end
+    end
+
+    return true
+end
+
+local function copyAvatar(target)
+    if not target or not target.Character then
+        notify("Karakter target tidak ada")
+        return
+    end
+    if copyAppearanceFrom(target.Character) then
+        notify("Avatar " .. target.Name .. " disalin (visual)")
+    end
+end
+
+local function copyByUsername(name)
+    name = tostring(name or ""):match("^%s*(.-)%s*$")
+    if name == "" then
+        notify("Username masih kosong")
+        return
+    end
+    local ok, uid = pcall(function()
+        return Players:GetUserIdFromNameAsync(name)
+    end)
+    if not ok or not uid then
+        notify("Username tidak ditemukan")
+        return
+    end
+    local ok2, model = pcall(function()
+        return Players:CreateHumanoidModelFromUserId(uid)
+    end)
+    if not ok2 or not model then
+        notify("Gagal ambil avatar dari Roblox")
+        return
+    end
+    local done = copyAppearanceFrom(model)
+    pcall(function()
+        model:Destroy()
+    end)
+    if done then
+        notify("Avatar " .. name .. " disalin (visual)")
+    end
+end
+
+-- ============================================================
+-- Reset
+-- ============================================================
+local function resetAll()
+    for k in pairs(S) do
+        S[k] = false
+    end
+    clearCopyRestore()
+    clearAllGroups()
+    for part in pairs(hidden) do
+        if part and part.Parent then
+            pcall(function()
+                part.LocalTransparencyModifier = 0
+            end)
+        end
+    end
+    hidden = {}
+    if hideConn then
+        hideConn:Disconnect()
+        hideConn = nil
+    end
+    refreshToggles()
+end
+
+-- ============================================================
+-- GUI
+-- ============================================================
+local function setSwitch(sw, knob, on)
+    pcall(function()
+        local ti = TweenInfo.new(0.16, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
+        TweenService:Create(knob, ti, { Position = on and UDim2.new(1, -23, 0.5, 0) or UDim2.new(0, 3, 0.5, 0) }):Play()
+        TweenService:Create(sw, TweenInfo.new(0.16), { BackgroundColor3 = on and C.accent or C.track }):Play()
+    end)
+end
+
+function refreshToggles()
+    for key, entry in pairs(ui) do
+        if type(entry) == "table" and entry.track and S[key] ~= nil then
+            setSwitch(entry.track, entry.knob, S[key])
+        end
+    end
+end
+
+local function makeToast(parent)
+    local lbl = new("TextLabel", {
+        Size = UDim2.new(1, -24, 0, 26),
+        Position = UDim2.new(0, 12, 1, -34),
+        BackgroundColor3 = C.panel2,
+        Text = "",
+        TextColor3 = C.text,
+        Font = Enum.Font.Gotham,
+        TextSize = 10,
+        Visible = false,
+        ZIndex = 30,
+    }, parent)
+    corner(lbl, 7)
+    return lbl
+end
+
+local function addToggle(parent, y, label, desc, key)
+    local row = new("Frame", {
+        Size = UDim2.new(1, 0, 0, 38),
+        Position = UDim2.fromOffset(0, y),
+        BackgroundTransparency = 1,
+        ZIndex = 22,
+    }, parent)
+
+    new("TextLabel", {
+        Size = UDim2.new(1, -70, 0, 18),
+        Position = UDim2.fromOffset(0, 1),
+        BackgroundTransparency = 1,
+        Text = label,
+        TextColor3 = C.text,
+        Font = Enum.Font.GothamBold,
+        TextSize = 12,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        ZIndex = 23,
+    }, row)
+
+    new("TextLabel", {
+        Size = UDim2.new(1, -70, 0, 14),
+        Position = UDim2.fromOffset(0, 19),
+        BackgroundTransparency = 1,
+        Text = desc,
+        TextColor3 = C.muted,
+        Font = Enum.Font.Gotham,
+        TextSize = 9,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        ZIndex = 23,
+    }, row)
+
+    local sw = new("Frame", {
+        Size = UDim2.fromOffset(46, 26),
+        Position = UDim2.new(1, -46, 0.5, -13),
+        BackgroundColor3 = C.track,
+        BorderSizePixel = 0,
+        Active = true,
+        ZIndex = 23,
+    }, row)
+    corner(sw, 13)
+
+    local knob = new("Frame", {
+        Size = UDim2.fromOffset(20, 20),
+        AnchorPoint = Vector2.new(0, 0.5),
+        Position = UDim2.new(0, 3, 0.5, 0),
+        BackgroundColor3 = Color3.new(1, 1, 1),
+        BorderSizePixel = 0,
+        ZIndex = 24,
+    }, sw)
+    corner(knob, 10)
+
+    sw.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1
+            or input.UserInputType == Enum.UserInputType.Touch then
+            S[key] = not S[key]
+            setSwitch(sw, knob, S[key])
+            setFeature(key, S[key])
+        end
+    end)
+
+    ui[key] = { track = sw, knob = knob }
+    return row
+end
+
+local function buildGUI()
+    local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280, 720)
+    local w = math.clamp(vp.X - 40, 270, 300)
+
+    local gui = Instance.new("ScreenGui")
+    gui.Name = "IPUYVisual"
+    gui.ResetOnSpawn = false
+    gui.IgnoreGuiInset = true
+    gui.DisplayOrder = 998
+    gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+    pcall(function()
+        if type(protect_gui) == "function" then
+            protect_gui(gui)
+        end
+    end)
+
+    local parentGui
+    do
+        local ok, hui = pcall(function()
+            if type(gethui) == "function" then
+                return gethui()
+            end
+            return game:GetService("CoreGui")
+        end)
+        parentGui = (ok and hui) or LP:WaitForChild("PlayerGui")
+    end
+    gui.Parent = parentGui
+
+    local fab = new("TextButton", {
+        Name = "OpenButton",
+        Size = UDim2.fromOffset(44, 44),
+        Position = UDim2.new(1, -110, 0, 12),
+        BackgroundColor3 = C.accent2,
+        Text = "V",
+        TextColor3 = Color3.new(1, 1, 1),
+        Font = Enum.Font.GothamBold,
+        TextSize = 18,
+        AutoButtonColor = false,
+        ZIndex = 50,
+    }, gui)
+    corner(fab, 22)
+
+    local pad = 12
+    local headerH = 40
+    local rowH = 38
+    local panelH = headerH + 8 + rowH * 5 + 10 + 16 + 18 + 30 + 6 + 14 + 22 + 26 + 8 + 16 + pad
+
+    local panel = new("Frame", {
+        Name = "Panel",
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.new(0.5, 0, 0.5, 0),
+        Size = UDim2.fromOffset(w, panelH),
+        BackgroundColor3 = C.bg,
+        BorderSizePixel = 0,
+        Active = true,
+        ZIndex = 20,
+    }, gui)
+    corner(panel, 12)
+    local stk = Instance.new("UIStroke")
+    stk.Color = Color3.new(1, 1, 1)
+    stk.Transparency = 0.88
+    stk.Parent = panel
+
+    local header = new("Frame", {
+        Size = UDim2.new(1, 0, 0, headerH),
+        BackgroundTransparency = 1,
+        Active = true,
+        ZIndex = 21,
+    }, panel)
+
+    new("TextLabel", {
+        Size = UDim2.new(1, -pad * 2 - 30, 0, 18),
+        Position = UDim2.fromOffset(pad, 4),
+        BackgroundTransparency = 1,
+        Text = "IPUY VISUAL CHANGER",
+        TextColor3 = C.text,
+        Font = Enum.Font.GothamBold,
+        TextSize = 13,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        ZIndex = 22,
+    }, header)
+
+    new("TextLabel", {
+        Size = UDim2.new(1, -pad * 2 - 30, 0, 12),
+        Position = UDim2.fromOffset(pad, 22),
+        BackgroundTransparency = 1,
+        Text = "client-side - hanya terlihat olehmu",
+        TextColor3 = C.muted,
+        Font = Enum.Font.Gotham,
+        TextSize = 9,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        ZIndex = 22,
+    }, header)
+
+    local close = new("TextButton", {
+        Size = UDim2.fromOffset(26, 26),
+        Position = UDim2.new(1, -pad - 26, 0, 7),
+        BackgroundColor3 = C.panel,
+        Text = "X",
+        TextColor3 = C.muted,
+        Font = Enum.Font.GothamBold,
+        TextSize = 12,
+        AutoButtonColor = false,
+        ZIndex = 22,
+    }, header)
+    corner(close, 8)
+    close.MouseButton1Click:Connect(function()
+        panel.Visible = false
+    end)
+
+    local y = headerH + 8
+    addToggle(panel, y, "Korblox", "Kaki kanan", "korblox")
+    y += rowH
+    addToggle(panel, y, "Fiery Horns", "Horns of the Netherworld", "horns")
+    y += rowH
+    addToggle(panel, y, "8-Bit Royal Crown", "Crown pixel", "crown")
+    y += rowH
+    addToggle(panel, y, "Headless", "Kepala dihilangkan", "headless")
+    y += rowH
+    addToggle(panel, y, "Deathwalker", "Mata api (tanpa hood)", "deathwalker")
+    y += rowH + 10
+
+    new("TextLabel", {
+        Size = UDim2.new(1, -pad * 2, 0, 16),
+        Position = UDim2.fromOffset(pad, y),
+        BackgroundTransparency = 1,
+        Text = "COPY AVATAR (USERNAME)",
+        TextColor3 = C.muted,
+        Font = Enum.Font.GothamBold,
+        TextSize = 10,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        ZIndex = 22,
+    }, panel)
+    y += 18
+
+    local box = new("TextBox", {
+        Size = UDim2.new(1, -pad * 2 - 74, 0, 30),
+        Position = UDim2.fromOffset(pad, y),
+        BackgroundColor3 = C.panel2,
+        Text = "",
+        PlaceholderText = "Masukkan username Roblox...",
+        PlaceholderColor3 = C.muted,
+        TextColor3 = C.text,
+        Font = Enum.Font.Gotham,
+        TextSize = 11,
+        ClearTextOnFocus = false,
+        ZIndex = 22,
+    }, panel)
+    corner(box, 8)
+
+    local copyBtn = new("TextButton", {
+        Size = UDim2.fromOffset(66, 30),
+        Position = UDim2.new(1, -pad - 66, 0, y),
+        BackgroundColor3 = C.accent,
+        Text = "Salin",
+        TextColor3 = Color3.new(1, 1, 1),
+        Font = Enum.Font.GothamBold,
+        TextSize = 11,
+        AutoButtonColor = false,
+        ZIndex = 22,
+    }, panel)
+    corner(copyBtn, 8)
+    copyBtn.MouseButton1Click:Connect(function()
+        copyByUsername(box.Text)
+    end)
+    box.FocusLost:Connect(function(enter)
+        if enter then
+            copyByUsername(box.Text)
+        end
+    end)
+
+    y += 36
+
+    new("TextLabel", {
+        Size = UDim2.new(1, -pad * 2, 0, 14),
+        Position = UDim2.fromOffset(pad, y),
+        BackgroundTransparency = 1,
+        Text = "Username siapa saja, tidak harus ada di game ini",
+        TextColor3 = C.muted,
+        Font = Enum.Font.Gotham,
+        TextSize = 9,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        ZIndex = 22,
+    }, panel)
+    y += 22
+
+    local resetBtn = new("TextButton", {
+        Size = UDim2.fromOffset(90, 26),
+        Position = UDim2.fromOffset(pad, y),
+        BackgroundColor3 = C.panel,
+        Text = "Reset",
+        TextColor3 = C.danger,
+        Font = Enum.Font.GothamBold,
+        TextSize = 10,
+        AutoButtonColor = false,
+        ZIndex = 22,
+    }, panel)
+    corner(resetBtn, 7)
+    resetBtn.MouseButton1Click:Connect(resetAll)
+
+    y += 32
+
+    new("TextLabel", {
+        Size = UDim2.new(1, -pad * 2, 0, 16),
+        Position = UDim2.fromOffset(pad, y),
+        BackgroundTransparency = 1,
+        Text = "Tekan F untuk buka/tutup panel",
+        TextColor3 = C.muted,
+        Font = Enum.Font.Gotham,
+        TextSize = 9,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        ZIndex = 22,
+    }, panel)
+
+    ui.toast = makeToast(panel)
+
+    -- FAB bisa digeser (PC & HP), tap = buka/tutup panel
+    local fabDrag = false
+    local fabMoved = false
+    local fabStart, fabStartPos
+
+    fab.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1
+            or input.UserInputType == Enum.UserInputType.Touch then
+            fabDrag = true
+            fabMoved = false
+            fabStart = input.Position
+            fabStartPos = fab.Position
+            input.Changed:Connect(function()
+                if input.UserInputState == Enum.UserInputState.End then
+                    fabDrag = false
+                end
+            end)
+        end
+    end)
+
+    UserInputService.InputChanged:Connect(function(input)
+        if not fabDrag then
+            return
+        end
+        if input.UserInputType == Enum.UserInputType.MouseMovement
+            or input.UserInputType == Enum.UserInputType.Touch then
+            local d = input.Position - fabStart
+            if math.abs(d.X) > 6 or math.abs(d.Y) > 6 then
+                fabMoved = true
+            end
+            local nx = math.clamp(fabStartPos.X.Offset + d.X, -vp.X + 52, 0)
+            local ny = math.clamp(fabStartPos.Y.Offset + d.Y, 0, vp.Y - 52)
+            fab.Position = UDim2.new(fabStartPos.X.Scale, nx, fabStartPos.Y.Scale, ny)
+        end
+    end)
+
+    fab.MouseButton1Click:Connect(function()
+        if fabMoved then
+            fabMoved = false
+            return
+        end
+        panel.Visible = not panel.Visible
+    end)
+
+    local dragging, dragStart, startPos
+    header.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1
+            or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+            dragStart = input.Position
+            startPos = panel.Position
+            input.Changed:Connect(function()
+                if input.UserInputState == Enum.UserInputState.End then
+                    dragging = false
+                end
+            end)
+        end
+    end)
+    UserInputService.InputChanged:Connect(function(input)
+        if not dragging then
+            return
+        end
+        if input.UserInputType == Enum.UserInputType.MouseMovement
+            or input.UserInputType == Enum.UserInputType.Touch then
+            local d = input.Position - dragStart
+            local size = panel.AbsoluteSize
+            local limitX = math.max(vp.X / 2 - size.X / 2, 0)
+            local limitY = math.max(vp.Y / 2 - size.Y / 2, 0)
+            panel.Position = UDim2.new(
+                0.5,
+                math.clamp(startPos.X.Offset + d.X, -limitX, limitX),
+                0.5,
+                math.clamp(startPos.Y.Offset + d.Y, -limitY, limitY)
+            )
+        end
+    end)
+
+    ui.panel = panel
+    ui.fab = fab
+
+    -- toast handler
+    local toastToken = 0
+    notify = function(msg)
+        if not ui.toast then
+            return
+        end
+        toastToken += 1
+        local token = toastToken
+        ui.toast.Text = tostring(msg)
+        ui.toast.Visible = true
+        task.delay(2.2, function()
+            if token == toastToken and ui.toast then
+                ui.toast.Visible = false
+            end
+        end)
+    end
+
+    return gui
+end
+
+-- ============================================================
+-- Start
+-- ============================================================
+local oldParent
+do
+    local ok, hui = pcall(function()
+        if type(gethui) == "function" then
+            return gethui()
+        end
+        return game:GetService("CoreGui")
+    end)
+    oldParent = (ok and hui) or LP:FindFirstChild("PlayerGui")
+end
+if oldParent then
+    for _, name in ipairs({ "IPUYVisual", "IPUYVisualChanger" }) do
+        local old = oldParent:FindFirstChild(name)
+        if old then
+            pcall(function()
+                old:Destroy()
+            end)
+        end
+    end
+end
+
+ui.gui = buildGUI()
+
+UserInputService.InputBegan:Connect(function(input, gp)
+    if gp then
+        return
+    end
+    if input.KeyCode == CONFIG.ToggleKey then
+        if ui.panel then
+            ui.panel.Visible = not ui.panel.Visible
+        end
+    end
+end)
+
+LP.CharacterAdded:Connect(function()
+    resetAll()
+end)
+
+genv.__VisualStop = function()
+    resetAll()
+    if ui.gui then
+        pcall(function()
+            ui.gui:Destroy()
+        end)
+        ui.gui = nil
+    end
+end
+
+genv.__VisualState = S
+genv.__VisualApi = {
+    setFeature = setFeature,
+    reset = resetAll,
+    copyAvatar = copyAvatar,
+    copyByUsername = copyByUsername,
+    state = S,
+}
