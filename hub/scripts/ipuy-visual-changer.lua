@@ -64,6 +64,8 @@ local hidden = {}         -- [BasePart] = group
 local hideOwnAcc = false  -- sembunyikan accessory sendiri selama copy avatar
 local hideSelf = false    -- sembunyikan seluruh karakter saat clone avatar aktif
 local hideConn = nil
+local suppressed = {}     -- efek kita yang dimatikan saat clone aktif
+local suppressedSet = {}
 local ui = {}
 local notify = function() end
 
@@ -131,6 +133,17 @@ local function refreshHide()
             for _, p in ipairs(c:GetDescendants()) do
                 if p:IsA("BasePart") then
                     p.LocalTransparencyModifier = 1
+                end
+                -- matikan efek accessory kita (particle, light, beam, trail, fire, smoke)
+                if p:IsA("ParticleEmitter") or p:IsA("Light") or p:IsA("Beam")
+                    or p:IsA("Trail") or p:IsA("Fire") or p:IsA("Smoke") or p:IsA("Sparkles") then
+                    if p.Enabled then
+                        if not suppressedSet[p] then
+                            suppressedSet[p] = true
+                            table.insert(suppressed, p)
+                        end
+                        p.Enabled = false
+                    end
                 end
             end
         end
@@ -705,6 +718,13 @@ local function clearClone()
     end
     cloneAnim = {}
     hideSelf = false
+    for _, p in ipairs(suppressed) do
+        pcall(function()
+            p.Enabled = true
+        end)
+    end
+    suppressed = {}
+    suppressedSet = {}
 end
 
 local function copyByUsernameExact(name)
