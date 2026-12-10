@@ -23,6 +23,13 @@ body{background:var(--bg);color:var(--text);font-family:ui-sans-serif,system-ui,
 .support{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap;background:linear-gradient(120deg,rgba(251,191,36,.12),rgba(249,115,22,.06));border:1px solid var(--line);border-radius:16px;padding:20px 22px;margin:8px 0 40px}
 .support h3{font-size:1rem;letter-spacing:-.01em;margin-bottom:2px}
 .support p{color:var(--muted);font-size:.86rem}
+.support-text{max-width:58ch}
+.support ul{list-style:none;margin:10px 0 8px;display:grid;gap:6px}
+.support li{position:relative;padding-left:18px;color:var(--muted);font-size:.86rem}
+.support li:before{content:"";position:absolute;left:2px;top:.55em;width:6px;height:6px;border-radius:50%;background:var(--accent-2);opacity:.8}
+.support-thanks{font-size:.82rem!important;color:#7c8399!important}
+.support-cta{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.support-note{font-size:.74rem;color:#6f7791;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
 .donate-btn{background:linear-gradient(135deg,#fbbf24,#f97316);color:#1a1206}
 .donate-btn:hover{filter:brightness(1.07)}
 .ghost-btn{border:1px solid var(--line);color:var(--text);text-decoration:none;border-radius:9px;padding:8px 13px;font-size:.82rem;white-space:nowrap;transition:border-color .2s,background .2s}
