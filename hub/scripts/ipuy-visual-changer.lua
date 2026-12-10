@@ -810,7 +810,17 @@ local function copyByUsernameExact(name)
     hideSelf = true
     ensureHideLoop()
 
-    -- animasi dari avatar target (idle/walk/run/jump/dll)
+    -- animasi: kalau target ada di game, tiru track aslinya;
+    -- kalau tidak, pakai deskripsi (fallback ke animasi default biar nggak freeze)
+    local inGame = nil
+    for _, p in ipairs(Players:GetPlayers()) do
+        if p.Name:lower() == name:lower() then
+            inGame = p
+        end
+    end
+    local srcHum = inGame and inGame.Character and inGame.Character:FindFirstChildOfClass("Humanoid")
+    local srcAnimator = srcHum and srcHum:FindFirstChildOfClass("Animator")
+
     local desc = nil
     pcall(function()
         desc = Players:GetHumanoidDescriptionFromUserId(uid)
@@ -835,28 +845,49 @@ local function copyByUsernameExact(name)
     }
     local cloneAnimator = chum:FindFirstChildOfClass("Animator")
     local stateTracks = {}
+    local mirrorTracks = {}
     local curTrack = nil
     local curKey = nil
+
+    local function loadAnim(id)
+        if not id or id == 0 or not cloneAnimator then
+            return nil
+        end
+        local a = Instance.new("Animation")
+        a.AnimationId = "rbxassetid://" .. tostring(id)
+        local ok, t = pcall(function()
+            return cloneAnimator:LoadAnimation(a)
+        end)
+        if ok and t and t.Length > 0 then
+            return t
+        end
+        return nil
+    end
 
     local function playState(key)
         if curKey == key then
             return
         end
+        local t = nil
         local id = animId[key]
-        if not id or id == 0 then
-            id = defaultAnims[key]
+        if id and id ~= 0 then
+            t = stateTracks[key]
+            if not t then
+                t = loadAnim(id)
+                stateTracks[key] = t
+            end
         end
-        if not id or id == 0 or not cloneAnimator then
+        if not t then
+            t = stateTracks["d_" .. key]
+            if not t then
+                t = loadAnim(defaultAnims[key])
+                stateTracks["d_" .. key] = t
+            end
+        end
+        if not t then
             return
         end
         curKey = key
-        local t = stateTracks[key]
-        if not t then
-            local a = Instance.new("Animation")
-            a.AnimationId = "rbxassetid://" .. tostring(id)
-            t = cloneAnimator:LoadAnimation(a)
-            stateTracks[key] = t
-        end
         if curTrack and curTrack ~= t then
             curTrack:Stop(0.15)
         end
@@ -885,7 +916,36 @@ local function copyByUsernameExact(name)
             end
         end
 
-        if myHum and cloneAnimator then
+        if srcAnimator and cloneAnimator then
+            local playing = {}
+            for _, t in ipairs(srcAnimator:GetPlayingAnimationTracks()) do
+                if t.Length > 0 then
+                    playing[t.Animation] = true
+                    local ct = mirrorTracks[t.Animation]
+                    if not ct then
+                        local ok, c2 = pcall(function()
+                            return cloneAnimator:LoadAnimation(t.Animation)
+                        end)
+                        if ok then
+                            ct = c2
+                            mirrorTracks[t.Animation] = ct
+                        end
+                    end
+                    if ct and ct.Length > 0 then
+                        if not ct.IsPlaying then
+                            ct:Play(0, math.max(t.WeightCurrent, 0.01))
+                        end
+                        ct.TimePosition = t.TimePosition
+                        ct:AdjustWeight(math.max(t.WeightCurrent, 0.01), 0)
+                    end
+                end
+            end
+            for anim, ct in pairs(mirrorTracks) do
+                if not playing[anim] and ct.IsPlaying then
+                    ct:Stop(0)
+                end
+            end
+        elseif myHum and cloneAnimator then
             local st = myHum:GetState()
             local vel = hrp.AssemblyLinearVelocity
             local horiz = Vector3.new(vel.X, 0, vel.Z).Magnitude
