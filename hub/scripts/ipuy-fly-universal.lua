@@ -389,10 +389,13 @@ local function updateFly()
     local flatLook = flat(look)
     local flatRight = flat(right)
 
-    -- Karakter ikut menghadap arah kamera (yaw saja, biar tetap tegak)
-    local yawDir = flatLook
-    if Fly.bg and yawDir.Magnitude > 0.01 then
-        Fly.bg.CFrame = CFrame.lookAt(hrp.Position, hrp.Position + yawDir)
+    -- Karakter ikut menghadap arah kamera penuh (naik/turun ikut miring)
+    if Fly.bg then
+        local gyroUp = Vector3.new(0, 1, 0)
+        if math.abs(look.Y) > 0.99 then
+            gyroUp = cam.CFrame.UpVector
+        end
+        Fly.bg.CFrame = CFrame.lookAt(hrp.Position, hrp.Position + look, gyroUp)
     end
 
     -- Arah dari joystick / PlayerModule: input diproyeksikan ke kamera penuh,
