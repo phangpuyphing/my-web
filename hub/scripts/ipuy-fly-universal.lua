@@ -22,6 +22,7 @@
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
 
 local LP = Players.LocalPlayer
 
@@ -230,14 +231,21 @@ local function refreshUI()
     if not UI or not UI.swKnob then
         return
     end
+    local onPos = UDim2.new(1, -23, 0.5, 0)
+    local offPos = UDim2.new(0, 3, 0.5, 0)
+    local goalPos = Fly.on and onPos or offPos
+    local goalColor = Fly.on and THEME.accent or THEME.track
+
+    pcall(function()
+        local ti = TweenInfo.new(0.16, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
+        TweenService:Create(UI.swKnob, ti, { Position = goalPos }):Play()
+        TweenService:Create(UI.swTrack, TweenInfo.new(0.16), { BackgroundColor3 = goalColor }):Play()
+    end)
+
     if Fly.on then
-        UI.swTrack.BackgroundColor3 = THEME.accent
-        UI.swKnob.Position = UDim2.new(1, -3, 0.5, 0)
         UI.status.Text = "FLY: AKTIF"
         UI.status.TextColor3 = THEME.ok
     else
-        UI.swTrack.BackgroundColor3 = THEME.track
-        UI.swKnob.Position = UDim2.new(0, 3, 0.5, 0)
         UI.status.Text = "FLY: OFF"
         UI.status.TextColor3 = THEME.muted
     end
@@ -344,12 +352,21 @@ local function updateFly()
     end
 
     local dir = Vector3.zero
-    local look = flat(cam.CFrame.LookVector)
-    local right = flat(cam.CFrame.RightVector)
+    local look = cam.CFrame.LookVector
+    local right = cam.CFrame.RightVector
+    local flatLook = flat(look)
+    local flatRight = flat(right)
 
-    -- Arah dari joystick / PlayerModule (jalan di HP dan PC)
-    if hum.MoveDirection.Magnitude > 0.01 then
-        dir += hum.MoveDirection
+    -- Arah dari joystick / PlayerModule: input diproyeksikan ke kamera penuh,
+    -- jadi dorong joystick ke depan = terbang ke arah pandang kamera (bisa naik/turun).
+    local md = hum.MoveDirection
+    if md.Magnitude > 0.01 then
+        local fwdAmt = md:Dot(flatLook)
+        if flatLook.Magnitude < 0.01 then
+            fwdAmt = md.Magnitude
+        end
+        dir += look * fwdAmt
+        dir += right * md:Dot(flatRight)
     end
 
     -- Fallback keyboard (game yang mengganti PlayerModule)
@@ -605,6 +622,7 @@ local function buildGUI()
     }, panel)
 
     local swTrack = new("Frame", {
+        Name = "FlySwitch",
         Size = UDim2.fromOffset(46, 26),
         Position = UDim2.new(1, -pad - 46, 0, y + toggleH / 2 - 13),
         BackgroundColor3 = THEME.track,
@@ -614,6 +632,7 @@ local function buildGUI()
     }, panel)
     corner(swTrack, 13)
     local swKnob = new("Frame", {
+        Name = "Knob",
         Size = UDim2.fromOffset(20, 20),
         AnchorPoint = Vector2.new(0, 0.5),
         Position = UDim2.new(0, 3, 0.5, 0),
@@ -777,7 +796,7 @@ local function buildGUI()
         Size = UDim2.new(1, -pad * 2, 0, hintH),
         Position = UDim2.fromOffset(pad, y),
         BackgroundTransparency = 1,
-        Text = "PC: WASD + Space/Ctrl + F   |   HP: joystick + NAIK/TURUN",
+        Text = "PC: WASD ikut kamera + Space/Ctrl   |   HP: joystick ikut kamera",
         TextColor3 = THEME.muted,
         Font = Enum.Font.Gotham,
         TextSize = 9,
