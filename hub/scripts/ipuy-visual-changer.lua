@@ -421,10 +421,10 @@ local function applyDeathwalker()
         local eye = Instance.new("Part")
         eye.Name = "IPUYDWEye"
         eye.Shape = Enum.PartType.Ball
-        eye.Size = Vector3.new(0.11, 0.24, 0.07)
-        eye.Color = Color3.fromRGB(235, 250, 255)
+        eye.Size = Vector3.new(0.12, 0.26, 0.08)
+        eye.Color = Color3.fromRGB(160, 240, 255)
+        eye.Transparency = 0.1
         eye.Material = Enum.Material.Neon
-        eye.Transparency = 0
         eye.Anchored = false
         eye.CanCollide = false
         eye.CanQuery = false
@@ -438,58 +438,62 @@ local function applyDeathwalker()
         w.C0 = CFrame.new(x, 0.06 * sy, -0.46 * sz)
         w.Parent = eye
 
-        -- halo glow tipis (jangan terlalu besar)
-        local halo = Instance.new("Part")
-        halo.Name = "IPUYDWEyeGlow"
-        halo.Shape = Enum.PartType.Ball
-        halo.Size = Vector3.new(0.20, 0.40, 0.06)
-        halo.Color = Color3.fromRGB(150, 220, 255)
-        halo.Material = Enum.Material.Neon
-        halo.Transparency = 0.75
-        halo.Anchored = false
-        halo.CanCollide = false
-        halo.CanQuery = false
-        halo.CanTouch = false
-        halo.Massless = true
-        halo.Parent = c
-
-        local wg = Instance.new("Weld")
-        wg.Part0 = h
-        wg.Part1 = halo
-        wg.C0 = CFrame.new(x, 0.06 * sy, -0.45 * sz)
-        wg.Parent = halo
-        track(halo, "dw")
-
         local light = Instance.new("PointLight")
-        light.Color = Color3.fromRGB(120, 220, 255)
-        light.Range = 4
-        light.Brightness = 0.8
+        light.Color = Color3.fromRGB(130, 240, 255)
+        light.Range = 7
+        light.Brightness = 1.6
         light.Parent = eye
 
-        -- wisp api kecil
-        local wisp = Instance.new("ParticleEmitter")
-        wisp.Texture = "rbxasset://textures/particles/smoke_main.dds"
-        wisp.Color = ColorSequence.new({
-            ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
-            ColorSequenceKeypoint.new(1, Color3.fromRGB(190, 230, 255)),
+        -- inti api (putih-cyan terang)
+        local core = Instance.new("ParticleEmitter")
+        core.Texture = "rbxasset://textures/particles/fire_main.dds"
+        core.Color = ColorSequence.new({
+            ColorSequenceKeypoint.new(0, Color3.fromRGB(235, 255, 255)),
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(90, 225, 255)),
         })
-        wisp.LightEmission = 1
-        wisp.LightInfluence = 0
-        wisp.Size = NumberSequence.new({
-            NumberSequenceKeypoint.new(0, 0.14),
+        core.LightEmission = 1
+        core.LightInfluence = 0
+        core.Size = NumberSequence.new({
+            NumberSequenceKeypoint.new(0, 0.13),
             NumberSequenceKeypoint.new(1, 0.02),
         })
-        wisp.Transparency = NumberSequence.new({
-            NumberSequenceKeypoint.new(0, 0.5),
+        core.Transparency = NumberSequence.new({
+            NumberSequenceKeypoint.new(0, 0.1),
             NumberSequenceKeypoint.new(1, 1),
         })
-        wisp.Lifetime = NumberRange.new(0.3, 0.5)
-        wisp.Rate = 10
-        wisp.Speed = NumberRange.new(0.4, 0.9)
-        wisp.SpreadAngle = Vector2.new(4, 4)
-        wisp.Acceleration = Vector3.new(0, 3, 0)
-        wisp.EmissionDirection = Enum.NormalId.Top
-        wisp.Parent = eye
+        core.Lifetime = NumberRange.new(0.18, 0.3)
+        core.Rate = 34
+        core.Speed = NumberRange.new(0.5, 1.1)
+        core.SpreadAngle = Vector2.new(4, 4)
+        core.Acceleration = Vector3.new(0, 4, 0)
+        core.EmissionDirection = Enum.NormalId.Top
+        core.Parent = eye
+
+        -- lapisan glow luar
+        local glow = Instance.new("ParticleEmitter")
+        glow.Texture = "rbxasset://textures/particles/fire_main.dds"
+        glow.Color = ColorSequence.new({
+            ColorSequenceKeypoint.new(0, Color3.fromRGB(120, 235, 255)),
+            ColorSequenceKeypoint.new(0.5, Color3.fromRGB(60, 190, 255)),
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(20, 70, 170)),
+        })
+        glow.LightEmission = 1
+        glow.LightInfluence = 0
+        glow.Size = NumberSequence.new({
+            NumberSequenceKeypoint.new(0, 0.26),
+            NumberSequenceKeypoint.new(1, 0.04),
+        })
+        glow.Transparency = NumberSequence.new({
+            NumberSequenceKeypoint.new(0, 0.35),
+            NumberSequenceKeypoint.new(1, 1),
+        })
+        glow.Lifetime = NumberRange.new(0.3, 0.5)
+        glow.Rate = 20
+        glow.Speed = NumberRange.new(0.7, 1.5)
+        glow.SpreadAngle = Vector2.new(8, 8)
+        glow.Acceleration = Vector3.new(0, 4, 0)
+        glow.EmissionDirection = Enum.NormalId.Top
+        glow.Parent = eye
 
         track(eye, "dw")
     end
