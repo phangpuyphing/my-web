@@ -907,6 +907,17 @@ local function resetAll()
         hideConn:Disconnect()
         hideConn = nil
     end
+    -- pastikan semua part karakter kelihatan lagi
+    local c = char()
+    if c then
+        for _, p in ipairs(c:GetDescendants()) do
+            if p:IsA("BasePart") then
+                pcall(function()
+                    p.LocalTransparencyModifier = 0
+                end)
+            end
+        end
+    end
     refreshToggles()
 end
 
