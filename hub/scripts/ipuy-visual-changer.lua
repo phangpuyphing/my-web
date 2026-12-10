@@ -25,8 +25,9 @@ local LP = Players.LocalPlayer
 
 local ASSETS = {
     KorbloxLeg = 139607718,
-    Horns = 117003334690360,      -- Blue Fiery Horns (flame cyan)
-    Crown = 72676245978483,       -- 8-Bit Royal Crown (gold)
+    Horns = 215718515,
+    Crown = 10159600649,
+    DeathwalkerHead = 99223542650102,
 }
 
 local CONFIG = {
@@ -327,12 +328,14 @@ local function syncHead()
     if not h then
         return
     end
-    if S.headless or S.deathwalker then
+    if S.headless then
         hidePart(h, "head")
     else
         unhideGroup("head")
     end
 end
+
+local dwHeadRestore = nil
 
 local function applyDeathwalker()
     local c = char()
@@ -342,6 +345,26 @@ local function applyDeathwalker()
     local h = headPart()
     if not h then
         return
+    end
+
+    -- ganti mesh kepala pakai Korblox Deathwalker Head
+    local headAsset = loadAsset(ASSETS.DeathwalkerHead)
+    if headAsset then
+        local mesh = nil
+        if headAsset:IsA("SpecialMesh") or headAsset:IsA("MeshPart") then
+            mesh = headAsset.MeshId
+        end
+        if mesh and h:IsA("MeshPart") then
+            if not dwHeadRestore then
+                dwHeadRestore = { part = h, mesh = h.MeshId, tex = h.TextureID }
+            end
+            pcall(function()
+                h.MeshId = mesh
+            end)
+        end
+        pcall(function()
+            headAsset:Destroy()
+        end)
     end
 
     -- hanya mata api (tanpa hood/jubah)
@@ -431,6 +454,13 @@ local function setFeature(key, on)
         syncHead()
     elseif key == "deathwalker" then
         removeGroup("dw")
+        if not on and dwHeadRestore then
+            pcall(function()
+                dwHeadRestore.part.MeshId = dwHeadRestore.mesh
+                dwHeadRestore.part.TextureID = dwHeadRestore.tex
+            end)
+            dwHeadRestore = nil
+        end
         syncHead()
         if on then
             task.spawn(applyDeathwalker)
@@ -634,6 +664,13 @@ end
 local function resetAll()
     for k in pairs(S) do
         S[k] = false
+    end
+    if dwHeadRestore then
+        pcall(function()
+            dwHeadRestore.part.MeshId = dwHeadRestore.mesh
+            dwHeadRestore.part.TextureID = dwHeadRestore.tex
+        end)
+        dwHeadRestore = nil
     end
     clearCopyRestore()
     clearAllGroups()
