@@ -85,7 +85,7 @@ function card(s) {
 
   a.querySelector(".btn").addEventListener("click", function (e) {
     e.stopPropagation();
-    copyText(loaderFor(s)).then(function () { toast("Loadstring disalin"); });
+    copyText(loaderFor(s)).then(function () { toast("Script disalin"); });
   });
   a.addEventListener("click", function () { openModal(s); });
   return a;
@@ -194,7 +194,7 @@ function openModal(s) {
 
   el("modal").hidden = false;
   el("mCopy").onclick = function () {
-    copyText(loaderFor(s)).then(function () { toast("Loadstring disalin"); });
+    copyText(loaderFor(s)).then(function () { toast("Script disalin"); });
   };
 }
 
