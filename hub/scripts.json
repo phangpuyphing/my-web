@@ -2,6 +2,25 @@
   "generated": "2026-12-10",
   "scripts": [
     {
+      "id": "ipuy-fly-universal",
+      "name": "IPUY Fly Universal",
+      "game": "Semua Game",
+      "gameUrl": "",
+      "category": "Utility",
+      "version": "1.0.0",
+      "updated": "2026-12-10",
+      "description": "Fly universal untuk PC & mobile. GUI simpel: toggle, slider kecepatan, tombol naik/turun.",
+      "image": "assets/thumbs/ipuy-fly.svg",
+      "raw": "scripts/ipuy-fly-universal.lua",
+      "tags": [
+        "fly",
+        "movement",
+        "universal",
+        "mobile"
+      ],
+      "type": "script"
+    },
+    {
       "id": "modern-ui",
       "name": "Modern UI Library",
       "game": "Contoh Place",
