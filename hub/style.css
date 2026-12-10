@@ -18,6 +18,13 @@ body{background:var(--bg);color:var(--text);font-family:ui-sans-serif,system-ui,
 .nav-right{display:flex;align-items:center;gap:12px}
 .status{font-size:.72rem;color:var(--muted);display:flex;align-items:center;gap:6px;white-space:nowrap}
 .status:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent-2);box-shadow:0 0 8px var(--accent-2)}
+.donate{background:linear-gradient(135deg,#fbbf24,#f97316);color:#1a1206;font-weight:700;border-radius:9px;padding:8px 13px;text-decoration:none;font-size:.82rem;white-space:nowrap;transition:filter .18s,transform .18s;display:inline-block}
+.donate:hover{filter:brightness(1.07);transform:translateY(-1px)}
+.support{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap;background:linear-gradient(120deg,rgba(251,191,36,.12),rgba(249,115,22,.06));border:1px solid var(--line);border-radius:16px;padding:20px 22px;margin:8px 0 40px}
+.support h3{font-size:1rem;letter-spacing:-.01em;margin-bottom:2px}
+.support p{color:var(--muted);font-size:.86rem}
+.donate-btn{background:linear-gradient(135deg,#fbbf24,#f97316);color:#1a1206}
+.donate-btn:hover{filter:brightness(1.07)}
 .ghost-btn{border:1px solid var(--line);color:var(--text);text-decoration:none;border-radius:9px;padding:8px 13px;font-size:.82rem;white-space:nowrap;transition:border-color .2s,background .2s}
 .ghost-btn:hover{border-color:#3a3f57;background:rgba(255,255,255,.03)}
 .hero{padding:clamp(44px,7vw,74px) 0 34px}
