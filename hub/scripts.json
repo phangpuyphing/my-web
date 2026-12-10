@@ -1,0 +1,50 @@
+{
+  "generated": "2026-12-10",
+  "scripts": [
+    {
+      "id": "modern-ui",
+      "name": "Modern UI Library",
+      "game": "Contoh Place",
+      "gameUrl": "https://www.roblox.com/games/0",
+      "category": "UI",
+      "version": "1.0.0",
+      "updated": "2026-12-10",
+      "description": "Window, tombol, dan toggle sederhana untuk membangun menu di game sendiri.",
+      "raw": "scripts/example-ui.lua",
+      "tags": [
+        "ui",
+        "menu"
+      ]
+    },
+    {
+      "id": "player-tools",
+      "name": "Player Tools",
+      "game": "Contoh Place",
+      "gameUrl": "https://www.roblox.com/games/0",
+      "category": "Utility",
+      "version": "0.4.1",
+      "updated": "2026-12-09",
+      "description": "Kumpulan fungsi bantu: respawn, reset karakter, dan tampilkan koordinat.",
+      "raw": "scripts/example-tools.lua",
+      "tags": [
+        "utility",
+        "tools"
+      ]
+    },
+    {
+      "id": "template",
+      "name": "Script Template",
+      "game": "Contoh Place",
+      "gameUrl": "https://www.roblox.com/games/0",
+      "category": "Template",
+      "version": "1.0.0",
+      "updated": "2026-12-08",
+      "description": "Kerangka dasar script: header, config, dan fungsi utama. Mulai dari sini.",
+      "raw": "scripts/template.lua",
+      "tags": [
+        "template",
+        "starter"
+      ]
+    }
+  ]
+}

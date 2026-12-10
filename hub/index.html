@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Script Hub — Library</title>
+<meta name="description" content="Kumpulan script, siap copy, selalu versi terbaru." />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div class="bg"></div>
+
+<header class="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="index.html">
+      <span class="mark">◆</span>
+      <span>Script<b>Hub</b></span>
+    </a>
+    <div class="search">
+      <span class="ico">⌕</span>
+      <input id="search" type="search" placeholder="Cari script, game, atau tag…" autocomplete="off" />
+    </div>
+    <div class="nav-right">
+      <span class="status" id="status">memuat…</span>
+      <a class="ghost-btn" href="https://github.com/phangpuyphing/my-web" target="_blank" rel="noopener">GitHub ↗</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <p class="eyebrow">Library</p>
+    <h1>Script, siap pakai.</h1>
+    <p class="lead">Pilih script, salin satu baris, tempel di executor. Setiap entri memuat langsung dari sumbernya, jadi selalu versi terbaru.</p>
+    <div class="hero-stats">
+      <div class="pill"><b id="count">0</b><span>script</span></div>
+      <div class="pill"><b id="cats">0</b><span>kategori</span></div>
+      <div class="pill"><b id="synced">—</b><span>sinkron terakhir</span></div>
+    </div>
+  </section>
+
+  <section class="toolbar">
+    <div class="chips" id="chips"></div>
+    <button class="refresh" id="refresh" title="Muat ulang daftar">⟳</button>
+  </section>
+
+  <section>
+    <div class="grid" id="grid"></div>
+    <div class="empty" id="empty" hidden>
+      <p>Tidak ada hasil.</p>
+      <span>Coba kata kunci lain atau pilih kategori “Semua”.</span>
+    </div>
+  </section>
+</main>
+
+<footer class="footer wrap">
+  <span>Script Hub · dibuat dengan GitHub Pages</span>
+  <span>Gunakan hanya pada game milik Anda atau yang mengizinkannya.</span>
+</footer>
+
+<div class="modal" id="modal" hidden>
+  <div class="modal-card">
+    <button class="modal-close" id="modalClose" aria-label="Tutup">×</button>
+    <h2 id="mTitle">—</h2>
+    <p class="m-meta" id="mMeta"></p>
+    <pre class="code" id="mCode">memuat…</pre>
+    <div class="modal-actions">
+      <button class="btn primary" id="mCopy">Salin loadstring</button>
+      <a class="btn ghost" id="mGame" href="#" target="_blank" rel="noopener">Buka game ↗</a>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="script.js"></script>
+</body>
+</html>
