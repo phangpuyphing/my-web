@@ -2,6 +2,40 @@
   "generated": "2026-12-11",
   "scripts": [
     {
+      "id": "ipuy-bfa-ch1",
+      "name": "IPUY BFA - Chapter 1",
+      "game": "Battle For Animals",
+      "gameUrl": "https://www.roblox.com/id/games/101364152068458/Battle-For-Animals",
+      "category": "Utility",
+      "version": "1.0.0",
+      "updated": "2026-12-11",
+      "description": "Battle For Animals - Chapter 1: pantau wins/rank Limited UGC, auto claim reward, dan server hop ke server paling sepi.",
+      "image": "https://tr.rbxcdn.com/180DAY-f96321182a49a345fc41130df978b6e0/512/512/Image/Png/noFilter",
+      "raw": "scripts/ipuy-bfa-ch1.lua",
+      "tags": [
+        "bfa",
+        "battle for animals",
+        "limited ugc",
+        "server hop",
+        "chapter 1"
+      ],
+      "type": "script",
+      "features": [
+        "Tracker Limited UGC: wins hari ini, rank, daftar Top 10, timer reset",
+        "Auto claim reward Limited UGC kalau masuk Top 10",
+        "Server hop ke server dengan pemain paling sedikit (aman)",
+        "Auto claim hadiah harian / offline / playtime",
+        "Panel bisa digeser, buka/tutup pakai RightShift (PC) atau tombol B",
+        "PC & mobile (mouse + sentuh)"
+      ],
+      "notes": [
+        "Chapter 1 dari seri Battle For Animals. Chapter berikutnya (auto battle, training, meta/rebirth) menyusul dan linknya akan diupdate.",
+        "Auto battle belum ada di chapter 1 - fokus chapter ini pantau Limited UGC + server hop.",
+        "Server hop memakai API publik Roblox, butuh executor yang mendukung HttpGet/request.",
+        "Semua fitur client-side."
+      ]
+    },
+    {
       "id": "ipuy-visual-changer",
       "name": "IPUY Visual Changer",
       "game": "Semua Game",
