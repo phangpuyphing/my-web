@@ -421,9 +421,9 @@ local function applyDeathwalker()
         local eye = Instance.new("Part")
         eye.Name = "IPUYDWEye"
         eye.Shape = Enum.PartType.Ball
-        eye.Size = Vector3.new(0.12, 0.26, 0.08)
-        eye.Color = Color3.fromRGB(160, 240, 255)
-        eye.Transparency = 0.1
+        eye.Size = Vector3.new(0.13, 0.28, 0.08)
+        eye.Color = Color3.fromRGB(215, 250, 255)
+        eye.Transparency = 0.05
         eye.Material = Enum.Material.Neon
         eye.Anchored = false
         eye.CanCollide = false
@@ -439,9 +439,9 @@ local function applyDeathwalker()
         w.Parent = eye
 
         local light = Instance.new("PointLight")
-        light.Color = Color3.fromRGB(130, 240, 255)
+        light.Color = Color3.fromRGB(140, 240, 255)
         light.Range = 7
-        light.Brightness = 1.6
+        light.Brightness = 2.2
         light.Parent = eye
 
         -- inti api (putih-cyan terang)
@@ -496,6 +496,18 @@ local function applyDeathwalker()
         glow.Parent = eye
 
         track(eye, "dw")
+    end
+
+    -- bloom biar mata makin nyala (client-side saja)
+    local Lighting = game:GetService("Lighting")
+    if not Lighting:FindFirstChild("IPUYDeathwalkerBloom") then
+        local bloom = Instance.new("BloomEffect")
+        bloom.Name = "IPUYDeathwalkerBloom"
+        bloom.Intensity = 0.45
+        bloom.Size = 14
+        bloom.Threshold = 0.98
+        bloom.Parent = Lighting
+        track(bloom, "dw")
     end
 end
 
