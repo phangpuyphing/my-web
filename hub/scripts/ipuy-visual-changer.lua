@@ -673,6 +673,7 @@ local function addToggle(parent, y, label, desc, key)
         Size = UDim2.new(1, 0, 0, 38),
         Position = UDim2.fromOffset(0, y),
         BackgroundTransparency = 1,
+        Active = true,
         ZIndex = 22,
     }, parent)
 
@@ -721,6 +722,16 @@ local function addToggle(parent, y, label, desc, key)
     corner(knob, 10)
 
     sw.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1
+            or input.UserInputType == Enum.UserInputType.Touch then
+            S[key] = not S[key]
+            setSwitch(sw, knob, S[key])
+            setFeature(key, S[key])
+        end
+    end)
+
+    -- seluruh baris juga bisa ditekan (PC & HP)
+    row.InputBegan:Connect(function(input)
         if input.UserInputType == Enum.UserInputType.MouseButton1
             or input.UserInputType == Enum.UserInputType.Touch then
             S[key] = not S[key]
