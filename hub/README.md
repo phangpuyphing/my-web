@@ -22,6 +22,7 @@ Struktur:
       "version": "1.0.0",
       "updated": "2026-12-10",
       "description": "Deskripsi singkat.",
+      "image": "assets/thumbs/nama.png",
       "raw": "scripts/nama-script.lua",
       "tags": ["tag1", "tag2"]
     }
@@ -33,3 +34,8 @@ Struktur:
 `raw` boleh berupa URL penuh, misal `https://pastebin.com/raw/xxxx` atau
 `https://raw.githubusercontent.com/user/repo/main/file.lua`.
 Ganti link di `scripts.json` → situs ikut berubah, tanpa edit HTML.
+
+## Foto game
+
+Isi field `image` dengan path lokal (`assets/thumbs/x.png`) atau URL penuh.
+Kalau gambar gagal dimuat, kartu otomatis menyembunyikan area foto.

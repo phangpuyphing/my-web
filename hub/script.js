@@ -48,15 +48,34 @@ function loaderFor(s) {
 function card(s) {
   var initial = (s.name || "?").trim().charAt(0).toUpperCase();
   var tags = (s.tags || []).map(function (t) { return '<span class="tag">' + t + '</span>'; }).join("");
+  var media = s.image
+    ? '<div class="thumb"><img src="' + resolveUrl(s.image) + '" alt="' + (s.game || "") + '" loading="lazy" /></div>'
+    : "";
+  var gameEl = s.gameUrl
+    ? '<a class="game" href="' + s.gameUrl + '" target="_blank" rel="noopener">' + (s.game || "—") + ' ↗</a>'
+    : '<div class="game">' + (s.game || "—") + '</div>';
+
   var a = document.createElement("article");
   a.className = "card";
   a.innerHTML =
+    media +
     '<div class="card-top"><div class="icon">' + initial + '</div>' +
-      '<div><h3>' + s.name + '</h3><div class="game">' + (s.game || "—") + '</div></div></div>' +
+      '<div><h3>' + s.name + '</h3>' + gameEl + '</div></div>' +
     '<p>' + (s.description || "") + '</p>' +
     '<div class="tags">' + tags + '</div>' +
     '<div class="card-foot"><span class="ver">v' + (s.version || "1.0") + ' · ' + timeAgo(s.updated) + '</span>' +
       '<button class="btn primary">Salin</button></div>';
+
+  var img = a.querySelector(".thumb img");
+  if (img) {
+    img.addEventListener("error", function () {
+      var t = a.querySelector(".thumb");
+      if (t) t.classList.add("missing");
+    });
+  }
+  var gl = a.querySelector("a.game");
+  if (gl) gl.addEventListener("click", function (e) { e.stopPropagation(); });
+
   a.querySelector(".btn").addEventListener("click", function (e) {
     e.stopPropagation();
     copyText(loaderFor(s)).then(function () { toast("Loadstring disalin"); });

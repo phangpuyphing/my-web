@@ -41,6 +41,12 @@ h1{font-size:clamp(2rem,5.4vw,3.4rem);line-height:1.05;letter-spacing:-.035em}
 .card:before{content:"";position:absolute;inset:0;background:radial-gradient(70% 60% at 100% 0%,rgba(124,92,255,.14),transparent 60%);opacity:0;transition:opacity .25s}
 .card:hover{transform:translateY(-3px);border-color:#343a52;box-shadow:0 24px 50px -34px rgba(124,92,255,.9)}
 .card:hover:before{opacity:1}
+.thumb{margin:-20px -20px 14px;height:150px;overflow:hidden;background:#0b0d14}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .45s}
+.card:hover .thumb img{transform:scale(1.045)}
+.thumb.missing{display:none}
+.card .game{font-size:.76rem;color:var(--muted);text-decoration:none;display:inline-block}
+.card .game:hover{color:var(--accent-2)}
 .card-top{display:flex;align-items:center;gap:11px;position:relative}
 .icon{flex:0 0 38px;height:38px;border-radius:10px;display:grid;place-items:center;font-weight:700;font-size:.95rem;color:#0a0b10;background:linear-gradient(135deg,var(--accent-2),#7ee7c7)}
 .card h3{font-size:1rem;letter-spacing:-.01em}
