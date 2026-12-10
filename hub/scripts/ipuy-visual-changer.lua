@@ -488,6 +488,9 @@ local function clearCopyRestore()
             elseif entry.kind == "mesh" then
                 entry.obj.MeshId = entry.mesh
                 entry.obj.TextureID = entry.tex
+                if entry.size then
+                    entry.obj.Size = entry.size
+                end
             end
         end)
     end
@@ -534,11 +537,11 @@ local function copyAppearanceFrom(tChar)
     removeGroup("copy")
     unhideGroup("ownacc")
 
-    -- sembunyikan accessory kita sendiri dulu
-    for _, obj in ipairs(myChar:GetChildren()) do
-        if obj:IsA("Accessory") then
+    -- sembunyikan accessory kita sendiri dulu (termasuk yang di dalam folder)
+    for _, obj in ipairs(myChar:GetDescendants()) do
+        if obj:IsA("Accessory") or obj:IsA("Hat") then
             local handle = obj:FindFirstChild("Handle")
-            if handle then
+            if handle and handle:IsA("BasePart") then
                 hidePart(handle, "ownacc")
             end
         end
@@ -554,19 +557,27 @@ local function copyAppearanceFrom(tChar)
     local tHead = tChar:FindFirstChild("Head")
     local mHead = myChar:FindFirstChild("Head")
     if tHead and mHead then
+        local tFace = nil
         for _, d in ipairs(tHead:GetChildren()) do
             if d:IsA("Decal") and d.Name == "face" then
-                local mine = mHead:FindFirstChild("face")
-                if mine and mine:IsA("Decal") then
-                    table.insert(copyRestore, { kind = "decal", obj = mine, value = mine.Texture })
-                    mine.Texture = d.Texture
-                else
-                    local clone = d:Clone()
-                    clone.Name = "IPUYFace"
-                    clone.Parent = mHead
-                    track(clone, "copy")
-                end
+                tFace = d
+                break
             end
+        end
+        local mine = mHead:FindFirstChild("face")
+        if tFace then
+            if mine and mine:IsA("Decal") then
+                table.insert(copyRestore, { kind = "decal", obj = mine, value = mine.Texture })
+                mine.Texture = tFace.Texture
+            else
+                local clone = tFace:Clone()
+                clone.Name = "IPUYFace"
+                clone.Parent = mHead
+                track(clone, "copy")
+            end
+        elseif mine and mine:IsA("Decal") then
+            table.insert(copyRestore, { kind = "decal", obj = mine, value = mine.Texture })
+            mine.Texture = ""
         end
     end
 
@@ -608,7 +619,7 @@ local function copyAppearanceFrom(tChar)
         end
     end
 
-    -- mesh badan (biar mirip target, termasuk bentuk kepala)
+    -- mesh badan + ukuran (biar proporsi ikut target, termasuk avatar baby)
     for _, part in ipairs(myChar:GetChildren()) do
         local tp = tChar:FindFirstChild(part.Name)
         if tp and part:IsA("MeshPart") and tp:IsA("MeshPart") then
@@ -617,10 +628,12 @@ local function copyAppearanceFrom(tChar)
                 obj = part,
                 mesh = part.MeshId,
                 tex = part.TextureID,
+                size = part.Size,
             })
             pcall(function()
                 part.MeshId = tp.MeshId
                 part.TextureID = tp.TextureID
+                part.Size = tp.Size
             end)
         end
     end
