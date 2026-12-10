@@ -61,6 +61,7 @@ local S = {
 
 local added = {}          -- { obj = Instance, group = "korblox" | ... }
 local hidden = {}         -- [BasePart] = group
+local hideOwnAcc = false  -- sembunyikan accessory sendiri selama copy avatar
 local hideConn = nil
 local ui = {}
 local notify = function() end
@@ -108,6 +109,19 @@ local function refreshHide()
     for part in pairs(hidden) do
         if part and part.Parent then
             part.LocalTransparencyModifier = 1
+        end
+    end
+    if hideOwnAcc then
+        local c = char()
+        if c then
+            for _, o in ipairs(c:GetDescendants()) do
+                if o:IsA("Accessory") or o:IsA("Hat") then
+                    local h = o:FindFirstChild("Handle")
+                    if h and h:IsA("BasePart") then
+                        h.LocalTransparencyModifier = 1
+                    end
+                end
+            end
         end
     end
 end
@@ -536,6 +550,8 @@ local function copyAppearanceFrom(tChar)
     clearCopyRestore()
     removeGroup("copy")
     unhideGroup("ownacc")
+    hideOwnAcc = true
+    ensureHideLoop()
 
     -- sembunyikan accessory kita sendiri dulu (termasuk yang di dalam folder)
     for _, obj in ipairs(myChar:GetDescendants()) do
@@ -619,7 +635,7 @@ local function copyAppearanceFrom(tChar)
         end
     end
 
-    -- mesh badan + ukuran (biar proporsi ikut target, termasuk avatar baby)
+    -- mesh badan (tanpa ubah ukuran, biar sendi R15 tetap rapi)
     for _, part in ipairs(myChar:GetChildren()) do
         local tp = tChar:FindFirstChild(part.Name)
         if tp and part:IsA("MeshPart") and tp:IsA("MeshPart") then
@@ -628,12 +644,10 @@ local function copyAppearanceFrom(tChar)
                 obj = part,
                 mesh = part.MeshId,
                 tex = part.TextureID,
-                size = part.Size,
             })
             pcall(function()
                 part.MeshId = tp.MeshId
                 part.TextureID = tp.TextureID
-                part.Size = tp.Size
             end)
         end
     end
@@ -698,6 +712,7 @@ local function resetAll()
     for k in pairs(S) do
         S[k] = false
     end
+    hideOwnAcc = false
     unhideGroup("ownacc")
     if dwHeadRestore then
         pcall(function()
