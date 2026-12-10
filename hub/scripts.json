@@ -9,7 +9,7 @@
       "category": "Utility",
       "version": "1.0.0",
       "updated": "2026-12-11",
-      "description": "Ubah tampilan karakter secara client-side: copy avatar lewat username, Korblox, horns, crown, headless, mata Deathwalker.",
+      "description": "Ubah tampilan karakter secara client-side: copy avatar lewat username, Korblox, Fiery Horns, crown, headless, mata Deathwalker.",
       "image": "assets/thumbs/ipuy-visual.svg",
       "raw": "scripts/ipuy-visual-changer.lua",
       "tags": [
@@ -23,7 +23,7 @@
       "features": [
         "Copy Avatar: masukkan username Roblox siapa saja (tidak harus ada di game)",
         "Korblox: kaki kanan bergaya Korblox",
-        "Fiery Horns biru (flame cyan)",
+        "Fiery Horns of the Netherworld",
         "8-Bit Royal Crown gold",
         "Headless: kepala dihilangkan",
         "Deathwalker: mata api cyan tanpa hood",
