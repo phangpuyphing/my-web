@@ -810,6 +810,62 @@ local function copyByUsernameExact(name)
     hideSelf = true
     ensureHideLoop()
 
+    -- animasi dari avatar target (idle/walk/run/jump/dll)
+    local desc = nil
+    pcall(function()
+        desc = Players:GetHumanoidDescriptionFromUserId(uid)
+    end)
+    local defaultAnims = {
+        idle = 507766388,
+        walk = 507777826,
+        run = 507767714,
+        jump = 507765000,
+        fall = 507767968,
+        climb = 507765644,
+        swim = 507784897,
+    }
+    local animId = {
+        idle = desc and desc.IdleAnimation or 0,
+        walk = desc and desc.WalkAnimation or 0,
+        run = desc and desc.RunAnimation or 0,
+        jump = desc and desc.JumpAnimation or 0,
+        fall = desc and desc.FallAnimation or 0,
+        climb = desc and desc.ClimbAnimation or 0,
+        swim = desc and desc.SwimAnimation or 0,
+    }
+    local cloneAnimator = chum:FindFirstChildOfClass("Animator")
+    local stateTracks = {}
+    local curTrack = nil
+    local curKey = nil
+
+    local function playState(key)
+        if curKey == key then
+            return
+        end
+        local id = animId[key]
+        if not id or id == 0 then
+            id = defaultAnims[key]
+        end
+        if not id or id == 0 or not cloneAnimator then
+            return
+        end
+        curKey = key
+        local t = stateTracks[key]
+        if not t then
+            local a = Instance.new("Animation")
+            a.AnimationId = "rbxassetid://" .. tostring(id)
+            t = cloneAnimator:LoadAnimation(a)
+            stateTracks[key] = t
+        end
+        if curTrack and curTrack ~= t then
+            curTrack:Stop(0.15)
+        end
+        if not t.IsPlaying then
+            t:Play(0.15)
+        end
+        curTrack = t
+    end
+
     local RunService = game:GetService("RunService")
     cloneConn = RunService.RenderStepped:Connect(function()
         local c = char()
@@ -829,30 +885,25 @@ local function copyByUsernameExact(name)
             end
         end
 
-        if myHum then
-            local ma = myHum:FindFirstChildOfClass("Animator")
-            local ca = chum:FindFirstChildOfClass("Animator")
-            if ma and ca then
-                local playing = {}
-                for _, t in ipairs(ma:GetPlayingAnimationTracks()) do
-                    playing[t.Animation] = true
-                    local ct = cloneAnim[t.Animation]
-                    if not ct then
-                        ct = ca:LoadAnimation(t.Animation)
-                        cloneAnim[t.Animation] = ct
-                    end
-                    if not ct.IsPlaying then
-                        ct:Play(0, math.max(t.WeightCurrent, 0.01))
-                    end
-                    ct.TimePosition = t.TimePosition
-                    ct:AdjustWeight(math.max(t.WeightCurrent, 0.01), 0)
-                end
-                for anim, ct in pairs(cloneAnim) do
-                    if not playing[anim] and ct.IsPlaying then
-                        ct:Stop(0)
-                    end
-                end
+        if myHum and cloneAnimator then
+            local st = myHum:GetState()
+            local vel = hrp.AssemblyLinearVelocity
+            local horiz = Vector3.new(vel.X, 0, vel.Z).Magnitude
+            local key = "idle"
+            if st == Enum.HumanoidStateType.Jumping then
+                key = "jump"
+            elseif st == Enum.HumanoidStateType.Freefall then
+                key = "fall"
+            elseif st == Enum.HumanoidStateType.Climbing then
+                key = "climb"
+            elseif st == Enum.HumanoidStateType.Swimming then
+                key = "swim"
+            elseif horiz > 12 then
+                key = "run"
+            elseif horiz > 0.5 then
+                key = "walk"
             end
+            playState(key)
         end
     end)
 
