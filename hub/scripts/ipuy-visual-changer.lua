@@ -31,7 +31,7 @@ local ASSETS = {
 }
 
 local CONFIG = {
-    ToggleKey = Enum.KeyCode.F,
+    ToggleKey = Enum.KeyCode.RightShift,
 }
 
 local genv = (type(getgenv) == "function" and getgenv()) or _G
@@ -1219,7 +1219,7 @@ local function buildGUI()
         Size = UDim2.new(1, -pad * 2, 0, 16),
         Position = UDim2.fromOffset(pad, y),
         BackgroundTransparency = 1,
-        Text = "Tekan F untuk buka/tutup panel",
+        Text = "Tekan RightShift untuk buka/tutup panel",
         TextColor3 = C.muted,
         Font = Enum.Font.Gotham,
         TextSize = 9,
