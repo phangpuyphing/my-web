@@ -532,6 +532,17 @@ local function copyAppearanceFrom(tChar)
 
     clearCopyRestore()
     removeGroup("copy")
+    unhideGroup("ownacc")
+
+    -- sembunyikan accessory kita sendiri dulu
+    for _, obj in ipairs(myChar:GetChildren()) do
+        if obj:IsA("Accessory") then
+            local handle = obj:FindFirstChild("Handle")
+            if handle then
+                hidePart(handle, "ownacc")
+            end
+        end
+    end
 
     for _, obj in ipairs(tChar:GetChildren()) do
         if obj:IsA("Accessory") then
@@ -573,6 +584,15 @@ local function copyAppearanceFrom(tChar)
                 clone.Name = "IPUY" .. cls
                 clone.Parent = myChar
                 track(clone, "copy")
+            end
+        else
+            local mItem = myChar:FindFirstChildOfClass(cls)
+            if mItem then
+                local prop = cls == "Shirt" and "ShirtTemplate" or "PantsTemplate"
+                table.insert(copyRestore, { kind = cls == "Shirt" and "shirt" or "pants", obj = mItem, value = mItem[prop] })
+                pcall(function()
+                    mItem[prop] = ""
+                end)
             end
         end
     end
@@ -665,6 +685,7 @@ local function resetAll()
     for k in pairs(S) do
         S[k] = false
     end
+    unhideGroup("ownacc")
     if dwHeadRestore then
         pcall(function()
             dwHeadRestore.part.MeshId = dwHeadRestore.mesh
