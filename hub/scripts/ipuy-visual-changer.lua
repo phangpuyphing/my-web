@@ -64,6 +64,7 @@ local hidden = {}         -- [BasePart] = group
 local hideOwnAcc = false  -- sembunyikan accessory sendiri selama copy avatar
 local hideSelf = false    -- sembunyikan seluruh karakter saat clone avatar aktif
 local hideConn = nil
+local cloneModel = nil    -- model clone avatar yang aktif
 local suppressed = {}     -- efek kita yang dimatikan saat clone aktif
 local suppressedSet = {}
 local ui = {}
@@ -96,6 +97,14 @@ local function char()
         return c
     end
     return nil
+end
+
+-- karakter yang sedang tampil (clone avatar kalau ada, kalau tidak karakter asli)
+local function bodyChar()
+    if cloneModel and cloneModel.Parent then
+        return cloneModel
+    end
+    return char()
 end
 
 local function headPart()
@@ -245,7 +254,7 @@ local function findPartWithAttachment(character, name)
 end
 
 local function attachAccessory(assetId, label, group)
-    local c = char()
+    local c = bodyChar()
     if not c then
         return false
     end
@@ -305,7 +314,7 @@ end
 local refreshToggles = function() end
 
 local function applyKorblox()
-    local c = char()
+    local c = bodyChar()
     if not c then
         return
     end
@@ -362,7 +371,8 @@ local function applyKorblox()
 end
 
 local function syncHead()
-    local h = headPart()
+    local c = bodyChar()
+    local h = c and c:FindFirstChild("Head")
     if not h then
         return
     end
@@ -376,11 +386,11 @@ end
 local dwHeadRestore = nil
 
 local function applyDeathwalker()
-    local c = char()
+    local c = bodyChar()
     if not c then
         return
     end
-    local h = headPart()
+    local h = c:FindFirstChild("Head")
     if not h then
         return
     end
@@ -701,7 +711,6 @@ local function copyAvatar(target)
 end
 
 local copied = {}
-local cloneModel = nil
 local cloneConn = nil
 local cloneAnim = {}
 
@@ -725,6 +734,16 @@ local function clearClone()
     end
     suppressed = {}
     suppressedSet = {}
+    if dwHeadRestore then
+        local part = dwHeadRestore.part
+        if part and part.Parent then
+            pcall(function()
+                part.MeshId = dwHeadRestore.mesh
+                part.TextureID = dwHeadRestore.tex
+            end)
+        end
+        dwHeadRestore = nil
+    end
 end
 
 local function copyByUsernameExact(name)
@@ -838,6 +857,13 @@ local function copyByUsernameExact(name)
     end)
 
     notify("Avatar " .. name .. " dicopy (visual)")
+
+    -- fitur yang lagi ON dipasang ke clone
+    for _, key in ipairs({ "korblox", "horns", "crown", "headless", "deathwalker" }) do
+        if S[key] then
+            setFeature(key, true)
+        end
+    end
 end
 
 local function copyByUsername(name)
