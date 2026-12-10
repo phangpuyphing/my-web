@@ -845,11 +845,38 @@ local function copyByUsernameExact(name)
     }
     local cloneAnimator = chum:FindFirstChildOfClass("Animator")
     local stateTracks = {}
-    local mirrorTracks = {}
     local curTrack = nil
     local curKey = nil
+    local captured = {}
 
-    local function loadAnim(id)
+    -- ambil Animation yang sudah ter-load dari target (kalau target ada di game)
+    local function captureFromSource()
+        if not srcAnimator then
+            return
+        end
+        for _, t in ipairs(srcAnimator:GetPlayingAnimationTracks()) do
+            local id = tonumber(tostring(t.Animation.AnimationId):match("(%d+)%s*$"))
+            if id then
+                for key, aid in pairs(animId) do
+                    if aid == id then
+                        captured[key] = t.Animation
+                    end
+                end
+            end
+        end
+    end
+
+    local function loadAnim(id, key)
+        -- pakai Animation instance dari target dulu (pasti bisa load di game ini)
+        local src = key and captured[key]
+        if src and cloneAnimator then
+            local okSrc, ts = pcall(function()
+                return cloneAnimator:LoadAnimation(src)
+            end)
+            if okSrc and ts and ts.Length > 0 then
+                return ts
+            end
+        end
         if not id or id == 0 or not cloneAnimator then
             return nil
         end
@@ -873,7 +900,7 @@ local function copyByUsernameExact(name)
         if id and id ~= 0 then
             t = stateTracks[key]
             if not t then
-                t = loadAnim(id)
+                t = loadAnim(id, key)
                 stateTracks[key] = t
             end
         end
@@ -916,36 +943,8 @@ local function copyByUsernameExact(name)
             end
         end
 
-        if srcAnimator and cloneAnimator then
-            local playing = {}
-            for _, t in ipairs(srcAnimator:GetPlayingAnimationTracks()) do
-                if t.Length > 0 then
-                    playing[t.Animation] = true
-                    local ct = mirrorTracks[t.Animation]
-                    if not ct then
-                        local ok, c2 = pcall(function()
-                            return cloneAnimator:LoadAnimation(t.Animation)
-                        end)
-                        if ok then
-                            ct = c2
-                            mirrorTracks[t.Animation] = ct
-                        end
-                    end
-                    if ct and ct.Length > 0 then
-                        if not ct.IsPlaying then
-                            ct:Play(0, math.max(t.WeightCurrent, 0.01))
-                        end
-                        ct.TimePosition = t.TimePosition
-                        ct:AdjustWeight(math.max(t.WeightCurrent, 0.01), 0)
-                    end
-                end
-            end
-            for anim, ct in pairs(mirrorTracks) do
-                if not playing[anim] and ct.IsPlaying then
-                    ct:Stop(0)
-                end
-            end
-        elseif myHum and cloneAnimator then
+        if myHum and cloneAnimator then
+            captureFromSource()
             local st = myHum:GetState()
             local vel = hrp.AssemblyLinearVelocity
             local horiz = Vector3.new(vel.X, 0, vel.Z).Magnitude
