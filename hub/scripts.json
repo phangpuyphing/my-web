@@ -9,7 +9,7 @@
       "category": "Utility",
       "version": "1.0.0",
       "updated": "2026-12-11",
-      "description": "Ubah tampilan karakter secara client-side: copy avatar lewat username, Korblox, Fiery Horns, crown, headless, mata Deathwalker.",
+      "description": "Ubah tampilan karakter secara client-side: copy avatar lewat username, Korblox, horns, crown, headless, mata Deathwalker.",
       "image": "assets/thumbs/ipuy-visual.svg",
       "raw": "scripts/ipuy-visual-changer.lua",
       "tags": [
@@ -27,14 +27,16 @@
         "8-Bit Royal Crown gold",
         "Headless: kepala dihilangkan",
         "Deathwalker: mata api cyan tanpa hood",
-        "Tombol V bisa digeser bebas, panel bisa digeser",
+        "Animasi ikut target kalau target ada di server yang sama",
+        "Tombol V bisa digeser bebas, panel bisa digeser (RightShift di PC)",
         "PC & mobile (mouse + sentuh)"
       ],
       "notes": [
-        "Semua visual client-side: dibuat sebagai instance lokal + LocalTransparencyModifier, jadi hanya terlihat olehmu.",
+        "Semua visual client-side: instance lokal + LocalTransparencyModifier, jadi hanya terlihat olehmu.",
+        "Copy avatar menampilkan model asli target (badan, wajah, rambut, baju, accessory). Karakter asli disembunyikan dan efek accessory-nya dimatikan.",
+        "Animasi custom cuma ikut kalau target ada di server yang sama (ditangkap dari animator dia). Kalau copy username dari luar game, animasi pakai default R15 karena Roblox memblokir load animasi milik user lain.",
         "Korblox butuh karakter R15 untuk hasil terbaik (R6 tetap dicoba).",
-        "Copy avatar mengambil accessory, wajah, baju, warna, dan skala tubuh. Rig R6/R15 tidak bisa diubah.",
-        "Kalau visual hilang setelah respawn, buka panel dan nyalakan lagi."
+        "Reset mengembalikan semuanya: clone dihapus, badan kelihatan lagi, efek & accessory normal."
       ]
     },
     {
