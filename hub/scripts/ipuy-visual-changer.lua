@@ -440,8 +440,8 @@ local function applyDeathwalker()
 
         local light = Instance.new("PointLight")
         light.Color = Color3.fromRGB(140, 240, 255)
-        light.Range = 7
-        light.Brightness = 2.2
+        light.Range = 6
+        light.Brightness = 1.5
         light.Parent = eye
 
         -- inti api (putih-cyan terang)
@@ -503,9 +503,9 @@ local function applyDeathwalker()
     if not Lighting:FindFirstChild("IPUYDeathwalkerBloom") then
         local bloom = Instance.new("BloomEffect")
         bloom.Name = "IPUYDeathwalkerBloom"
-        bloom.Intensity = 0.45
-        bloom.Size = 14
-        bloom.Threshold = 0.98
+        bloom.Intensity = 0.15
+        bloom.Size = 8
+        bloom.Threshold = 1.1
         bloom.Parent = Lighting
         track(bloom, "dw")
     end
