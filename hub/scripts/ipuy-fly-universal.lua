@@ -72,6 +72,7 @@ local Fly = {
     touchUp = false,
     touchDown = false,
     bv = nil,
+    bg = nil,
     hum = nil,
     hrp = nil,
     controls = nil,
@@ -259,10 +260,17 @@ local function stopFly()
         end)
         Fly.bv = nil
     end
+    if Fly.bg then
+        pcall(function()
+            Fly.bg:Destroy()
+        end)
+        Fly.bg = nil
+    end
     local char, hrp, hum = getChar()
     if hum and hum.Parent then
         pcall(function()
             hum.PlatformStand = false
+            hum.AutoRotate = true
         end)
     end
     pcall(refreshUI)
@@ -290,10 +298,23 @@ local function startFly()
     bv.Velocity = Vector3.zero
     bv.Parent = hrp
 
+    -- BodyGyro: karakter ikut menghadap arah kamera
+    local bg = Instance.new("BodyGyro")
+    bg.Name = "FlyHubGyro"
+    bg.MaxTorque = Vector3.new(1e6, 1e6, 1e6)
+    bg.P = 3000
+    bg.D = 500
+    bg.CFrame = hrp.CFrame
+    bg.Parent = hrp
+
     Fly.bv = bv
+    Fly.bg = bg
     Fly.hum = hum
     Fly.hrp = hrp
     Fly.on = true
+    pcall(function()
+        hum.AutoRotate = false
+    end)
     refreshUI()
     return true
 end
@@ -342,6 +363,17 @@ local function updateFly()
         Fly.bv = bv
     end
 
+    if not Fly.bg or not Fly.bg.Parent then
+        local bg = Instance.new("BodyGyro")
+        bg.Name = "FlyHubGyro"
+        bg.MaxTorque = Vector3.new(1e6, 1e6, 1e6)
+        bg.P = 3000
+        bg.D = 500
+        bg.CFrame = hrp.CFrame
+        bg.Parent = hrp
+        Fly.bg = bg
+    end
+
     if not hum.PlatformStand then
         hum.PlatformStand = true
     end
@@ -356,6 +388,12 @@ local function updateFly()
     local right = cam.CFrame.RightVector
     local flatLook = flat(look)
     local flatRight = flat(right)
+
+    -- Karakter ikut menghadap arah kamera (yaw saja, biar tetap tegak)
+    local yawDir = flatLook
+    if Fly.bg and yawDir.Magnitude > 0.01 then
+        Fly.bg.CFrame = CFrame.lookAt(hrp.Position, hrp.Position + yawDir)
+    end
 
     -- Arah dari joystick / PlayerModule: input diproyeksikan ke kamera penuh,
     -- jadi dorong joystick ke depan = terbang ke arah pandang kamera (bisa naik/turun).
@@ -911,6 +949,12 @@ genv.__FlyHubStop = function()
         end)
         Fly.bv = nil
     end
+    if Fly.bg then
+        pcall(function()
+            Fly.bg:Destroy()
+        end)
+        Fly.bg = nil
+    end
     for _, conn in ipairs(Fly.conns) do
         pcall(function()
             conn:Disconnect()
@@ -927,6 +971,7 @@ genv.__FlyHubStop = function()
     if hum and hum.Parent then
         pcall(function()
             hum.PlatformStand = false
+            hum.AutoRotate = true
         end)
     end
 end
