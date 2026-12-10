@@ -421,7 +421,7 @@ local function applyDeathwalker()
         local eye = Instance.new("Part")
         eye.Name = "IPUYDWEye"
         eye.Shape = Enum.PartType.Ball
-        eye.Size = Vector3.new(0.16, 0.34, 0.10)
+        eye.Size = Vector3.new(0.20, 0.42, 0.12)
         eye.Color = Color3.fromRGB(245, 250, 255)
         eye.Material = Enum.Material.Neon
         eye.Transparency = 0
@@ -438,33 +438,55 @@ local function applyDeathwalker()
         w.C0 = CFrame.new(x, 0.06 * sy, -0.46 * sz)
         w.Parent = eye
 
+        -- halo glow (biar tebal dan nyala)
+        local halo = Instance.new("Part")
+        halo.Name = "IPUYDWEyeGlow"
+        halo.Shape = Enum.PartType.Ball
+        halo.Size = Vector3.new(0.46, 0.78, 0.12)
+        halo.Color = Color3.fromRGB(205, 235, 255)
+        halo.Material = Enum.Material.Neon
+        halo.Transparency = 0.55
+        halo.Anchored = false
+        halo.CanCollide = false
+        halo.CanQuery = false
+        halo.CanTouch = false
+        halo.Massless = true
+        halo.Parent = c
+
+        local wg = Instance.new("Weld")
+        wg.Part0 = h
+        wg.Part1 = halo
+        wg.C0 = CFrame.new(x, 0.06 * sy, -0.45 * sz)
+        wg.Parent = halo
+        track(halo, "dw")
+
         local light = Instance.new("PointLight")
         light.Color = Color3.fromRGB(235, 245, 255)
-        light.Range = 5
-        light.Brightness = 0.9
+        light.Range = 6
+        light.Brightness = 1.1
         light.Parent = eye
 
-        -- wisp putih tipis (biar kerasa api, bukan titik)
+        -- wisp putih tebal
         local wisp = Instance.new("ParticleEmitter")
-        wisp.Texture = "rbxasset://textures/particles/fire_main.dds"
+        wisp.Texture = "rbxasset://textures/particles/smoke_main.dds"
         wisp.Color = ColorSequence.new({
             ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
-            ColorSequenceKeypoint.new(1, Color3.fromRGB(215, 235, 255)),
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(210, 232, 255)),
         })
         wisp.LightEmission = 1
         wisp.LightInfluence = 0
         wisp.Size = NumberSequence.new({
-            NumberSequenceKeypoint.new(0, 0.12),
-            NumberSequenceKeypoint.new(1, 0.01),
+            NumberSequenceKeypoint.new(0, 0.34),
+            NumberSequenceKeypoint.new(1, 0.06),
         })
         wisp.Transparency = NumberSequence.new({
-            NumberSequenceKeypoint.new(0, 0.45),
+            NumberSequenceKeypoint.new(0, 0.35),
             NumberSequenceKeypoint.new(1, 1),
         })
-        wisp.Lifetime = NumberRange.new(0.2, 0.35)
-        wisp.Rate = 8
-        wisp.Speed = NumberRange.new(0.4, 0.9)
-        wisp.SpreadAngle = Vector2.new(3, 3)
+        wisp.Lifetime = NumberRange.new(0.35, 0.6)
+        wisp.Rate = 14
+        wisp.Speed = NumberRange.new(0.5, 1.1)
+        wisp.SpreadAngle = Vector2.new(4, 4)
         wisp.Acceleration = Vector3.new(0, 3, 0)
         wisp.EmissionDirection = Enum.NormalId.Top
         wisp.Parent = eye
