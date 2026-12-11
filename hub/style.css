@@ -174,3 +174,5 @@ h1{font-size:clamp(2rem,5.4vw,3.4rem);line-height:1.05;letter-spacing:-.035em}
 .card-foot .price{margin-left:auto;font-size:.82rem;font-weight:700;color:#ffcf8a;white-space:nowrap}
 .card-foot .btn{margin-left:8px}
 .admin-price{color:#ffcf8a;font-weight:700}
+
+.share-warn{margin:14px 0 0;padding:10px 12px;border-radius:10px;background:rgba(255,110,110,.08);border:1px solid rgba(255,110,110,.3);color:#ffb3b3;font-size:.82rem;line-height:1.5}
