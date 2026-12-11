@@ -7,9 +7,9 @@
       "game": "Battle For Animals",
       "gameUrl": "https://www.roblox.com/id/games/101364152068458/Battle-For-Animals",
       "category": "Utility",
-      "version": "1.0.0",
+      "version": "2.1.0",
       "updated": "2026-12-11",
-      "description": "Battle For Animals: pantau wins/rank Limited UGC, auto claim reward, dan server hop ke server paling sepi.",
+      "description": "Battle For Animals: tracker Limited UGC lengkap (likes, campaign, riwayat), auto farm wins, auto claim reward, dan server hop pintar.",
       "image": "https://tr.rbxcdn.com/180DAY-f96321182a49a345fc41130df978b6e0/512/512/Image/Png/noFilter",
       "raw": "scripts/ipuy-bfa.lua",
       "tags": [
@@ -21,17 +21,20 @@
       ],
       "type": "ugc",
       "features": [
-        "Tracker Limited UGC: wins hari ini, rank, daftar Top 10, timer reset",
-        "Auto claim reward Limited UGC kalau masuk Top 10",
-        "Server hop ke server dengan pemain paling sedikit (aman)",
-        "Auto claim hadiah harian / offline / playtime",
-        "Panel bisa digeser, buka/tutup pakai RightShift (PC) atau tombol B",
-        "PC & mobile (mouse + sentuh)"
+        "Tracker Limited UGC: item + thumbnail, Asset ID, wins, rank, Top 10, likes progress, campaign day",
+        "Auto claim reward Limited UGC (poll + event WinnerUnlocked)",
+        "Auto farm wins: battle otomatis ke wild terlemah sesuai zone",
+        "Auto claim hadiah harian / offline / playtime / gift / index speed",
+        "Server hop ke server paling sepi + auto hop setelah claim / saat server ramai",
+        "Riwayat win harian & best, setting tersimpan antar sesi",
+        "Panel tab (Tracker / Farm / Server / Set), draggable, PC & mobile",
+        "Anti AFK"
       ],
       "notes": [
-        "Satu script untuk semua fitur Battle For Animals (tanpa chapter), link otomatis diperbarui saat ada fitur baru.",
-        "Server hop memakai API publik Roblox, butuh executor yang mendukung HttpGet/request.",
-        "Semua fitur client-side."
+        "Auto farm memakai protokol battle resmi: RequestStartBattle -> OpenStrikeWindow -> Hit -> CompleteEnd.",
+        "Kalau server menolak battle (mis. setelah onboarding/teleport), turunkan zone atau hop server dulu.",
+        "Server hop memakai API publik Roblox, butuh executor dengan HttpGet/request.",
+        "Semua fitur client-side; tetap gunakan dengan risiko sendiri."
       ]
     },
     {
