@@ -27,12 +27,18 @@ local TeleportService = game:GetService("TeleportService")
 local LP = Players.LocalPlayer
 local RS = game:GetService("ReplicatedStorage")
 
-local VERSION = "2.0.0"
+local VERSION = "2.1.0"
 local CONFIG = {
     ToggleKey = Enum.KeyCode.RightShift,
     PollSeconds = 4,
     RewardsSeconds = 120,
     SettingsFile = "IPUY/IPUY_BFA_settings.json",
+    -- battle timing: server punya MinBattleSeconds 0.6 + jeda combo,
+    -- jadi jangan menyelesaikan battle terlalu cepat.
+    HitDelay = 0.36,
+    MinBattleTime = 0.9,
+    EndDelay = 0.25,
+    BetweenBattles = 1.0,
 }
 
 local genv = (type(getgenv) == "function" and getgenv()) or _G
@@ -622,6 +628,12 @@ local function fightWild(wild)
         return false, "WildId kosong"
     end
 
+    -- tunggu kalau masih tercatat in-battle
+    local waitStart = os.clock()
+    while LP:GetAttribute("InBattle") == true and os.clock() - waitStart < 5 do
+        task.wait(0.1)
+    end
+
     lastBattleInfo = nil
     local ok, res = invoke("BattleService", "RequestStartBattle", wid)
     if not (ok and res) then
@@ -640,6 +652,7 @@ local function fightWild(wild)
     local hits = 0
     local lost = false
     local hp = nil
+    local battleClock = os.clock()
 
     for _ = 1, 60 do
         if not farmRunning then
@@ -650,7 +663,8 @@ local function fightWild(wild)
             break
         end
         local windowId = type(win) == "table" and win.windowId or win
-        task.wait(0.03)
+        -- jeda supaya battle tidak selesai di bawah MinBattleSeconds server
+        task.wait(CONFIG.HitDelay)
         local okh, hit = invoke("BattleService", "Hit", battleId, windowId, workspace:GetServerTimeNow())
         hits += 1
         if not okh or type(hit) ~= "table" then
@@ -664,10 +678,20 @@ local function fightWild(wild)
         if hp and hp <= 0 then
             break
         end
-        task.wait(0.08)
     end
 
+    local elapsed = os.clock() - battleClock
+    if elapsed < CONFIG.MinBattleTime then
+        task.wait(CONFIG.MinBattleTime - elapsed)
+    end
+    task.wait(CONFIG.EndDelay)
     invoke("BattleService", "CompleteEnd", battleId)
+    task.wait(0.12)
+    invoke("BattleService", "ConfirmLanded")
+    local clearStart = os.clock()
+    while LP:GetAttribute("InBattle") == true and os.clock() - clearStart < 3 do
+        task.wait(0.1)
+    end
     sessionBattles += 1
     if lost then
         return false, "kalah battle"
@@ -699,7 +723,7 @@ local function farmTick()
                     sessionWins += 1
                     setFarmStatus("Menang! Total sesi: " .. sessionWins .. " win", C.ok)
                     refreshUI()
-                    task.wait(0.2)
+                    task.wait(CONFIG.BetweenBattles)
                     return
                 end
                 fails += 1
@@ -710,10 +734,10 @@ local function farmTick()
                     if ui.autoFarmSwitch then
                         ui.autoFarmSwitch(false)
                     end
-                    setFarmStatus("Farm berhenti: server terus menolak battle", C.danger)
+                    setFarmStatus("Farm berhenti: battle ditolak server (coba rejoin)", C.danger)
                     return
                 end
-                task.wait(0.5)
+                task.wait(1)
             end
         end
     end
