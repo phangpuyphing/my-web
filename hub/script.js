@@ -44,7 +44,25 @@ function copyText(text) {
 }
 
 function loaderFor(s) {
+  if (window.HUB_AUTH) return HUB_AUTH.loaderFor(s);
   return 'loadstring(game:HttpGet("' + resolveUrl(s.raw) + '"))()';
+}
+
+function canUse(s) {
+  if (!s.paid) return true;
+  if (window.HUB_AUTH) return HUB_AUTH.hasAccess(s);
+  return false;
+}
+
+function paymentUrl(s) {
+  var cfg = window.HUB_CONFIG || {};
+  var num = cfg.WHATSAPP || "6285640935762";
+  var msg = (cfg.PAYMENT_MESSAGE || "Halo admin, saya mau beli script: ") + (s.name || s.id);
+  return "https://wa.me/" + num + "?text=" + encodeURIComponent(msg);
+}
+
+function openPayment(s) {
+  window.open(paymentUrl(s), "_blank", "noopener");
 }
 
 function typeOf(s) {
@@ -63,16 +81,19 @@ function card(s) {
     : '<div class="game">' + (s.game || "—") + '</div>';
 
   var hasChap = Array.isArray(s.chapters) && s.chapters.length > 0;
+  var locked = !canUse(s);
+  var btnLabel = locked ? "Payment" : (hasChap ? "Pilih Chapter" : "Salin");
+  var btnClass = locked ? "btn pay" : "btn primary";
   var a = document.createElement("article");
   a.className = "card";
   a.innerHTML =
     media +
     '<div class="card-top"><div class="icon">' + initial + '</div>' +
       '<div><h3>' + s.name + '</h3>' + gameEl + '</div></div>' +
-    '<div class="tags"><span class="type-badge ' + type + '">' + TYPE_LABEL[type] + '</span>' + tags + '</div>' +
+    '<div class="tags"><span class="type-badge ' + type + '">' + TYPE_LABEL[type] + '</span>' + (s.paid ? '<span class="tag paid">PAID</span>' : '') + tags + '</div>' +
     '<p>' + (s.description || "") + '</p>' +
     '<div class="card-foot"><span class="ver">v' + (s.version || "1.0") + ' · ' + timeAgo(s.updated) + '</span>' +
-      '<button class="btn primary">' + (hasChap ? "Pilih Chapter" : "Salin") + '</button></div>';
+      '<button class="' + btnClass + '">' + btnLabel + '</button></div>';
 
   var img = a.querySelector(".thumb img");
   if (img) {
@@ -86,6 +107,7 @@ function card(s) {
 
   a.querySelector(".btn").addEventListener("click", function (e) {
     e.stopPropagation();
+    if (!canUse(s)) { openPayment(s); return; }
     copyText(loaderFor(s)).then(function () { toast("Script disalin"); });
   });
   a.addEventListener("click", function () { openModal(s); });
@@ -191,6 +213,10 @@ function openModal(s) {
       return '<li>' + escHtml(n) + '</li>';
     }).join('') + '</ul>');
   }
+  var locked = !canUse(s);
+  if (locked) {
+    parts.unshift('<p class="lock-note">🔒 Script ini berbayar. Klik Payment untuk membeli via WhatsApp, lalu admin akan memberi akses ke akunmu.</p>');
+  }
   var chapters = Array.isArray(s.chapters) ? s.chapters : [];
   if (chapters.length) {
     parts.push('<h4>Pilih Chapter</h4><div class="chap-list">' + chapters.map(function (ch, i) {
@@ -200,6 +226,7 @@ function openModal(s) {
   el("mInfo").innerHTML = parts.join('');
   el("mInfo").querySelectorAll(".chap-btn").forEach(function (b) {
     b.addEventListener("click", function () {
+      if (!canUse(s)) { openPayment(s); return; }
       var ch = chapters[parseInt(b.getAttribute("data-i"), 10)];
       if (!ch) return;
       copyText('loadstring(game:HttpGet("' + resolveUrl(ch.raw) + '"))()').then(function () {
@@ -209,7 +236,10 @@ function openModal(s) {
   });
 
   el("modal").hidden = false;
+  el("mCopy").textContent = locked ? "Payment" : "Salin script";
+  el("mCopy").className = locked ? "btn pay" : "btn primary";
   el("mCopy").onclick = function () {
+    if (!canUse(s)) { openPayment(s); return; }
     copyText(loaderFor(s)).then(function () { toast("Script disalin"); });
   };
 }
@@ -272,3 +302,12 @@ var nav = document.querySelector(".nav");
 window.addEventListener("scroll", function () {
   nav.classList.toggle("scrolled", window.scrollY > 6);
 }, { passive: true });
+
+
+window.HUB_SCRIPTS = function () { return STATE.all; };
+window.HUB_TOAST = toast;
+if (window.HUB_AUTH) {
+  HUB_AUTH.onChange(function () {
+    if (STATE.all.length) render();
+  });
+}
