@@ -12,5 +12,8 @@ window.HUB_CONFIG = {
 
   // Opsional: URL Supabase Edge Function untuk script berbayar.
   // Kalau diisi, script berbayar TIDAK memakai raw URL publik.
-  SCRIPT_ENDPOINT: ""
+  SCRIPT_ENDPOINT: "",
+
+  // Bucket private di Supabase Storage tempat script berbayar disimpan
+  PAID_BUCKET: "paid-scripts"
 };
