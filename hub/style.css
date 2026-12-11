@@ -125,7 +125,10 @@ h1{font-size:clamp(2rem,5.4vw,3.4rem);line-height:1.05;letter-spacing:-.035em}
 
 /* ================= Auth, role & payment ================= */
 .nav-right{display:flex;align-items:center;gap:10px;margin-left:auto}
-.who{font-size:.76rem;color:var(--muted);max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.profile{display:flex;align-items:center;gap:8px;min-width:0}
+.profile[hidden]{display:none}
+.profile .avatar{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:grid;place-items:center;font-size:.74rem;font-weight:700;color:#fff;flex:0 0 auto;text-transform:uppercase}
+.profile .who-mail{font-size:.76rem;color:var(--muted);max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .auth-btn{background:rgba(255,255,255,.03);border:1px solid var(--line);color:var(--text);border-radius:9px;padding:7px 12px;font-size:.79rem;font-weight:600;cursor:pointer;transition:.18s}
 .auth-btn:hover{border-color:var(--accent);color:#fff}
 .auth-btn.admin{background:linear-gradient(135deg,var(--accent-2),#12a37f);border-color:transparent;color:#04120d}
@@ -161,7 +164,7 @@ h1{font-size:clamp(2rem,5.4vw,3.4rem);line-height:1.05;letter-spacing:-.035em}
 .admin-empty code{background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:.78rem}
 
 @media (max-width:720px){
-  .who{display:none}
+  .profile .who-mail{display:none}
   .nav-right{gap:6px}
   .auth-btn{padding:6px 9px;font-size:.74rem}
 }
