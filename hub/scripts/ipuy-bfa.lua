@@ -48,6 +48,7 @@ local C = {
 local S = {
     autoClaim = true,
     autoRewards = true,
+    antiAfk = true,
     hopping = false,
 }
 
@@ -546,6 +547,7 @@ local function buildGUI()
     end
 
     toggleRow("Auto claim reward UGC", "autoClaim")
+    toggleRow("Anti AFK (gerak tiap 25 detik)", "antiAfk")
     toggleRow("Auto claim hadiah harian", "autoRewards", function(on)
         if on then
             claimRewards()
@@ -692,6 +694,21 @@ task.spawn(function()
         task.wait(60)
         if S.autoRewards then
             pcall(claimRewards)
+        end
+    end
+end)
+
+-- anti afk
+task.spawn(function()
+    local VU = game:GetService("VirtualUser")
+    while true do
+        task.wait(25)
+        if S.antiAfk then
+            pcall(function()
+                VU:CaptureController()
+                VU:Button1Down(Vector2.new(0, 0))
+                VU:Button1Up(Vector2.new(0, 0))
+            end)
         end
     end
 end)
