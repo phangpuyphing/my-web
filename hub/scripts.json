@@ -2,6 +2,42 @@
   "generated": "2026-12-11",
   "scripts": [
     {
+      "id": "ipuy-bfa",
+      "name": "Battle For Animals - Limited UGC",
+      "game": "Battle For Animals",
+      "gameUrl": "https://www.roblox.com/id/games/101364152068458/Battle-For-Animals",
+      "category": "Utility",
+      "version": "2.3.0",
+      "updated": "2026-12-11",
+      "description": "Battle For Animals: tracker Limited UGC lengkap, auto farm wins, auto claim reward, dan server hop pintar.",
+      "image": "https://tr.rbxcdn.com/180DAY-f96321182a49a345fc41130df978b6e0/512/512/Image/Png/noFilter",
+      "raw": "scripts/ipuy-bfa.lua",
+      "paid": true,
+      "tags": [
+        "battle for animals",
+        "limited ugc",
+        "auto farm",
+        "server hop",
+        "ugc",
+        "bfa"
+      ],
+      "type": "ugc",
+      "features": [
+        "Tracker Limited UGC: item + thumbnail, Asset ID, wins, rank, Top 10, likes, campaign day, riwayat",
+        "Auto farm wins: battle otomatis lewat sistem battle game (tidak nyangkut VS screen)",
+        "Auto drop pet sebelum battle (fix pesan 'Hands full')",
+        "Auto claim reward Limited UGC + hadiah harian/offline/playtime",
+        "Server hop ke server paling sepi + auto hop setelah claim",
+        "Anti AFK kuat (VirtualInputManager + Idled)",
+        "Setting tersimpan antar sesi, panel 4 tab, PC & mobile"
+      ],
+      "notes": [
+        "Script berbayar. Klik Payment untuk membeli via WhatsApp; admin akan memberi akses ke akunmu.",
+        "Login dulu supaya tombol Salin muncul setelah akses diberikan.",
+        "Auto farm memakai alur battle resmi game. Biarkan window Roblox tetap terbuka agar anti-AFK bekerja."
+      ]
+    },
+    {
       "id": "ipuy-visual-changer",
       "name": "IPUY Visual Changer",
       "game": "Semua Game",
