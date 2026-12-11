@@ -1,14 +1,19 @@
 --!nocheck
 --[[
     ============================================================
-    IPUY BFA - Limited UGC & Utility
+    IPUY BFA - Limited UGC & Utility  v2.0.0
     Game: Battle For Animals
     ============================================================
     Fitur:
-      - Pantau wins hari ini, rank, dan Top 10
-      - Auto claim reward Limited UGC kalau masuk Top 10
-      - Server hop ke server dengan pemain paling sedikit (aman)
-      - Auto claim hadiah harian / offline / playtime
+      - Tracker Limited UGC: item, Asset ID, thumbnail, wins,
+        rank, likes progress, campaign day, reset timer, Top 10
+      - Auto claim reward Limited UGC (poll + event WinnerUnlocked)
+      - Auto claim hadiah harian / offline / playtime / gift
+      - Auto farm wins (battle otomatis ke wild terlemah)
+      - Server hop ke server paling sepi + auto hop
+      - Anti AFK
+      - Setting tersimpan antar sesi, riwayat win harian
+      - Panel draggable, PC & mobile
     ============================================================
 ]]
 
@@ -22,9 +27,12 @@ local TeleportService = game:GetService("TeleportService")
 local LP = Players.LocalPlayer
 local RS = game:GetService("ReplicatedStorage")
 
+local VERSION = "2.0.0"
 local CONFIG = {
     ToggleKey = Enum.KeyCode.RightShift,
     PollSeconds = 4,
+    RewardsSeconds = 120,
+    SettingsFile = "IPUY/IPUY_BFA_settings.json",
 }
 
 local genv = (type(getgenv) == "function" and getgenv()) or _G
@@ -42,21 +50,54 @@ local C = {
     text = Color3.fromRGB(240, 242, 250),
     muted = Color3.fromRGB(148, 154, 172),
     ok = Color3.fromRGB(74, 214, 132),
+    warn = Color3.fromRGB(255, 196, 92),
     danger = Color3.fromRGB(255, 110, 110),
 }
 
-local S = {
+local DEFAULTS = {
     autoClaim = true,
     autoRewards = true,
     antiAfk = true,
-    hopping = false,
+    autoFarm = false,
+    autoHopAfterClaim = false,
+    farmZone = 1,
+    farmSpeed = 60,
+    hopMaxPlayers = 0,
+    tab = "tracker",
+    history = {},
+    bestWins = 0,
+    lastDayKey = "",
 }
+
+local S = {}
+for k, v in pairs(DEFAULTS) do
+    if type(v) == "table" then
+        S[k] = {}
+        for k2, v2 in pairs(v) do
+            S[k][k2] = v2
+        end
+    else
+        S[k] = v
+    end
+end
 
 local ui = {}
 local conns = {}
 local state = nil
 local toastToken = 0
+local lastBattleInfo = nil
+local lastBattleAt = 0
+local farmRunning = false
+local hopping = false
+local lastHopAt = 0
+local sessionWins = 0
+local sessionBattles = 0
+local remoteOk = false
+local claimedThisSession = false
 
+-- ============================================================
+-- Utils
+-- ============================================================
 local function track(conn)
     table.insert(conns, conn)
     return conn
@@ -79,6 +120,37 @@ local function corner(obj, r)
     c.Parent = obj
 end
 
+local function stroke(obj, transparency)
+    local s = Instance.new("UIStroke")
+    s.Color = Color3.new(1, 1, 1)
+    s.Transparency = transparency or 0.88
+    s.Parent = obj
+    return s
+end
+
+local function fmtNum(n)
+    n = tonumber(n) or 0
+    local s = tostring(math.floor(n))
+    local out = s:reverse():gsub("(%d%d%d)", "%1,"):reverse()
+    out = out:gsub("^,", "")
+    return out
+end
+
+local function fmtTime(sec)
+    sec = math.max(0, math.floor(tonumber(sec) or 0))
+    local d = math.floor(sec / 86400)
+    local h = math.floor((sec % 86400) / 3600)
+    local m = math.floor((sec % 3600) / 60)
+    local s = sec % 60
+    if d > 0 then
+        return string.format("%dd %02dh %02dm", d, h, m)
+    end
+    if h > 0 then
+        return string.format("%dh %02dm %02ds", h, m, s)
+    end
+    return string.format("%dm %02ds", m, s)
+end
+
 local function notify(msg)
     if not ui.toast then
         return
@@ -87,7 +159,7 @@ local function notify(msg)
     local token = toastToken
     ui.toast.Text = tostring(msg)
     ui.toast.Visible = true
-    task.delay(2.5, function()
+    task.delay(3, function()
         if token == toastToken and ui.toast then
             ui.toast.Visible = false
         end
@@ -95,13 +167,67 @@ local function notify(msg)
 end
 
 -- ============================================================
+-- Settings persistence
+-- ============================================================
+local function saveSettings()
+    local ok = pcall(function()
+        if type(writefile) ~= "function" then
+            return
+        end
+        pcall(function()
+            makefolder("IPUY")
+        end)
+        writefile(CONFIG.SettingsFile, HttpService:JSONEncode(S))
+    end)
+    return ok
+end
+
+local function loadSettings()
+    local ok, raw = pcall(function()
+        if type(isfile) ~= "function" or not isfile(CONFIG.SettingsFile) then
+            return nil
+        end
+        return readfile(CONFIG.SettingsFile)
+    end)
+    if not ok or not raw then
+        return
+    end
+    local ok2, data = pcall(function()
+        return HttpService:JSONDecode(raw)
+    end)
+    if not ok2 or type(data) ~= "table" then
+        return
+    end
+    for k, v in pairs(DEFAULTS) do
+        if data[k] ~= nil and type(data[k]) == type(v) then
+            S[k] = data[k]
+        end
+    end
+    if type(S.history) ~= "table" then
+        S.history = {}
+    end
+end
+
+loadSettings()
+
+-- ============================================================
 -- Remotes (Knit)
 -- ============================================================
-local function knitRF(service, name)
+local function knitFolder(service)
     local knit = RS:FindFirstChild("_KnitRemotes")
-    local svc = knit and knit:FindFirstChild(service)
+    return knit and knit:FindFirstChild(service)
+end
+
+local function knitRF(service, name)
+    local svc = knitFolder(service)
     local rf = svc and svc:FindFirstChild("RF")
     return rf and rf:FindFirstChild(name) or nil
+end
+
+local function knitRE(service, name)
+    local svc = knitFolder(service)
+    local re = svc and svc:FindFirstChild("RE")
+    return re and re:FindFirstChild(name) or nil
 end
 
 local function invoke(service, name, ...)
@@ -115,9 +241,6 @@ local function invoke(service, name, ...)
     return ok, res
 end
 
--- ============================================================
--- Limited UGC
--- ============================================================
 local function getState()
     local ok, res = invoke("LimitedUgcService", "GetState")
     if ok and type(res) == "table" then
@@ -126,29 +249,129 @@ local function getState()
     return nil
 end
 
-local function fmtTime(sec)
-    sec = math.max(0, math.floor(tonumber(sec) or 0))
-    local h = math.floor(sec / 3600)
-    local m = math.floor((sec % 3600) / 60)
-    local s = sec % 60
-    return string.format("%dh %02dm %02ds", h, m, s)
+-- ============================================================
+-- Limited UGC tracker
+-- ============================================================
+local function recordHistory(st)
+    local key = tostring(st.DayKey or "")
+    if key == "" then
+        return
+    end
+    local wins = tonumber(st.MyWins) or 0
+    S.history[key] = math.max(tonumber(S.history[key]) or 0, wins)
+    if wins > (tonumber(S.bestWins) or 0) then
+        S.bestWins = wins
+    end
+    if S.lastDayKey ~= key then
+        S.lastDayKey = key
+        saveSettings()
+    end
+    -- simpan 14 hari terakhir saja
+    local keys = {}
+    for k in pairs(S.history) do
+        table.insert(keys, k)
+    end
+    if #keys > 14 then
+        table.sort(keys)
+        for i = 1, #keys - 14 do
+            S.history[keys[i]] = nil
+        end
+    end
+end
+
+local function previousDayWins()
+    local keys = {}
+    for k in pairs(S.history) do
+        if k ~= S.lastDayKey then
+            table.insert(keys, k)
+        end
+    end
+    if #keys == 0 then
+        return nil
+    end
+    table.sort(keys)
+    return tonumber(S.history[keys[#keys]]) or 0
 end
 
 local function refreshUI()
-    if not state or not ui.panel then
+    if not ui.panel then
         return
     end
+    if not state then
+        return
+    end
+
     local wins = tonumber(state.MyWins) or 0
     local rank = tonumber(state.MyRank) or 0
     local topLimit = tonumber(state.TopLimit) or 10
     local inTop = rank > 0 and rank <= topLimit
-    ui.wins.Text = "Wins hari ini: " .. wins
-    ui.rank.Text = "Rank: #" .. tostring(rank) .. (inTop and " (TOP 10)" or "")
-    ui.rank.TextColor3 = inTop and C.ok or C.text
-    local left = (tonumber(state.DayEndTimestamp) or 0) - (tonumber(state.ServerNow) or os.time())
-    ui.timer.Text = "Reset hari ini: " .. fmtTime(left)
-    ui.item.Text = tostring(state.ItemName or "Limited UGC") .. " x" .. tostring(state.TopLimit or 10)
-    ui.claim.Text = state.IsWinner and (state.Claimed and "Hadiah: sudah diklaim" or "Hadiah: BISA DIKLAIM") or "Hadiah: belum menang"
+
+    if ui.wins then
+        ui.wins.Text = "Wins hari ini: " .. fmtNum(wins)
+    end
+    if ui.rank then
+        ui.rank.Text = "Rank: #" .. tostring(rank) .. (inTop and "  (TOP " .. topLimit .. ")" or "")
+        ui.rank.TextColor3 = inTop and C.ok or C.text
+    end
+    if ui.timer then
+        local left = (tonumber(state.DayEndTimestamp) or 0) - (tonumber(state.ServerNow) or os.time())
+        ui.timer.Text = "Reset hari ini: " .. fmtTime(left)
+    end
+    if ui.campaign then
+        local d = tonumber(state.DayIndex) or 0
+        local total = tonumber(state.TotalDays) or 0
+        local phase = tostring(state.Phase or "-")
+        ui.campaign.Text = string.format("Campaign: D%d/%d  •  %s", d, total, phase)
+    end
+    if ui.campaignEnd then
+        local left = (tonumber(state.EndTimestamp) or 0) - (tonumber(state.ServerNow) or os.time())
+        ui.campaignEnd.Text = "Campaign berakhir: " .. fmtTime(left)
+    end
+    if ui.claim then
+        if state.AlreadyWon then
+            ui.claim.Text = "Hadiah: sudah pernah menang / klaim"
+            ui.claim.TextColor3 = C.muted
+        elseif state.IsWinner then
+            ui.claim.Text = state.Claimed and "Hadiah: sudah diklaim" or "Hadiah: BISA DIKLAIM"
+            ui.claim.TextColor3 = state.Claimed and C.muted or C.ok
+        else
+            ui.claim.Text = "Hadiah: belum masuk Top " .. topLimit
+            ui.claim.TextColor3 = C.muted
+        end
+    end
+    if ui.itemName then
+        ui.itemName.Text = tostring(state.ItemName or "Limited UGC")
+    end
+    if ui.assetId then
+        ui.assetId.Text = "Asset ID: " .. tostring(state.AssetId or "-")
+    end
+    if ui.thumb and state.AssetId then
+        ui.thumb.Image = "rbxthumb://type=Asset&id=" .. tostring(state.AssetId) .. "&w=420&h=420"
+    end
+
+    -- likes
+    local likes = tonumber(state.Likes) or 0
+    local goal = math.max(1, tonumber(state.LikesGoal) or 1)
+    if ui.likesText then
+        ui.likesText.Text = string.format("Likes item: %s / %s", fmtNum(likes), fmtNum(goal))
+    end
+    if ui.likesFill then
+        local ratio = math.clamp(likes / goal, 0, 1)
+        ui.likesFill.Size = UDim2.new(ratio, 0, 1, 0)
+        ui.likesFill.BackgroundColor3 = ratio >= 1 and C.ok or C.accent2
+    end
+
+    -- history
+    if ui.history then
+        local prev = previousDayWins()
+        local best = tonumber(S.bestWins) or 0
+        ui.history.Text = string.format(
+            "Best: %s  •  Kemarin: %s  •  Sesi ini: %d win",
+            fmtNum(best),
+            prev and fmtNum(prev) or "-",
+            sessionWins
+        )
+    end
 
     -- top list
     if ui.list then
@@ -165,48 +388,58 @@ local function refreshUI()
                 n += 1
                 local name = type(e) == "table" and (e.Name or e.Username or "?") or tostring(e)
                 local w = type(e) == "table" and (e.Wins or e.Score or "") or ""
-                local lbl = new("TextLabel", {
-                    Size = UDim2.new(1, 0, 0, 18),
-                    Position = UDim2.fromOffset(0, (n - 1) * 18),
+                local me = type(e) == "table" and e.UserId == LP.UserId
+                new("TextLabel", {
+                    Size = UDim2.new(1, -8, 0, 18),
+                    Position = UDim2.fromOffset(4, (n - 1) * 18),
                     BackgroundTransparency = 1,
-                    Text = string.format("%2d. %s  %s", i, tostring(name), tostring(w)),
-                    TextColor3 = (tonumber(rank) == i) and C.ok or C.muted,
-                    Font = Enum.Font.Gotham,
+                    Text = string.format("%2d. %s  —  %s", i, tostring(name), fmtNum(w)),
+                    TextColor3 = me and C.ok or C.muted,
+                    Font = me and Enum.Font.GothamBold or Enum.Font.Gotham,
                     TextSize = 10,
                     TextXAlignment = Enum.TextXAlignment.Left,
                     ZIndex = 23,
                 }, ui.list)
-                local _ = lbl
             end
         end
         ui.list.CanvasSize = UDim2.new(0, 0, 0, math.max(n, 1) * 18)
     end
-end
 
-local function poll()
-    local st = getState()
-    if st then
-        state = st
-        refreshUI()
-        if S.autoClaim and st.IsWinner and not st.Claimed then
-            local ok, res = invoke("LimitedUgcService", "ClaimReward")
-            if ok then
-                notify("Reward Limited UGC diklaim!")
-                task.wait(1)
-                state = getState() or state
-                refreshUI()
-            else
-                notify("Claim gagal: " .. tostring(res))
-            end
-        end
+    if ui.remoteStatus then
+        ui.remoteStatus.Text = remoteOk and "Remote: OK" or "Remote: GAGAL"
+        ui.remoteStatus.TextColor3 = remoteOk and C.ok or C.danger
+    end
+    if ui.session then
+        ui.session.Text = string.format("Sesi: %d battle  •  %d win", sessionBattles, sessionWins)
     end
 end
 
--- ============================================================
--- Auto rewards
--- ============================================================
+local function claimNow(reason)
+    if not state then
+        return
+    end
+    local ok, res = invoke("LimitedUgcService", "ClaimReward")
+    if ok and res then
+        claimedThisSession = true
+        notify("Reward Limited UGC diklaim!")
+        task.wait(1)
+        state = getState() or state
+        refreshUI()
+    else
+        notify("Claim gagal: " .. tostring(res))
+    end
+end
+
 local function claimRewards()
-    local list = { "ClaimDaily", "ClaimOffline", "ClaimPlaytime", "ClaimFreeGift" }
+    local list = {
+        "ClaimDaily",
+        "ClaimOffline",
+        "ClaimPlaytime",
+        "ClaimFreeGift",
+        "ClaimExitGift",
+        "ClaimFreeShopPet",
+        "ClaimIndexSpeed",
+    }
     local got = 0
     for _, name in ipairs(list) do
         local ok, res = invoke("MetaService", name)
@@ -220,7 +453,7 @@ local function claimRewards()
 end
 
 -- ============================================================
--- Server hop (pilih server paling sepi)
+-- Server hop
 -- ============================================================
 local function httpGet(url)
     if type(request) == "function" then
@@ -240,15 +473,16 @@ local function httpGet(url)
     return nil
 end
 
-local function hopLow()
-    if S.hopping then
+local function hopLowest(reason)
+    if hopping then
         return
     end
-    S.hopping = true
+    hopping = true
+    lastHopAt = os.time()
     notify("Mencari server sepi...")
     task.spawn(function()
         local url = string.format(
-            "https://games.roblox.com/v1/games/%d/servers/Public?sortOrder=Asc&limit=100",
+            "https://games.roblox.com/v1/games/%d/servers/Public?sortOrder=Asc&limit=100&excludeFullGames=true",
             game.PlaceId
         )
         local body = httpGet(url)
@@ -264,51 +498,315 @@ local function hopLow()
 
         if not servers or #servers == 0 then
             notify("Gagal ambil daftar server")
-            S.hopping = false
+            hopping = false
             return
         end
 
         local best = nil
         for _, srv in ipairs(servers) do
-            if srv.id ~= game.JobId and (tonumber(srv.playing) or 99) < (tonumber(srv.maxPlayers) or 99) then
-                if not best or (tonumber(srv.playing) or 0) < (tonumber(best.playing) or 0) then
+            local playing = tonumber(srv.playing) or 99
+            local maxp = tonumber(srv.maxPlayers) or 99
+            if srv.id ~= game.JobId and playing < maxp then
+                if not best or playing < (tonumber(best.playing) or 0) then
                     best = srv
                 end
             end
         end
 
         if not best then
-            notify("Tidak ada server lain")
-            S.hopping = false
+            notify("Tidak ada server lain yang tersedia")
+            hopping = false
             return
         end
 
-        notify("Pindah ke server " .. tostring(best.playing) .. " pemain...")
-        task.wait(0.5)
+        notify(string.format("Pindah ke server %s pemain...", tostring(best.playing)))
+        task.wait(0.6)
         local ok, err = pcall(function()
             TeleportService:TeleportToPlaceInstance(game.PlaceId, best.id, LP)
         end)
         if not ok then
             notify("Teleport gagal: " .. tostring(err))
-            S.hopping = false
+            hopping = false
         end
     end)
 end
 
 -- ============================================================
+-- Battle / auto farm
+-- ============================================================
+local function nearbyWilds(maxZone)
+    local list = {}
+    local runtime = workspace:FindFirstChild("Runtime")
+    local wilds = runtime and runtime:FindFirstChild("WildPets")
+    if not wilds then
+        return list
+    end
+    for _, d in ipairs(wilds:GetChildren()) do
+        local wid = d:GetAttribute("WildId")
+        local zone = tonumber(d:GetAttribute("ZoneOrder"))
+        if wid and zone and zone <= maxZone then
+            table.insert(list, {
+                m = d,
+                power = tonumber(d:GetAttribute("PetPower")) or math.huge,
+                zone = zone,
+            })
+        end
+    end
+    table.sort(list, function(a, b)
+        if a.power == b.power then
+            return a.zone < b.zone
+        end
+        return a.power < b.power
+    end)
+    return list
+end
+
+local function getHRP()
+    local char = LP.Character
+    return char and char:FindFirstChild("HumanoidRootPart")
+end
+
+local function setFarmStatus(msg, color)
+    if ui.farmStatus then
+        ui.farmStatus.Text = tostring(msg)
+        ui.farmStatus.TextColor3 = color or C.muted
+    end
+end
+
+local function moveToWild(wild)
+    local hrp = getHRP()
+    if not hrp then
+        return false
+    end
+    local char = hrp.Parent
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    if not hum then
+        return false
+    end
+    local target = wild:GetPivot().Position
+    local dist = (hrp.Position - target).Magnitude
+
+    if dist > 30 then
+        local flat = Vector3.new(hrp.Position.X - target.X, 0, hrp.Position.Z - target.Z)
+        if flat.Magnitude < 0.1 then
+            flat = Vector3.new(1, 0, 0)
+        end
+        hrp.CFrame = CFrame.new(target + flat.Unit * 6 + Vector3.new(0, 2, 0), target)
+        task.wait(0.5)
+    end
+
+    local oldSpeed = hum.WalkSpeed
+    hum.WalkSpeed = math.clamp(tonumber(S.farmSpeed) or 60, 16, 200)
+    local deadline = os.clock() + 10
+    while os.clock() < deadline and farmRunning do
+        local parent = wild.Parent
+        if not parent then
+            hum.WalkSpeed = oldSpeed
+            return false
+        end
+        local p = wild:GetPivot().Position
+        if (hrp.Position - p).Magnitude <= 6.5 then
+            break
+        end
+        hum:MoveTo(p)
+        task.wait(0.15)
+    end
+    hum:MoveTo(hrp.Position)
+    hum.WalkSpeed = oldSpeed
+    return true
+end
+
+local function fightWild(wild)
+    local wid = wild:GetAttribute("WildId")
+    if not wid then
+        return false, "WildId kosong"
+    end
+
+    lastBattleInfo = nil
+    local ok, res = invoke("BattleService", "RequestStartBattle", wid)
+    if not (ok and res) then
+        return false, "battle ditolak server"
+    end
+
+    local deadline = os.clock() + 6
+    while not lastBattleInfo and os.clock() < deadline and farmRunning do
+        task.wait(0.05)
+    end
+    if not lastBattleInfo then
+        return false, "battle tidak dimulai"
+    end
+
+    local battleId = lastBattleInfo.BattleId
+    local hits = 0
+    local lost = false
+    local hp = nil
+
+    for _ = 1, 60 do
+        if not farmRunning then
+            break
+        end
+        local okw, win = invoke("BattleService", "OpenStrikeWindow", battleId)
+        if not (okw and win) then
+            break
+        end
+        local windowId = type(win) == "table" and win.windowId or win
+        task.wait(0.03)
+        local okh, hit = invoke("BattleService", "Hit", battleId, windowId, workspace:GetServerTimeNow())
+        hits += 1
+        if not okh or type(hit) ~= "table" then
+            break
+        end
+        hp = tonumber(hit.hp)
+        if hit.lost then
+            lost = true
+            break
+        end
+        if hp and hp <= 0 then
+            break
+        end
+        task.wait(0.08)
+    end
+
+    invoke("BattleService", "CompleteEnd", battleId)
+    sessionBattles += 1
+    if lost then
+        return false, "kalah battle"
+    end
+    return true, string.format("win (%d hit)", hits)
+end
+
+local function farmTick()
+    if not S.autoFarm then
+        return
+    end
+    local list = nearbyWilds(tonumber(S.farmZone) or 1)
+    if #list == 0 then
+        setFarmStatus("Tidak ada wild di zone " .. tostring(S.farmZone), C.warn)
+        return
+    end
+
+    local fails = 0
+    for _, w in ipairs(list) do
+        if not (farmRunning and S.autoFarm) then
+            return
+        end
+        if w.m.Parent then
+            setFarmStatus("Menuju " .. w.m.Name .. " (power " .. fmtNum(w.power) .. ")...")
+            if moveToWild(w.m) then
+                setFarmStatus("Battle: " .. w.m.Name .. "...")
+                local ok, why = fightWild(w.m)
+                if ok then
+                    sessionWins += 1
+                    setFarmStatus("Menang! Total sesi: " .. sessionWins .. " win", C.ok)
+                    refreshUI()
+                    task.wait(0.2)
+                    return
+                end
+                fails += 1
+                setFarmStatus("Gagal: " .. tostring(why), C.danger)
+                if fails >= 6 then
+                    S.autoFarm = false
+                    saveSettings()
+                    if ui.autoFarmSwitch then
+                        ui.autoFarmSwitch(false)
+                    end
+                    setFarmStatus("Farm berhenti: server terus menolak battle", C.danger)
+                    return
+                end
+                task.wait(0.5)
+            end
+        end
+    end
+    task.wait(0.6)
+end
+
+local function startFarm()
+    if farmRunning then
+        return
+    end
+    farmRunning = true
+    task.spawn(function()
+        while farmRunning and S.autoFarm do
+            if not pcall(farmTick) then
+                setFarmStatus("Farm error, coba lagi...", C.warn)
+                task.wait(1)
+            end
+            task.wait(0.15)
+        end
+        farmRunning = false
+        if not S.autoFarm then
+            setFarmStatus("Auto farm nonaktif")
+        end
+    end)
+end
+
+local function stopFarm()
+    farmRunning = false
+end
+
+-- ============================================================
 -- GUI
 -- ============================================================
-local function setSwitch(sw, knob, on)
-    pcall(function()
-        local ti = TweenInfo.new(0.16, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
-        TweenService:Create(knob, ti, { Position = on and UDim2.new(1, -23, 0.5, 0) or UDim2.new(0, 3, 0.5, 0) }):Play()
-        TweenService:Create(sw, TweenInfo.new(0.16), { BackgroundColor3 = on and C.accent or C.track }):Play()
-    end)
+local function buildSwitch(parent, state, onChange)
+    local sw = new("Frame", {
+        Size = UDim2.fromOffset(46, 24),
+        Position = UDim2.new(1, -46, 0.5, -12),
+        BackgroundColor3 = state and C.accent or C.track,
+        BorderSizePixel = 0,
+        ZIndex = 23,
+    }, parent)
+    corner(sw, 12)
+    local knob = new("Frame", {
+        Size = UDim2.fromOffset(18, 18),
+        AnchorPoint = Vector2.new(0, 0.5),
+        Position = state and UDim2.new(1, -21, 0.5, 0) or UDim2.new(0, 3, 0.5, 0),
+        BackgroundColor3 = Color3.new(1, 1, 1),
+        BorderSizePixel = 0,
+        ZIndex = 24,
+    }, sw)
+    corner(knob, 9)
+
+    local function apply(on, animate)
+        state = on
+        if animate then
+            local ti = TweenInfo.new(0.16, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
+            TweenService:Create(knob, ti, {
+                Position = on and UDim2.new(1, -21, 0.5, 0) or UDim2.new(0, 3, 0.5, 0),
+            }):Play()
+            TweenService:Create(sw, TweenInfo.new(0.16), {
+                BackgroundColor3 = on and C.accent or C.track,
+            }):Play()
+        else
+            knob.Position = on and UDim2.new(1, -21, 0.5, 0) or UDim2.new(0, 3, 0.5, 0)
+            sw.BackgroundColor3 = on and C.accent or C.track
+        end
+    end
+
+    local function set(on)
+        apply(on, true)
+        if onChange then
+            onChange(on)
+        end
+    end
+
+    local hit = new("TextButton", {
+        Size = UDim2.new(1, 0, 1, 0),
+        BackgroundTransparency = 1,
+        Text = "",
+        AutoButtonColor = false,
+        ZIndex = 25,
+    }, parent)
+    track(hit.MouseButton1Click:Connect(function()
+        state = not state
+        set(state)
+    end))
+
+    return apply
 end
 
 local function buildGUI()
     local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280, 720)
-    local w = 300
+    local W = 330
 
     local gui = Instance.new("ScreenGui")
     gui.Name = "IPUYBFA"
@@ -321,6 +819,7 @@ local function buildGUI()
             protect_gui(gui)
         end
     end)
+
     local parentGui
     do
         local ok, hui = pcall(function()
@@ -336,7 +835,7 @@ local function buildGUI()
     local fab = new("TextButton", {
         Size = UDim2.fromOffset(44, 44),
         Position = UDim2.new(1, -164, 0, 12),
-        BackgroundColor3 = C.ok,
+        BackgroundColor3 = C.accent,
         Text = "B",
         TextColor3 = Color3.new(1, 1, 1),
         Font = Enum.Font.GothamBold,
@@ -346,46 +845,44 @@ local function buildGUI()
     }, gui)
     corner(fab, 22)
 
-    local pad = 12
     local panel = new("Frame", {
         Name = "Panel",
         AnchorPoint = Vector2.new(0.5, 0.5),
-        Position = UDim2.new(0.5, 0, 0.45, 0),
-        Size = UDim2.fromOffset(w, 430),
+        Position = UDim2.new(0.5, 0, 0.5, 0),
+        Size = UDim2.fromOffset(W, 540),
         BackgroundColor3 = C.bg,
         BorderSizePixel = 0,
         Active = true,
+        ClipsDescendants = true,
         ZIndex = 20,
     }, gui)
     corner(panel, 12)
-    local st = Instance.new("UIStroke")
-    st.Color = Color3.new(1, 1, 1)
-    st.Transparency = 0.88
-    st.Parent = panel
+    stroke(panel)
 
     local header = new("Frame", {
-        Size = UDim2.new(1, 0, 0, 42),
+        Size = UDim2.new(1, 0, 0, 44),
         BackgroundTransparency = 1,
         Active = true,
         ZIndex = 21,
     }, panel)
 
     new("TextLabel", {
-        Size = UDim2.new(1, -pad * 2 - 30, 0, 18),
-        Position = UDim2.fromOffset(pad, 5),
+        Size = UDim2.new(1, -80, 0, 18),
+        Position = UDim2.fromOffset(12, 6),
         BackgroundTransparency = 1,
-        Text = "IPUY BFA - LIMITED UGC",
+        Text = "IPUY BFA  v" .. VERSION,
         TextColor3 = C.text,
         Font = Enum.Font.GothamBold,
         TextSize = 13,
         TextXAlignment = Enum.TextXAlignment.Left,
         ZIndex = 22,
     }, header)
+
     new("TextLabel", {
-        Size = UDim2.new(1, -pad * 2 - 30, 0, 12),
-        Position = UDim2.fromOffset(pad, 23),
+        Size = UDim2.new(1, -80, 0, 14),
+        Position = UDim2.fromOffset(12, 24),
         BackgroundTransparency = 1,
-        Text = "limited ugc - tracker & server hop",
+        Text = "limited ugc • farm • server hop",
         TextColor3 = C.muted,
         Font = Enum.Font.Gotham,
         TextSize = 9,
@@ -395,7 +892,7 @@ local function buildGUI()
 
     local close = new("TextButton", {
         Size = UDim2.fromOffset(26, 26),
-        Position = UDim2.new(1, -pad - 26, 0, 8),
+        Position = UDim2.new(1, -38, 0, 9),
         BackgroundColor3 = C.panel,
         Text = "X",
         TextColor3 = C.muted,
@@ -409,192 +906,596 @@ local function buildGUI()
         panel.Visible = false
     end)
 
-    local y = 46
-    ui.item = new("TextLabel", {
-        Size = UDim2.new(1, -pad * 2, 0, 18),
-        Position = UDim2.fromOffset(pad, y),
+    -- tab bar
+    local tabBar = new("Frame", {
+        Size = UDim2.new(1, -24, 0, 30),
+        Position = UDim2.fromOffset(12, 48),
+        BackgroundColor3 = C.panel2,
+        BorderSizePixel = 0,
+        ZIndex = 21,
+    }, panel)
+    corner(tabBar, 8)
+
+    local tabs = {}
+    local tabButtons = {}
+    local tabOrder = { { "tracker", "TRACKER" }, { "farm", "FARM" }, { "server", "SERVER" }, { "set", "SET" } }
+
+    local body = new("Frame", {
+        Size = UDim2.new(1, -24, 1, -132),
+        Position = UDim2.fromOffset(12, 84),
+        BackgroundTransparency = 1,
+        ClipsDescendants = false,
+        ZIndex = 21,
+    }, panel)
+
+    local function makeTab(name)
+        local s = new("ScrollingFrame", {
+            Name = "Tab_" .. name,
+            Size = UDim2.new(1, 0, 1, 0),
+            BackgroundTransparency = 1,
+            BorderSizePixel = 0,
+            ScrollBarThickness = 3,
+            ScrollBarImageColor3 = C.track,
+            CanvasSize = UDim2.new(0, 0, 0, 0),
+            AutomaticCanvasSize = Enum.AutomaticSize.Y,
+            ZIndex = 22,
+        }, body)
+        local layout = new("UIListLayout", {
+            Padding = UDim.new(0, 8),
+            SortOrder = Enum.SortOrder.LayoutOrder,
+        }, s)
+        layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+        tabs[name] = s
+        return s
+    end
+
+    local function setTab(name)
+        for k, f in pairs(tabs) do
+            f.Visible = (k == name)
+        end
+        for k, b in pairs(tabButtons) do
+            b.BackgroundColor3 = (k == name) and C.accent or C.panel
+            b.TextColor3 = (k == name) and Color3.new(1, 1, 1) or C.muted
+        end
+        S.tab = name
+    end
+
+    for i, pair in ipairs(tabOrder) do
+        local b = new("TextButton", {
+            Size = UDim2.new(0.25, 0, 1, 0),
+            Position = UDim2.new((i - 1) * 0.25, 0, 0, 0),
+            BackgroundColor3 = C.panel,
+            Text = pair[2],
+            TextColor3 = C.muted,
+            Font = Enum.Font.GothamBold,
+            TextSize = 10,
+            AutoButtonColor = false,
+            ZIndex = 22,
+        }, tabBar)
+        tabButtons[pair[1]] = b
+        b.MouseButton1Click:Connect(function()
+            setTab(pair[1])
+        end)
+        makeTab(pair[1])
+    end
+
+    for _, name in ipairs({ "tracker", "farm", "server", "set" }) do
+        tabs[name].Visible = false
+    end
+
+    local function section(tab, title)
+        local l = new("TextLabel", {
+            Size = UDim2.new(1, -8, 0, 14),
+            BackgroundTransparency = 1,
+            Text = string.upper(title),
+            TextColor3 = C.muted,
+            Font = Enum.Font.GothamBold,
+            TextSize = 9,
+            TextXAlignment = Enum.TextXAlignment.Left,
+            ZIndex = 22,
+        }, tab)
+        return l
+    end
+
+    local function card(tab, height)
+        local f = new("Frame", {
+            Size = UDim2.new(1, -8, 0, height),
+            BackgroundColor3 = C.panel,
+            BorderSizePixel = 0,
+            ZIndex = 22,
+        }, tab)
+        corner(f, 9)
+        return f
+    end
+
+    local function text(parent, txt, color, size, height)
+        local l = new("TextLabel", {
+            Size = UDim2.new(1, -16, 0, height or 16),
+            Position = UDim2.fromOffset(8, 0),
+            BackgroundTransparency = 1,
+            Text = txt,
+            TextColor3 = color or C.text,
+            Font = Enum.Font.Gotham,
+            TextSize = size or 11,
+            TextXAlignment = Enum.TextXAlignment.Left,
+            TextWrapped = true,
+            ZIndex = 23,
+        }, parent)
+        return l
+    end
+
+    -- ================= TRACKER =================
+    local tracker = tabs.tracker
+
+    local itemCard = card(tracker, 74)
+    ui.thumb = new("ImageLabel", {
+        Size = UDim2.fromOffset(54, 54),
+        Position = UDim2.fromOffset(8, 10),
+        BackgroundColor3 = C.panel2,
+        Image = "",
+        BorderSizePixel = 0,
+        ZIndex = 23,
+    }, itemCard)
+    corner(ui.thumb, 7)
+
+    ui.itemName = new("TextLabel", {
+        Size = UDim2.new(1, -78, 0, 18),
+        Position = UDim2.fromOffset(70, 10),
         BackgroundTransparency = 1,
         Text = "Limited UGC",
         TextColor3 = C.accent2,
         Font = Enum.Font.GothamBold,
         TextSize = 12,
         TextXAlignment = Enum.TextXAlignment.Left,
-        ZIndex = 22,
-    }, panel)
-    y += 22
-    ui.wins = new("TextLabel", {
-        Size = UDim2.new(1, -pad * 2, 0, 16),
-        Position = UDim2.fromOffset(pad, y),
-        BackgroundTransparency = 1,
-        Text = "Wins hari ini: -",
-        TextColor3 = C.text,
-        Font = Enum.Font.Gotham,
-        TextSize = 11,
-        TextXAlignment = Enum.TextXAlignment.Left,
-        ZIndex = 22,
-    }, panel)
-    y += 18
-    ui.rank = new("TextLabel", {
-        Size = UDim2.new(1, -pad * 2, 0, 16),
-        Position = UDim2.fromOffset(pad, y),
-        BackgroundTransparency = 1,
-        Text = "Rank: -",
-        TextColor3 = C.text,
-        Font = Enum.Font.Gotham,
-        TextSize = 11,
-        TextXAlignment = Enum.TextXAlignment.Left,
-        ZIndex = 22,
-    }, panel)
-    y += 18
-    ui.timer = new("TextLabel", {
-        Size = UDim2.new(1, -pad * 2, 0, 16),
-        Position = UDim2.fromOffset(pad, y),
-        BackgroundTransparency = 1,
-        Text = "Reset: -",
-        TextColor3 = C.muted,
-        Font = Enum.Font.Gotham,
-        TextSize = 10,
-        TextXAlignment = Enum.TextXAlignment.Left,
-        ZIndex = 22,
-    }, panel)
-    y += 18
-    ui.claim = new("TextLabel", {
-        Size = UDim2.new(1, -pad * 2, 0, 16),
-        Position = UDim2.fromOffset(pad, y),
-        BackgroundTransparency = 1,
-        Text = "Hadiah: -",
-        TextColor3 = C.ok,
-        Font = Enum.Font.GothamBold,
-        TextSize = 10,
-        TextXAlignment = Enum.TextXAlignment.Left,
-        ZIndex = 22,
-    }, panel)
-    y += 22
+        TextTruncate = Enum.TextTruncate.AtEnd,
+        ZIndex = 23,
+    }, itemCard)
 
-    new("TextLabel", {
-        Size = UDim2.new(1, -pad * 2, 0, 14),
-        Position = UDim2.fromOffset(pad, y),
+    ui.assetId = new("TextLabel", {
+        Size = UDim2.new(1, -78, 0, 14),
+        Position = UDim2.fromOffset(70, 30),
         BackgroundTransparency = 1,
-        Text = "TOP 10 HARI INI",
+        Text = "Asset ID: -",
         TextColor3 = C.muted,
-        Font = Enum.Font.GothamBold,
+        Font = Enum.Font.Gotham,
         TextSize = 9,
         TextXAlignment = Enum.TextXAlignment.Left,
-        ZIndex = 22,
-    }, panel)
-    y += 16
+        ZIndex = 23,
+    }, itemCard)
 
+    local copyBtn = new("TextButton", {
+        Size = UDim2.fromOffset(86, 22),
+        Position = UDim2.fromOffset(70, 46),
+        BackgroundColor3 = C.accent,
+        Text = "Copy Asset ID",
+        TextColor3 = Color3.new(1, 1, 1),
+        Font = Enum.Font.GothamBold,
+        TextSize = 9,
+        AutoButtonColor = false,
+        ZIndex = 24,
+    }, itemCard)
+    corner(copyBtn, 6)
+    copyBtn.MouseButton1Click:Connect(function()
+        local id = state and state.AssetId
+        if id then
+            pcall(setclipboard, tostring(id))
+            notify("Asset ID dicopy: " .. tostring(id))
+        else
+            notify("Asset ID belum tersedia")
+        end
+    end)
+
+    section(tracker, "Status hari ini")
+    local statCard = card(tracker, 96)
+    ui.wins = text(statCard, "Wins hari ini: -", C.text, 11)
+    ui.wins.Position = UDim2.fromOffset(8, 8)
+    ui.rank = text(statCard, "Rank: -", C.text, 11)
+    ui.rank.Position = UDim2.fromOffset(8, 26)
+    ui.claim = text(statCard, "Hadiah: -", C.ok, 10)
+    ui.claim.Position = UDim2.fromOffset(8, 44)
+    ui.timer = text(statCard, "Reset hari ini: -", C.muted, 9)
+    ui.timer.Position = UDim2.fromOffset(8, 62)
+    ui.history = text(statCard, "Best: -  •  Kemarin: -  •  Sesi ini: 0", C.muted, 9)
+    ui.history.Position = UDim2.fromOffset(8, 78)
+
+    section(tracker, "Likes & campaign")
+    local likeCard = card(tracker, 86)
+    ui.likesText = text(likeCard, "Likes item: 0 / 0", C.text, 10)
+    ui.likesText.Position = UDim2.fromOffset(8, 8)
+    local likesTrack = new("Frame", {
+        Size = UDim2.new(1, -16, 0, 8),
+        Position = UDim2.fromOffset(8, 30),
+        BackgroundColor3 = C.track,
+        BorderSizePixel = 0,
+        ZIndex = 23,
+    }, likeCard)
+    corner(likesTrack, 4)
+    ui.likesFill = new("Frame", {
+        Size = UDim2.new(0, 0, 1, 0),
+        BackgroundColor3 = C.accent2,
+        BorderSizePixel = 0,
+        ZIndex = 24,
+    }, likesTrack)
+    corner(ui.likesFill, 4)
+    ui.campaign = text(likeCard, "Campaign: -", C.text, 10)
+    ui.campaign.Position = UDim2.fromOffset(8, 44)
+    ui.campaignEnd = text(likeCard, "Campaign berakhir: -", C.muted, 9)
+    ui.campaignEnd.Position = UDim2.fromOffset(8, 62)
+
+    section(tracker, "Top 10 hari ini")
     ui.list = new("ScrollingFrame", {
-        Size = UDim2.new(1, -pad * 2, 0, 120),
-        Position = UDim2.fromOffset(pad, y),
+        Size = UDim2.new(1, -8, 0, 196),
         BackgroundColor3 = C.panel2,
         BorderSizePixel = 0,
         ScrollBarThickness = 3,
         CanvasSize = UDim2.new(0, 0, 0, 0),
         ZIndex = 22,
-    }, panel)
+    }, tracker)
     corner(ui.list, 8)
-    y += 126
 
-    -- toggles
-    local function toggleRow(label, key, onChange)
-        local row = new("Frame", {
-            Size = UDim2.new(1, -pad * 2, 0, 30),
-            Position = UDim2.fromOffset(pad, y),
-            BackgroundTransparency = 1,
-            Active = true,
-            ZIndex = 22,
-        }, panel)
-        new("TextLabel", {
-            Size = UDim2.new(1, -56, 1, 0),
-            BackgroundTransparency = 1,
-            Text = label,
-            TextColor3 = C.text,
-            Font = Enum.Font.Gotham,
-            TextSize = 10,
-            TextXAlignment = Enum.TextXAlignment.Left,
-            ZIndex = 23,
-        }, row)
-        local sw = new("Frame", {
-            Size = UDim2.fromOffset(46, 24),
-            Position = UDim2.new(1, -46, 0.5, -12),
-            BackgroundColor3 = C.track,
-            BorderSizePixel = 0,
-            ZIndex = 23,
-        }, row)
-        corner(sw, 12)
-        local knob = new("Frame", {
-            Size = UDim2.fromOffset(18, 18),
-            AnchorPoint = Vector2.new(0, 0.5),
-            Position = UDim2.new(0, 3, 0.5, 0),
-            BackgroundColor3 = Color3.new(1, 1, 1),
-            BorderSizePixel = 0,
-            ZIndex = 24,
-        }, sw)
-        corner(knob, 9)
-        setSwitch(sw, knob, S[key])
-        row.InputBegan:Connect(function(input)
-            if input.UserInputType == Enum.UserInputType.MouseButton1
-                or input.UserInputType == Enum.UserInputType.Touch then
-                S[key] = not S[key]
-                setSwitch(sw, knob, S[key])
-                if onChange then
-                    onChange(S[key])
-                end
-            end
-        end)
-        y += 32
-    end
-
-    toggleRow("Auto claim reward UGC", "autoClaim")
-    toggleRow("Anti AFK (gerak tiap 25 detik)", "antiAfk")
-    toggleRow("Auto claim hadiah harian", "autoRewards", function(on)
+    -- ================= FARM =================
+    local farm = tabs.farm
+    section(farm, "Auto farm")
+    local farmCard = card(farm, 44)
+    local farmLabel = text(farmCard, "Auto farm wins", C.text, 11)
+    farmLabel.Position = UDim2.fromOffset(8, 7)
+    ui.farmStatus = text(farmCard, "Idle", C.muted, 9)
+    ui.farmStatus.Position = UDim2.fromOffset(8, 25)
+    ui.farmStatus.TextWrapped = false
+    ui.farmStatus.TextTruncate = Enum.TextTruncate.AtEnd
+    ui.autoFarmSwitch = buildSwitch(farmCard, S.autoFarm, function(on)
+        S.autoFarm = on
+        saveSettings()
         if on then
-            claimRewards()
+            startFarm()
+        else
+            stopFarm()
         end
     end)
+    ui.autoFarmSwitch(S.autoFarm)
 
-    local hopBtn = new("TextButton", {
-        Size = UDim2.new(1, -pad * 2, 0, 32),
-        Position = UDim2.fromOffset(pad, y),
-        BackgroundColor3 = C.accent,
-        Text = "Server Hop ke Server Sepi",
+    local farmStat = card(farm, 40)
+    ui.session = text(farmStat, "Sesi: 0 battle  •  0 win", C.text, 10)
+    ui.session.Position = UDim2.fromOffset(8, 6)
+    ui.remoteStatus = text(farmStat, "Remote: -", C.muted, 9)
+    ui.remoteStatus.Position = UDim2.fromOffset(8, 24)
+
+    section(farm, "Pengaturan farm")
+    local zoneCard = card(farm, 46)
+    text(zoneCard, "Zone maksimal", C.text, 10).Position = UDim2.fromOffset(8, 5)
+    ui.zoneValue = new("TextLabel", {
+        Size = UDim2.fromOffset(40, 16),
+        Position = UDim2.new(1, -48, 0, 5),
+        BackgroundTransparency = 1,
+        Text = tostring(S.farmZone),
+        TextColor3 = C.accent,
+        Font = Enum.Font.GothamBold,
+        TextSize = 11,
+        TextXAlignment = Enum.TextXAlignment.Right,
+        ZIndex = 23,
+    }, zoneCard)
+    local zoneTrack = new("Frame", {
+        Size = UDim2.new(1, -16, 0, 8),
+        Position = UDim2.fromOffset(8, 26),
+        BackgroundColor3 = C.track,
+        BorderSizePixel = 0,
+        ZIndex = 23,
+    }, zoneCard)
+    corner(zoneTrack, 4)
+
+    local speedCard = card(farm, 46)
+    text(speedCard, "Kecepatan jalan (farm)", C.text, 10).Position = UDim2.fromOffset(8, 5)
+    ui.speedValue = new("TextLabel", {
+        Size = UDim2.fromOffset(40, 16),
+        Position = UDim2.new(1, -48, 0, 5),
+        BackgroundTransparency = 1,
+        Text = tostring(S.farmSpeed),
+        TextColor3 = C.accent,
+        Font = Enum.Font.GothamBold,
+        TextSize = 11,
+        TextXAlignment = Enum.TextXAlignment.Right,
+        ZIndex = 23,
+    }, speedCard)
+    local speedTrack = new("Frame", {
+        Size = UDim2.new(1, -16, 0, 8),
+        Position = UDim2.fromOffset(8, 26),
+        BackgroundColor3 = C.track,
+        BorderSizePixel = 0,
+        ZIndex = 23,
+    }, speedCard)
+    corner(speedTrack, 4)
+
+    local function makeSlider(trackFrame, minV, maxV, getV, setV, valueLabel)
+        local fill = new("Frame", {
+            Size = UDim2.new(0, 0, 1, 0),
+            BackgroundColor3 = C.accent,
+            BorderSizePixel = 0,
+            ZIndex = 24,
+        }, trackFrame)
+        corner(fill, 4)
+        local dragging = false
+        local function updateFromX(x)
+            local abs = trackFrame.AbsolutePosition.X
+            local size = trackFrame.AbsoluteSize.X
+            local ratio = math.clamp((x - abs) / math.max(1, size), 0, 1)
+            local v = math.floor(minV + (maxV - minV) * ratio + 0.5)
+            setV(v)
+            fill.Size = UDim2.new(ratio, 0, 1, 0)
+            if valueLabel then
+                valueLabel.Text = tostring(v)
+            end
+        end
+        local function paint()
+            local ratio = math.clamp((getV() - minV) / math.max(1, maxV - minV), 0, 1)
+            fill.Size = UDim2.new(ratio, 0, 1, 0)
+        end
+        paint()
+        track(trackFrame.InputBegan:Connect(function(input)
+            if input.UserInputType == Enum.UserInputType.MouseButton1
+                or input.UserInputType == Enum.UserInputType.Touch then
+                dragging = true
+                updateFromX(input.Position.X)
+            end
+        end))
+        track(UserInputService.InputChanged:Connect(function(input)
+            if not dragging then
+                return
+            end
+            if input.UserInputType == Enum.UserInputType.MouseMovement
+                or input.UserInputType == Enum.UserInputType.Touch then
+                updateFromX(input.Position.X)
+            end
+        end))
+        track(UserInputService.InputEnded:Connect(function(input)
+            if input.UserInputType == Enum.UserInputType.MouseButton1
+                or input.UserInputType == Enum.UserInputType.Touch then
+                dragging = false
+            end
+        end))
+        return paint
+    end
+
+    makeSlider(zoneTrack, 1, 10, function()
+        return S.farmZone
+    end, function(v)
+        S.farmZone = v
+        saveSettings()
+    end, ui.zoneValue)
+
+    makeSlider(speedTrack, 20, 140, function()
+        return S.farmSpeed
+    end, function(v)
+        S.farmSpeed = v
+        saveSettings()
+    end, ui.speedValue)
+
+    section(farm, "Battle sekali coba")
+    local testBtn = new("TextButton", {
+        Size = UDim2.new(1, -8, 0, 30),
+        BackgroundColor3 = C.accent2,
+        Text = "Coba 1 Battle",
         TextColor3 = Color3.new(1, 1, 1),
         Font = Enum.Font.GothamBold,
         TextSize = 11,
         AutoButtonColor = false,
         ZIndex = 22,
-    }, panel)
-    corner(hopBtn, 8)
-    hopBtn.MouseButton1Click:Connect(hopLow)
-    y += 38
+    }, farm)
+    corner(testBtn, 8)
+    testBtn.MouseButton1Click:Connect(function()
+        if farmRunning then
+            notify("Farm sedang berjalan")
+            return
+        end
+        local list = nearbyWilds(tonumber(S.farmZone) or 1)
+        if #list == 0 then
+            notify("Tidak ada wild di zone ini")
+            return
+        end
+        farmRunning = true
+        task.spawn(function()
+            local w = list[1]
+            setFarmStatus("Menuju " .. w.m.Name .. "...")
+            if moveToWild(w.m) then
+                setFarmStatus("Battle: " .. w.m.Name .. "...")
+                local ok, why = fightWild(w.m)
+                if ok then
+                    sessionWins += 1
+                    setFarmStatus("Menang! " .. tostring(why), C.ok)
+                    refreshUI()
+                else
+                    setFarmStatus("Gagal: " .. tostring(why), C.danger)
+                end
+            else
+                setFarmStatus("Gagal mendekati wild", C.danger)
+            end
+            farmRunning = false
+        end)
+    end)
 
-    local refreshBtn = new("TextButton", {
-        Size = UDim2.fromOffset(90, 28),
-        Position = UDim2.fromOffset(pad, y),
-        BackgroundColor3 = C.panel,
-        Text = "Refresh",
+    -- ================= SERVER =================
+    local server = tabs.server
+    section(server, "Server sekarang")
+    local srvCard = card(server, 48)
+    ui.jobId = text(srvCard, "JobId: -", C.muted, 9)
+    ui.jobId.Position = UDim2.fromOffset(8, 7)
+    ui.jobId.TextWrapped = false
+    ui.jobId.TextTruncate = Enum.TextTruncate.AtEnd
+    ui.players = text(srvCard, "Pemain: -", C.text, 10)
+    ui.players.Position = UDim2.fromOffset(8, 25)
+
+    local hopBtn = new("TextButton", {
+        Size = UDim2.new(1, -8, 0, 32),
+        BackgroundColor3 = C.accent,
+        Text = "Hop ke Server Paling Sepi",
+        TextColor3 = Color3.new(1, 1, 1),
+        Font = Enum.Font.GothamBold,
+        TextSize = 11,
+        AutoButtonColor = false,
+        ZIndex = 22,
+    }, server)
+    corner(hopBtn, 8)
+    hopBtn.MouseButton1Click:Connect(function()
+        hopLowest("manual")
+    end)
+
+    section(server, "Otomatis")
+    local hopCard1 = card(server, 38)
+    text(hopCard1, "Auto hop setelah claim UGC", C.text, 10).Position = UDim2.fromOffset(8, 6)
+    buildSwitch(hopCard1, S.autoHopAfterClaim, function(on)
+        S.autoHopAfterClaim = on
+        saveSettings()
+    end)(S.autoHopAfterClaim)
+
+    local hopCard2 = card(server, 46)
+    text(hopCard2, "Hop kalau pemain lebih dari", C.text, 10).Position = UDim2.fromOffset(8, 5)
+    ui.hopMaxValue = new("TextLabel", {
+        Size = UDim2.fromOffset(40, 16),
+        Position = UDim2.new(1, -48, 0, 5),
+        BackgroundTransparency = 1,
+        Text = S.hopMaxPlayers == 0 and "off" or tostring(S.hopMaxPlayers),
+        TextColor3 = C.accent,
+        Font = Enum.Font.GothamBold,
+        TextSize = 11,
+        TextXAlignment = Enum.TextXAlignment.Right,
+        ZIndex = 23,
+    }, hopCard2)
+    local hopTrack = new("Frame", {
+        Size = UDim2.new(1, -16, 0, 8),
+        Position = UDim2.fromOffset(8, 26),
+        BackgroundColor3 = C.track,
+        BorderSizePixel = 0,
+        ZIndex = 23,
+    }, hopCard2)
+    corner(hopTrack, 4)
+    local hopFill = new("Frame", {
+        Size = UDim2.new(0, 0, 1, 0),
+        BackgroundColor3 = C.accent,
+        BorderSizePixel = 0,
+        ZIndex = 24,
+    }, hopTrack)
+    corner(hopFill, 4)
+    local function setHopMax(v)
+        S.hopMaxPlayers = v
+        ui.hopMaxValue.Text = v == 0 and "off" or tostring(v)
+        hopFill.Size = UDim2.new(v / 40, 0, 1, 0)
+        saveSettings()
+    end
+    setHopMax(S.hopMaxPlayers)
+    local hopDragging = false
+    track(hopTrack.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1
+            or input.UserInputType == Enum.UserInputType.Touch then
+            hopDragging = true
+            local ratio = math.clamp((input.Position.X - hopTrack.AbsolutePosition.X) / math.max(1, hopTrack.AbsoluteSize.X), 0, 1)
+            setHopMax(math.floor(ratio * 40 + 0.5))
+        end
+    end))
+    track(UserInputService.InputChanged:Connect(function(input)
+        if not hopDragging then
+            return
+        end
+        if input.UserInputType == Enum.UserInputType.MouseMovement
+            or input.UserInputType == Enum.UserInputType.Touch then
+            local ratio = math.clamp((input.Position.X - hopTrack.AbsolutePosition.X) / math.max(1, hopTrack.AbsoluteSize.X), 0, 1)
+            setHopMax(math.floor(ratio * 40 + 0.5))
+        end
+    end))
+    track(UserInputService.InputEnded:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1
+            or input.UserInputType == Enum.UserInputType.Touch then
+            hopDragging = false
+        end
+    end))
+
+    -- ================= SET =================
+    local set = tabs.set
+    section(set, "Hadiah otomatis")
+    local rewardCard = card(set, 38)
+    text(rewardCard, "Auto claim hadiah harian", C.text, 10).Position = UDim2.fromOffset(8, 6)
+    buildSwitch(rewardCard, S.autoRewards, function(on)
+        S.autoRewards = on
+        saveSettings()
+        if on then
+            task.spawn(claimRewards)
+        end
+    end)(S.autoRewards)
+
+    local claimCard = card(set, 38)
+    text(claimCard, "Auto claim reward UGC", C.text, 10).Position = UDim2.fromOffset(8, 6)
+    buildSwitch(claimCard, S.autoClaim, function(on)
+        S.autoClaim = on
+        saveSettings()
+    end)(S.autoClaim)
+
+    local afkCard = card(set, 38)
+    text(afkCard, "Anti AFK", C.text, 10).Position = UDim2.fromOffset(8, 6)
+    buildSwitch(afkCard, S.antiAfk, function(on)
+        S.antiAfk = on
+        saveSettings()
+    end)(S.antiAfk)
+
+    section(set, "Lainnya")
+    local linkCard = card(set, 38)
+    local linkBtn = new("TextButton", {
+        Size = UDim2.new(1, -16, 0, 26),
+        Position = UDim2.fromOffset(8, 6),
+        BackgroundColor3 = C.panel2,
+        Text = "Copy Link Item UGC",
         TextColor3 = C.text,
         Font = Enum.Font.GothamBold,
         TextSize = 10,
         AutoButtonColor = false,
-        ZIndex = 22,
-    }, panel)
-    corner(refreshBtn, 7)
-    refreshBtn.MouseButton1Click:Connect(function()
-        poll()
-        notify("Data diperbarui")
+        ZIndex = 23,
+    }, linkCard)
+    corner(linkBtn, 6)
+    linkBtn.MouseButton1Click:Connect(function()
+        if state and state.AssetId then
+            pcall(setclipboard, "https://www.roblox.com/catalog/" .. tostring(state.AssetId))
+            notify("Link item dicopy")
+        end
     end)
 
+    local resetCard = card(set, 38)
+    local resetBtn = new("TextButton", {
+        Size = UDim2.new(1, -16, 0, 26),
+        Position = UDim2.fromOffset(8, 6),
+        BackgroundColor3 = C.panel2,
+        Text = "Reset Setting",
+        TextColor3 = C.danger,
+        Font = Enum.Font.GothamBold,
+        TextSize = 10,
+        AutoButtonColor = false,
+        ZIndex = 23,
+    }, resetCard)
+    corner(resetBtn, 6)
+    resetBtn.MouseButton1Click:Connect(function()
+        for k, v in pairs(DEFAULTS) do
+            if type(v) == "table" then
+                S[k] = {}
+            else
+                S[k] = v
+            end
+        end
+        saveSettings()
+        notify("Setting direset (reload script untuk menerapkan)")
+    end)
+
+    local infoCard = card(set, 96)
+    local info = text(infoCard, "Kontrol: RightShift (PC) atau tombol B untuk buka/tutup panel. Panel bisa digeser lewat header. Auto farm memakai battle otomatis; kalau server menolak, coba turunkan zone atau pindah server.", C.muted, 9, 88)
+    info.Position = UDim2.fromOffset(8, 6)
+    info.TextYAlignment = Enum.TextYAlignment.Top
+
+    -- toast
     ui.toast = new("TextLabel", {
-        Size = UDim2.new(1, -pad * 2, 0, 26),
-        Position = UDim2.new(0, pad, 1, -34),
+        Size = UDim2.new(1, -24, 0, 26),
+        Position = UDim2.new(0, 12, 1, -38),
         BackgroundColor3 = C.panel2,
         Text = "",
         TextColor3 = C.text,
         Font = Enum.Font.Gotham,
         TextSize = 10,
         Visible = false,
+        TextTruncate = Enum.TextTruncate.AtEnd,
         ZIndex = 30,
     }, panel)
     corner(ui.toast, 7)
@@ -639,6 +1540,13 @@ local function buildGUI()
 
     ui.panel = panel
     ui.fab = fab
+
+    local wanted = S.tab
+    if not tabs[wanted] then
+        wanted = "tracker"
+    end
+    setTab(wanted)
+
     return gui
 end
 
@@ -679,6 +1587,65 @@ track(UserInputService.InputBegan:Connect(function(input, gp)
     end
 end))
 
+-- battle event listener (dipakai auto farm)
+local battleStarted = knitRE("BattleService", "BattleStarted")
+if battleStarted then
+    track(battleStarted.OnClientEvent:Connect(function(info)
+        lastBattleInfo = info
+        lastBattleAt = os.clock()
+    end))
+end
+
+local winnerUnlocked = knitRE("LimitedUgcService", "WinnerUnlocked")
+if winnerUnlocked then
+    track(winnerUnlocked.OnClientEvent:Connect(function()
+        notify("Kamu masuk Top 10! Klaim reward...")
+        task.spawn(function()
+            task.wait(1)
+            poll()
+        end)
+    end))
+end
+
+-- ============================================================
+-- Poll
+-- ============================================================
+function poll()
+    local st = getState()
+    if not st then
+        remoteOk = false
+        if ui.remoteStatus then
+            ui.remoteStatus.Text = "Remote: GAGAL"
+            ui.remoteStatus.TextColor3 = C.danger
+        end
+        return
+    end
+    remoteOk = true
+    state = st
+    recordHistory(st)
+    refreshUI()
+
+    if S.autoClaim and st.IsWinner and not st.Claimed and not st.AlreadyWon then
+        claimNow("auto")
+        if S.autoHopAfterClaim and claimedThisSession then
+            task.delay(2, function()
+                hopLowest("after-claim")
+            end)
+        end
+    end
+
+    if ui.jobId then
+        ui.jobId.Text = "JobId: " .. tostring(game.JobId)
+    end
+    if ui.players then
+        ui.players.Text = "Pemain: " .. tostring(#Players:GetPlayers()) .. " / " .. tostring(Players.MaxPlayers)
+    end
+
+    if S.hopMaxPlayers > 0 and #Players:GetPlayers() > S.hopMaxPlayers and os.time() - lastHopAt > 90 then
+        hopLowest("server-ramai")
+    end
+end
+
 local lastPoll = 0
 track(RunService.Heartbeat:Connect(function()
     local now = os.clock()
@@ -688,10 +1655,14 @@ track(RunService.Heartbeat:Connect(function()
     end
 end))
 
--- auto rewards tiap 60 detik
+-- auto rewards
 task.spawn(function()
-    while true do
-        task.wait(60)
+    task.wait(3)
+    if S.autoRewards then
+        pcall(claimRewards)
+    end
+    while genv.__BFARun do
+        task.wait(CONFIG.RewardsSeconds)
         if S.autoRewards then
             pcall(claimRewards)
         end
@@ -701,7 +1672,7 @@ end)
 -- anti afk
 task.spawn(function()
     local VU = game:GetService("VirtualUser")
-    while true do
+    while genv.__BFARun do
         task.wait(25)
         if S.antiAfk then
             pcall(function()
@@ -716,8 +1687,13 @@ end)
 genv.__BFARun = true
 poll()
 
+if S.autoFarm then
+    startFarm()
+end
+
 genv.__BFAStop = function()
     genv.__BFARun = false
+    farmRunning = false
     for _, c in ipairs(conns) do
         pcall(function()
             c:Disconnect()
@@ -737,8 +1713,24 @@ genv.__BFA = {
         return state
     end,
     poll = poll,
-    hop = hopLow,
+    hop = hopLowest,
     claimRewards = claimRewards,
+    farm = startFarm,
+    stopFarm = stopFarm,
+    setAutoFarm = function(on)
+        S.autoFarm = on and true or false
+        saveSettings()
+        if S.autoFarm then
+            startFarm()
+        else
+            stopFarm()
+        end
+        if ui.autoFarmSwitch then
+            ui.autoFarmSwitch(S.autoFarm)
+        end
+    end,
+    settings = S,
+    version = VERSION,
 }
 
-notify("Chapter 1 aktif - " .. tostring(state and state.ItemName or ""))
+notify("v" .. VERSION .. " aktif - " .. tostring(state and state.ItemName or ""))
