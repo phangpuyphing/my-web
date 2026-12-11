@@ -21,11 +21,19 @@
     if (!btn) return;
     if (state.user) {
       btn.textContent = "Keluar";
-      if (who) { who.hidden = false; who.textContent = state.user.email || ""; }
+      if (who) {
+        var email = state.user.email || "";
+        who.hidden = false;
+        who.title = email;
+        var av = document.getElementById("whoAvatar");
+        var mail = document.getElementById("whoMail");
+        if (av) av.textContent = email ? email.charAt(0).toUpperCase() : "?";
+        if (mail) mail.textContent = email;
+      }
       if (adminBtn) adminBtn.hidden = !state.isAdmin;
     } else {
       btn.textContent = "Masuk";
-      if (who) { who.hidden = true; who.textContent = ""; }
+      if (who) { who.hidden = true; who.title = ""; }
       if (adminBtn) adminBtn.hidden = true;
     }
   }
