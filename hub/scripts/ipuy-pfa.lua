@@ -25,7 +25,7 @@ local TeleportService = game:GetService("TeleportService")
 local LP = Players.LocalPlayer
 local RS = game:GetService("ReplicatedStorage")
 
-local VERSION = "1.0.0"
+local VERSION = "1.0.1"
 local CONFIG = {
     ToggleKey = Enum.KeyCode.RightShift,
     PollSeconds = 4,
@@ -1404,8 +1404,8 @@ local function buildGUI()
     local function applyUiScale()
         local cam = workspace.CurrentCamera
         local size = cam and cam.ViewportSize or Vector2.new(1280, 720)
-        local s = math.min(size.X / 460, size.Y / 680, 1)
-        uiScale.Scale = math.clamp(s, 0.65, 1)
+        local s = math.min(size.X / 440, size.Y / 640, 1)
+        uiScale.Scale = math.clamp(s, 0.85, 1)
     end
     applyUiScale()
     track(workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(applyUiScale))
