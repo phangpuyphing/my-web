@@ -125,6 +125,7 @@ h1{font-size:clamp(2rem,5.4vw,3.4rem);line-height:1.05;letter-spacing:-.035em}
 
 /* ================= Auth, role & payment ================= */
 .nav-right{display:flex;align-items:center;gap:10px;margin-left:auto}
+.who{font-size:.76rem;color:var(--muted);max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .profile{display:flex;align-items:center;gap:8px;min-width:0}
 .profile[hidden]{display:none}
 .profile .avatar{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:grid;place-items:center;font-size:.74rem;font-weight:700;color:#fff;flex:0 0 auto;text-transform:uppercase}
@@ -165,6 +166,7 @@ h1{font-size:clamp(2rem,5.4vw,3.4rem);line-height:1.05;letter-spacing:-.035em}
 
 @media (max-width:720px){
   .profile .who-mail{display:none}
+  .who{display:none}
   .nav-right{gap:6px}
   .auth-btn{padding:6px 9px;font-size:.74rem}
 }
