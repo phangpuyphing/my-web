@@ -3,7 +3,7 @@
   "scripts": [
     {
       "id": "ipuy-bfa",
-      "name": "IPUY BFA",
+      "name": "Battle For Animals - Limited UGC",
       "game": "Battle For Animals",
       "gameUrl": "https://www.roblox.com/id/games/101364152068458/Battle-For-Animals",
       "category": "Utility",
@@ -13,10 +13,11 @@
       "image": "https://tr.rbxcdn.com/180DAY-f96321182a49a345fc41130df978b6e0/512/512/Image/Png/noFilter",
       "raw": "scripts/ipuy-bfa.lua",
       "tags": [
-        "bfa",
         "battle for animals",
         "limited ugc",
-        "server hop"
+        "server hop",
+        "ugc",
+        "bfa"
       ],
       "type": "ugc",
       "features": [
