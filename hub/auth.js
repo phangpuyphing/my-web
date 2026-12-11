@@ -80,7 +80,12 @@
   }
   function signUp(email, pass) {
     if (!client) return Promise.resolve({ error: { message: "Supabase belum dikonfigurasi" } });
-    return client.auth.signUp({ email: email, password: pass });
+    var here = location.origin + location.pathname;
+    return client.auth.signUp({
+      email: email,
+      password: pass,
+      options: { emailRedirectTo: here }
+    });
   }
   function signOut() { if (client) return client.auth.signOut(); }
 
