@@ -48,6 +48,19 @@ function loaderFor(s) {
   return 'loadstring(game:HttpGet("' + resolveUrl(s.raw) + '"))()';
 }
 
+function copyLoader(s) {
+  var p = (window.HUB_AUTH && HUB_AUTH.loaderForAsync)
+    ? HUB_AUTH.loaderForAsync(s)
+    : Promise.resolve(loaderFor(s));
+  p.then(function (code) {
+    return copyText(code);
+  }).then(function () {
+    toast("Script disalin");
+  }).catch(function (err) {
+    toast("Gagal: " + (err && err.message ? err.message : err));
+  });
+}
+
 function canUse(s) {
   if (!s.paid) return true;
   if (window.HUB_AUTH) return HUB_AUTH.hasAccess(s);
@@ -118,7 +131,7 @@ function card(s) {
   a.querySelector(".btn").addEventListener("click", function (e) {
     e.stopPropagation();
     if (!canUse(s)) { openPayment(s); return; }
-    copyText(loaderFor(s)).then(function () { toast("Script disalin"); });
+    copyLoader(s);
   });
   a.addEventListener("click", function () { openModal(s); });
   return a;
@@ -253,7 +266,7 @@ function openModal(s) {
   el("mCopy").className = locked ? "btn pay" : "btn primary";
   el("mCopy").onclick = function () {
     if (!canUse(s)) { openPayment(s); return; }
-    copyText(loaderFor(s)).then(function () { toast("Script disalin"); });
+    copyLoader(s);
   };
 }
 
