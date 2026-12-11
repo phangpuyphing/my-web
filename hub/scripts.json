@@ -11,7 +11,6 @@
       "updated": "2026-12-11",
       "description": "Battle For Animals: tracker Limited UGC lengkap, auto farm wins, auto claim reward, dan server hop pintar.",
       "image": "https://tr.rbxcdn.com/180DAY-f96321182a49a345fc41130df978b6e0/512/512/Image/Png/noFilter",
-      "raw": "scripts/ipuy-bfa.lua",
       "paid": true,
       "tags": [
         "battle for animals",
@@ -37,7 +36,8 @@
         "Login dulu supaya tombol Salin muncul setelah akses diberikan.",
         "Auto farm memakai alur battle resmi game. Biarkan window Roblox tetap terbuka agar anti-AFK bekerja."
       ],
-      "price": 5000
+      "price": 5000,
+      "file": "ipuy-bfa.lua"
     },
     {
       "id": "ipuy-visual-changer",
