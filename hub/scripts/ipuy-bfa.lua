@@ -1920,7 +1920,6 @@ end)
 
 genv.__BFARun = true
 installHudHooks()
-poll()
 
 if S.autoFarm then
     startFarm()
@@ -1975,5 +1974,10 @@ genv.__BFA = {
     end,
     autoclick = autoclick,
 }
+
+-- poll pertama dijalankan async: InvokeServer bisa hang saat loading/reconnect
+task.spawn(function()
+    pcall(poll)
+end)
 
 notify("v" .. VERSION .. " aktif - " .. tostring(state and state.ItemName or ""))
