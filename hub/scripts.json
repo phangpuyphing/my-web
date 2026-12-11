@@ -37,8 +37,7 @@
         "Animasi custom cuma ikut kalau target ada di server yang sama (ditangkap dari animator dia). Kalau copy username dari luar game, animasi pakai default R15 karena Roblox memblokir load animasi milik user lain.",
         "Korblox butuh karakter R15 untuk hasil terbaik (R6 tetap dicoba).",
         "Reset mengembalikan semuanya: clone dihapus, badan kelihatan lagi, efek & accessory normal."
-      ],
-      "paid": true
+      ]
     },
     {
       "id": "ipuy-fly-universal",
