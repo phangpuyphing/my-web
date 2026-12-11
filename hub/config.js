@@ -4,7 +4,7 @@
   Anon key AMAN ditaruh di sini (public). JANGAN taruh service_role key.
 */
 window.HUB_CONFIG = {
-  SUPABASE_URL: "",
+  SUPABASE_URL: "https://abmwxstlvuccuzamsfqp.supabase.co",
   SUPABASE_ANON_KEY: "",
 
   WHATSAPP: "6285640935762",
