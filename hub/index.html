@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Phangpuyphing Hub — Library</title>
 <meta name="description" content="Kumpulan script, siap copy, selalu versi terbaru." />
-<link rel="stylesheet" href="style.css?v=6" />
+<link rel="stylesheet" href="style.css?v=7" />
 </head>
 <body>
 <div class="bg"></div>
@@ -21,6 +21,9 @@
       <input id="search" type="search" placeholder="Cari script, game, atau tag…" autocomplete="off" />
     </div>
     <div class="nav-right">
+      <span class="who" id="who" hidden></span>
+      <button class="auth-btn" id="authBtn">Masuk</button>
+      <button class="auth-btn admin" id="adminBtn" hidden>Admin</button>
       <a class="donate" href="https://saweria.co/PHANGPUYPHING" target="_blank" rel="noopener">♥ Dukung</a>
       <span class="status" id="status">memuat…</span>
     </div>
@@ -95,8 +98,44 @@
   </div>
 </div>
 
+
+<div class="modal" id="authModal" hidden>
+  <div class="modal-card small">
+    <button class="modal-close" id="authClose" aria-label="Tutup">×</button>
+    <h2>Masuk / Daftar</h2>
+    <p class="m-meta">Akun dipakai untuk membuka script yang sudah kamu beli.</p>
+    <div class="form">
+      <label>Email
+        <input id="authEmail" type="email" autocomplete="email" placeholder="email@contoh.com" />
+      </label>
+      <label>Password
+        <input id="authPass" type="password" autocomplete="current-password" placeholder="minimal 6 karakter" />
+      </label>
+      <div class="modal-actions">
+        <button class="btn primary" id="btnLogin">Masuk</button>
+        <button class="btn ghost" id="btnRegister">Daftar</button>
+      </div>
+      <p class="form-msg" id="authMsg"></p>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="adminModal" hidden>
+  <div class="modal-card admin-card">
+    <button class="modal-close" id="adminClose" aria-label="Tutup">×</button>
+    <h2>Admin · Role &amp; Akses</h2>
+    <p class="m-meta">Centang script yang sudah dibayar untuk memberi akses ke user tersebut.</p>
+    <input class="admin-search" id="adminSearch" type="search" placeholder="Cari email user..." />
+    <div class="admin-list" id="adminList"></div>
+  </div>
+</div>
+
 <div class="toast" id="toast" hidden></div>
 
-<script src="script.js?v=6"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js?v=1"></script>
+<script src="auth.js?v=1"></script>
+<script src="auth-ui.js?v=1"></script>
+<script src="script.js?v=7"></script>
 </body>
 </html>
