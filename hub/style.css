@@ -121,3 +121,47 @@ h1{font-size:clamp(2rem,5.4vw,3.4rem);line-height:1.05;letter-spacing:-.035em}
 .chap-list{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
 .chap-btn{background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:9px;padding:8px 12px;font-size:.85rem;cursor:pointer}
 .chap-btn:hover{border-color:var(--accent);color:var(--accent)}
+
+
+/* ================= Auth, role & payment ================= */
+.nav-right{display:flex;align-items:center;gap:10px;margin-left:auto}
+.who{font-size:.76rem;color:var(--muted);max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.auth-btn{background:rgba(255,255,255,.03);border:1px solid var(--line);color:var(--text);border-radius:9px;padding:7px 12px;font-size:.79rem;font-weight:600;cursor:pointer;transition:.18s}
+.auth-btn:hover{border-color:var(--accent);color:#fff}
+.auth-btn.admin{background:linear-gradient(135deg,var(--accent-2),#12a37f);border-color:transparent;color:#04120d}
+.auth-btn.admin:hover{filter:brightness(1.06)}
+
+.btn.pay{background:linear-gradient(135deg,#25d366,#128c7e);color:#fff;box-shadow:0 6px 18px rgba(37,211,102,.22)}
+.btn.pay:hover{filter:brightness(1.06);transform:translateY(-1px)}
+.tag.paid{background:linear-gradient(135deg,#ffb347,#ff8c00);border-color:transparent;color:#231400;font-weight:700}
+.lock-note{margin:0 0 14px;padding:11px 13px;border-radius:10px;background:rgba(255,170,60,.08);border:1px solid rgba(255,170,60,.28);color:#ffcf8a;font-size:.84rem}
+
+.modal-card.small{width:min(400px,100%)}
+.form label{display:block;font-size:.78rem;color:var(--muted);margin:0 0 12px;letter-spacing:.02em}
+.form input{display:block;width:100%;margin-top:6px;background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:10px 12px;color:var(--text);font-size:.9rem;outline:none;transition:.18s}
+.form input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(124,92,255,.15)}
+.form .modal-actions{margin-top:4px}
+.form .modal-actions .btn{margin-left:0}
+.form-msg{min-height:18px;margin-top:10px;font-size:.78rem;color:var(--muted)}
+.form-msg.err{color:#ff6b6b}
+.form-msg.ok{color:var(--accent-2)}
+
+.admin-card{width:min(780px,100%)}
+.admin-search{width:100%;margin:6px 0 14px;background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:10px 12px;color:var(--text);font-size:.88rem;outline:none}
+.admin-search:focus{border-color:var(--accent)}
+.admin-list{max-height:58vh;overflow:auto;display:flex;flex-direction:column;gap:10px;padding-right:4px}
+.admin-row{border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:12px 14px}
+.admin-user{display:flex;align-items:baseline;gap:10px;margin-bottom:8px}
+.admin-user b{font-size:.86rem;word-break:break-all}
+.admin-user span{font-size:.72rem;color:var(--muted)}
+.admin-scripts{display:flex;flex-wrap:wrap;gap:8px 16px}
+.chk{display:flex;align-items:center;gap:7px;font-size:.8rem;color:var(--text);cursor:pointer}
+.chk input{width:16px;height:16px;accent-color:var(--accent);cursor:pointer}
+.admin-empty{color:var(--muted);font-size:.84rem;padding:8px 0}
+.admin-empty code{background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:.78rem}
+
+@media (max-width:720px){
+  .who{display:none}
+  .nav-right{gap:6px}
+  .auth-btn{padding:6px 9px;font-size:.74rem}
+}
