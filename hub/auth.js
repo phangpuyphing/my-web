@@ -1,0 +1,149 @@
+/* Supabase auth + role helper */
+(function () {
+  var CFG = window.HUB_CONFIG || {};
+  var client = null;
+  var ready = false;
+  var state = { user: null, token: null, isAdmin: false, entitlements: {} };
+  var listeners = [];
+
+  function emit() {
+    listeners.forEach(function (fn) { try { fn(state); } catch (e) {} });
+  }
+
+  function hasConfig() {
+    return !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY && window.supabase && window.supabase.createClient);
+  }
+
+  function syncNav() {
+    var btn = document.getElementById("authBtn");
+    var adminBtn = document.getElementById("adminBtn");
+    var who = document.getElementById("who");
+    if (!btn) return;
+    if (state.user) {
+      btn.textContent = "Keluar";
+      if (who) { who.hidden = false; who.textContent = state.user.email || ""; }
+      if (adminBtn) adminBtn.hidden = !state.isAdmin;
+    } else {
+      btn.textContent = "Masuk";
+      if (who) { who.hidden = true; who.textContent = ""; }
+      if (adminBtn) adminBtn.hidden = true;
+    }
+  }
+
+  function loadProfile() {
+    if (!client || !state.user) return Promise.resolve();
+    return client.from("profiles").select("is_admin,email").eq("id", state.user.id).maybeSingle()
+      .then(function (r) {
+        state.isAdmin = !!(r && r.data && r.data.is_admin);
+        return client.from("entitlements").select("script_id").eq("user_id", state.user.id);
+      })
+      .then(function (r) {
+        state.entitlements = {};
+        ((r && r.data) || []).forEach(function (row) { state.entitlements[row.script_id] = true; });
+      })
+      .catch(function () {})
+      .then(function () { ready = true; emit(); syncNav(); });
+  }
+
+  function handleSession(session) {
+    state.token = session ? session.access_token : null;
+    state.user = session ? session.user : null;
+    if (!state.user) {
+      state.isAdmin = false;
+      state.entitlements = {};
+      ready = true;
+      emit();
+      syncNav();
+      return;
+    }
+    loadProfile();
+    syncNav();
+  }
+
+  function init() {
+    if (!hasConfig()) {
+      ready = true;
+      emit();
+      syncNav();
+      return;
+    }
+    client = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY);
+    client.auth.getSession().then(function (r) {
+      handleSession(r && r.data ? r.data.session : null);
+      client.auth.onAuthStateChange(function (_evt, session) { handleSession(session); });
+    });
+  }
+
+  function signIn(email, pass) {
+    if (!client) return Promise.resolve({ error: { message: "Supabase belum dikonfigurasi" } });
+    return client.auth.signInWithPassword({ email: email, password: pass });
+  }
+  function signUp(email, pass) {
+    if (!client) return Promise.resolve({ error: { message: "Supabase belum dikonfigurasi" } });
+    return client.auth.signUp({ email: email, password: pass });
+  }
+  function signOut() { if (client) return client.auth.signOut(); }
+
+  function hasAccess(script) {
+    if (!script || !script.paid) return true;
+    if (state.isAdmin) return true;
+    return !!state.entitlements[script.id];
+  }
+
+  function loaderFor(script) {
+    var endpoint = CFG.SCRIPT_ENDPOINT;
+    if (script.paid && endpoint) {
+      var sep = endpoint.indexOf("?") === -1 ? "?" : "&";
+      return 'loadstring(game:HttpGet("' + endpoint + sep
+        + "script=" + encodeURIComponent(script.id)
+        + "&token=" + encodeURIComponent(state.token || "") + '"))()';
+    }
+    return 'loadstring(game:HttpGet("' + new URL(script.raw, location.href).href + '"))()';
+  }
+
+  function onChange(fn) { listeners.push(fn); if (ready) { try { fn(state); } catch (e) {} } }
+
+  function listUsers() {
+    if (!client) return Promise.resolve({ data: [] });
+    return client.from("profiles").select("id,email,created_at").order("created_at", { ascending: false }).limit(500);
+  }
+  function listAllEntitlements() {
+    if (!client) return Promise.resolve({ data: [] });
+    return client.from("entitlements").select("user_id,script_id");
+  }
+  function listEntitlements(userId) {
+    if (!client) return Promise.resolve({ data: [] });
+    return client.from("entitlements").select("script_id").eq("user_id", userId);
+  }
+  function grant(userId, scriptId) {
+    if (!client) return Promise.resolve({ error: { message: "Supabase belum dikonfigurasi" } });
+    return client.from("entitlements").upsert({
+      user_id: userId,
+      script_id: scriptId,
+      granted_by: state.user ? state.user.id : null
+    });
+  }
+  function revoke(userId, scriptId) {
+    if (!client) return Promise.resolve({ error: { message: "Supabase belum dikonfigurasi" } });
+    return client.from("entitlements").delete().match({ user_id: userId, script_id: scriptId });
+  }
+
+  window.HUB_AUTH = {
+    init: init,
+    onChange: onChange,
+    hasAccess: hasAccess,
+    loaderFor: loaderFor,
+    getUser: function () { return state.user; },
+    isAdmin: function () { return state.isAdmin; },
+    signIn: signIn,
+    signUp: signUp,
+    signOut: signOut,
+    listUsers: listUsers,
+    listAllEntitlements: listAllEntitlements,
+    listEntitlements: listEntitlements,
+    grant: grant,
+    revoke: revoke,
+    token: function () { return state.token; },
+    configOk: hasConfig
+  };
+})();
