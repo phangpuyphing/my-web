@@ -701,22 +701,25 @@ local function currentWins()
 end
 
 -- Protocol manual (fallback kalau modul Hud tidak bisa di-hook).
-local function fightWildManual(wid)
-    lastBattleInfo = nil
-    local ok, res = invoke("BattleService", "RequestStartBattle", wid)
-    if not (ok and res) then
-        return false, "battle ditolak server"
+local function fightWildManual(wid, existingBattleId)
+    local battleId = existingBattleId
+    if not battleId then
+        lastBattleInfo = nil
+        local ok, res = invoke("BattleService", "RequestStartBattle", wid)
+        if not (ok and res) then
+            return false, "battle ditolak server"
+        end
+
+        local deadline = os.clock() + 8
+        while not lastBattleInfo and os.clock() < deadline and farmRunning do
+            task.wait(0.05)
+        end
+        if not lastBattleInfo then
+            return false, "battle tidak dimulai"
+        end
+        battleId = lastBattleInfo.BattleId
     end
 
-    local deadline = os.clock() + 8
-    while not lastBattleInfo and os.clock() < deadline and farmRunning do
-        task.wait(0.05)
-    end
-    if not lastBattleInfo then
-        return false, "battle tidak dimulai"
-    end
-
-    local battleId = lastBattleInfo.BattleId
     local hits = 0
     local lost = false
     local battleClock = os.clock()
@@ -795,6 +798,8 @@ local function fightWild(wild)
     local beforeEnd = battleEndCount
     lastBattleInfo = nil
     autoclick.active = false
+    autoclick.tap = nil
+    autoclick.flee = nil
 
     local ok, res = invoke("BattleService", "RequestStartBattle", wid)
     if not (ok and res) then
@@ -807,6 +812,16 @@ local function fightWild(wild)
     end
     if not lastBattleInfo then
         return false, "battle tidak dimulai"
+    end
+
+    -- tunggu controller game memanggil Hud.open (auto-tap siap)
+    local tapWait = os.clock() + 2.5
+    while autoclick.tap == nil and os.clock() < tapWait and battleEndCount == beforeEnd do
+        task.wait(0.1)
+    end
+    if autoclick.tap == nil then
+        -- controller tidak merespon (mis. klien stuck) -> pakai protocol manual
+        return fightWildManual(wid, lastBattleInfo.BattleId)
     end
 
     local dline = os.clock() + 60
@@ -1901,6 +1916,13 @@ genv.__BFA = {
     end,
     settings = S,
     version = VERSION,
+    hudHooked = function()
+        return hudHooked
+    end,
+    battleInfo = function()
+        return lastBattleInfo, battleEndCount
+    end,
+    autoclick = autoclick,
 }
 
 notify("v" .. VERSION .. " aktif - " .. tostring(state and state.ItemName or ""))
