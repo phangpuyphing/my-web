@@ -46,7 +46,7 @@
         paid.forEach(function (s) {
           var on = !!map[u.id + "|" + s.id];
           html += '<label class="chk"><input type="checkbox" data-uid="' + esc(u.id) + '" data-sid="' + esc(s.id) + '"'
-            + (on ? " checked" : "") + '> <span>' + esc(s.name) + '</span></label>';
+            + (on ? " checked" : "") + '> <span>' + esc(s.name) + (s.price != null && s.price !== "" ? ' <b class="admin-price">Rp ' + Number(s.price).toLocaleString("id-ID") + '</b>' : '') + '</span></label>';
         });
         html += '</div></div>';
       });
