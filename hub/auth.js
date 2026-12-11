@@ -114,6 +114,18 @@
     return 'loadstring(game:HttpGet("' + new URL(script.raw, location.href).href + '"))()';
   }
 
+  // Script berbayar: minta signed URL sementara dari Supabase Storage (bucket private).
+  function loaderForAsync(script) {
+    if (!script || !script.paid) return Promise.resolve(loaderFor(script));
+    if (!client) return Promise.reject(new Error("Supabase belum dikonfigurasi"));
+    var bucket = CFG.PAID_BUCKET || "paid-scripts";
+    var file = script.file || (script.id + ".lua");
+    return client.storage.from(bucket).createSignedUrl(file, 3600).then(function (r) {
+      if (r.error) throw new Error(r.error.message);
+      return 'loadstring(game:HttpGet("' + r.data.signedUrl + '"))()';
+    });
+  }
+
   function onChange(fn) { listeners.push(fn); if (ready) { try { fn(state); } catch (e) {} } }
 
   function listUsers() {
@@ -152,6 +164,7 @@
     onChange: onChange,
     hasAccess: hasAccess,
     loaderFor: loaderFor,
+    loaderForAsync: loaderForAsync,
     getUser: function () { return state.user; },
     isAdmin: function () { return state.isAdmin; },
     signIn: signIn,
