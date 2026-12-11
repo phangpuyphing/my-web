@@ -128,6 +128,12 @@
     return client.from("entitlements").delete().match({ user_id: userId, script_id: scriptId });
   }
 
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+
   window.HUB_AUTH = {
     init: init,
     onChange: onChange,
