@@ -27,7 +27,7 @@ local TeleportService = game:GetService("TeleportService")
 local LP = Players.LocalPlayer
 local RS = game:GetService("ReplicatedStorage")
 
-local VERSION = "2.1.0"
+local VERSION = "2.2.0"
 local CONFIG = {
     ToggleKey = Enum.KeyCode.RightShift,
     PollSeconds = 4,
@@ -540,6 +540,75 @@ end
 -- ============================================================
 -- Battle / auto farm
 -- ============================================================
+local autoclick = { tap = nil, flee = nil, active = false }
+local hudHooked = false
+local battleEndCount = 0
+local lastBattleEnd = nil
+
+-- Bungkus modul Hud milik game supaya kita bisa memakai callback tap asli
+-- (onHitTap). Dengan cara ini seluruh alur battle (OpenStrikeWindow, Hit,
+-- CompleteEnd, ConfirmLanded) dijalankan oleh controller game sendiri.
+local function installHudHooks()
+    local ok, Hud = pcall(function()
+        return require(RS.BattleFx.Hud)
+    end)
+    if not ok or type(Hud) ~= "table" or type(Hud.open) ~= "function" then
+        return false
+    end
+    if Hud.__ipuyOrig then
+        Hud.open = Hud.__ipuyOrig.open
+        Hud.visible = Hud.__ipuyOrig.visible
+        Hud.close = Hud.__ipuyOrig.close
+    end
+    Hud.__ipuyOrig = { open = Hud.open, visible = Hud.visible, close = Hud.close }
+
+    Hud.open = function(a1, a2, a3, onHitTap, onFlee, a6)
+        autoclick.tap = onHitTap
+        autoclick.flee = onFlee
+        autoclick.active = true
+        return Hud.__ipuyOrig.open(a1, a2, a3, onHitTap, onFlee, a6)
+    end
+
+    if type(Hud.visible) == "function" then
+        Hud.visible = function(show, dur, data)
+            local r = Hud.__ipuyOrig.visible(show, dur, data)
+            if show and autoclick.active and autoclick.tap then
+                -- tap setelah window terbuka; 0.45s masih aman & damage lumayan
+                task.delay(0.45, function()
+                    if autoclick.active and autoclick.tap then
+                        pcall(autoclick.tap)
+                    end
+                end)
+            end
+            return r
+        end
+    end
+
+    if type(Hud.close) == "function" then
+        Hud.close = function(...)
+            autoclick.active = false
+            return Hud.__ipuyOrig.close(...)
+        end
+    end
+
+    hudHooked = true
+    return true
+end
+
+local function uninstallHudHooks()
+    local ok, Hud = pcall(function()
+        return require(RS.BattleFx.Hud)
+    end)
+    if ok and type(Hud) == "table" and Hud.__ipuyOrig then
+        Hud.open = Hud.__ipuyOrig.open
+        Hud.visible = Hud.__ipuyOrig.visible
+        Hud.close = Hud.__ipuyOrig.close
+        Hud.__ipuyOrig = nil
+    end
+    hudHooked = false
+    autoclick.active = false
+end
+
 local function nearbyWilds(maxZone)
     local list = {}
     local runtime = workspace:FindFirstChild("Runtime")
@@ -622,25 +691,24 @@ local function moveToWild(wild)
     return true
 end
 
-local function fightWild(wild)
-    local wid = wild:GetAttribute("WildId")
-    if not wid then
-        return false, "WildId kosong"
+local function currentWins()
+    local st = getState()
+    if st then
+        state = st
+        return tonumber(st.MyWins) or 0
     end
+    return tonumber(state and state.MyWins) or 0
+end
 
-    -- tunggu kalau masih tercatat in-battle
-    local waitStart = os.clock()
-    while LP:GetAttribute("InBattle") == true and os.clock() - waitStart < 5 do
-        task.wait(0.1)
-    end
-
+-- Protocol manual (fallback kalau modul Hud tidak bisa di-hook).
+local function fightWildManual(wid)
     lastBattleInfo = nil
     local ok, res = invoke("BattleService", "RequestStartBattle", wid)
     if not (ok and res) then
         return false, "battle ditolak server"
     end
 
-    local deadline = os.clock() + 6
+    local deadline = os.clock() + 8
     while not lastBattleInfo and os.clock() < deadline and farmRunning do
         task.wait(0.05)
     end
@@ -651,31 +719,42 @@ local function fightWild(wild)
     local battleId = lastBattleInfo.BattleId
     local hits = 0
     local lost = false
-    local hp = nil
     local battleClock = os.clock()
 
-    for _ = 1, 60 do
+    local function openWindow()
+        local d = os.clock() + 6
+        while os.clock() < d do
+            if not farmRunning then
+                return nil
+            end
+            local okw, win = invoke("BattleService", "OpenStrikeWindow", battleId)
+            if okw and type(win) == "table" and win.windowId then
+                return win.windowId
+            end
+            task.wait(0.25)
+        end
+        return nil
+    end
+
+    for _ = 1, 40 do
         if not farmRunning then
             break
         end
-        local okw, win = invoke("BattleService", "OpenStrikeWindow", battleId)
-        if not (okw and win) then
+        local windowId = openWindow()
+        if not windowId then
             break
         end
-        local windowId = type(win) == "table" and win.windowId or win
-        -- jeda supaya battle tidak selesai di bawah MinBattleSeconds server
         task.wait(CONFIG.HitDelay)
         local okh, hit = invoke("BattleService", "Hit", battleId, windowId, workspace:GetServerTimeNow())
         hits += 1
         if not okh or type(hit) ~= "table" then
             break
         end
-        hp = tonumber(hit.hp)
         if hit.lost then
             lost = true
             break
         end
-        if hp and hp <= 0 then
+        if hit.killed or (tonumber(hit.hp) or 1) <= 0 then
             break
         end
     end
@@ -684,19 +763,75 @@ local function fightWild(wild)
     if elapsed < CONFIG.MinBattleTime then
         task.wait(CONFIG.MinBattleTime - elapsed)
     end
-    task.wait(CONFIG.EndDelay)
+    task.wait(1.4)
     invoke("BattleService", "CompleteEnd", battleId)
-    task.wait(0.12)
+    task.wait(0.15)
     invoke("BattleService", "ConfirmLanded")
-    local clearStart = os.clock()
-    while LP:GetAttribute("InBattle") == true and os.clock() - clearStart < 3 do
-        task.wait(0.1)
-    end
     sessionBattles += 1
     if lost then
         return false, "kalah battle"
     end
     return true, string.format("win (%d hit)", hits)
+end
+
+local function fightWild(wild)
+    local wid = wild:GetAttribute("WildId")
+    if not wid then
+        return false, "WildId kosong"
+    end
+
+    local waitStart = os.clock()
+    while LP:GetAttribute("InBattle") == true and os.clock() - waitStart < 5 do
+        task.wait(0.1)
+    end
+
+    if not hudHooked then
+        return fightWildManual(wid)
+    end
+
+    -- Mode auto-tap: game sendiri yang menjalankan battle, kita cuma
+    -- memanggil callback tap asli dari Hud.open.
+    local beforeWins = currentWins()
+    local beforeEnd = battleEndCount
+    lastBattleInfo = nil
+    autoclick.active = false
+
+    local ok, res = invoke("BattleService", "RequestStartBattle", wid)
+    if not (ok and res) then
+        return false, "battle ditolak server"
+    end
+
+    local t0 = os.clock()
+    while not lastBattleInfo and os.clock() - t0 < 8 and farmRunning do
+        task.wait(0.05)
+    end
+    if not lastBattleInfo then
+        return false, "battle tidak dimulai"
+    end
+
+    local dline = os.clock() + 60
+    while os.clock() < dline and farmRunning do
+        if battleEndCount > beforeEnd then
+            task.wait(0.7)
+            local after = currentWins()
+            sessionBattles += 1
+            autoclick.active = false
+            if after > beforeWins then
+                return true, "win"
+            end
+            return false, "battle selesai tanpa win"
+        end
+        task.wait(0.15)
+    end
+    autoclick.active = false
+    if lastBattleInfo and lastBattleInfo.BattleId then
+        pcall(function()
+            invoke("BattleService", "Flee", lastBattleInfo.BattleId)
+        end)
+        task.wait(1)
+    end
+    sessionBattles += 1
+    return false, "battle timeout"
 end
 
 local function farmTick()
@@ -1620,6 +1755,15 @@ if battleStarted then
     end))
 end
 
+local battleEnded = knitRE("BattleService", "BattleEnded")
+if battleEnded then
+    track(battleEnded.OnClientEvent:Connect(function(...)
+        battleEndCount += 1
+        lastBattleEnd = table.pack(...)
+        autoclick.active = false
+    end))
+end
+
 local winnerUnlocked = knitRE("LimitedUgcService", "WinnerUnlocked")
 if winnerUnlocked then
     track(winnerUnlocked.OnClientEvent:Connect(function()
@@ -1709,6 +1853,7 @@ task.spawn(function()
 end)
 
 genv.__BFARun = true
+installHudHooks()
 poll()
 
 if S.autoFarm then
@@ -1718,6 +1863,7 @@ end
 genv.__BFAStop = function()
     genv.__BFARun = false
     farmRunning = false
+    pcall(uninstallHudHooks)
     for _, c in ipairs(conns) do
         pcall(function()
             c:Disconnect()
