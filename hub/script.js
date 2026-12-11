@@ -54,10 +54,18 @@ function canUse(s) {
   return false;
 }
 
+function fmtPrice(s) {
+  if (s.price == null || s.price === "") return "";
+  var n = Number(s.price);
+  if (isNaN(n)) return String(s.price);
+  return "Rp " + n.toLocaleString("id-ID");
+}
+
 function paymentUrl(s) {
   var cfg = window.HUB_CONFIG || {};
   var num = cfg.WHATSAPP || "6285640935762";
-  var msg = (cfg.PAYMENT_MESSAGE || "Halo admin, saya mau beli script: ") + (s.name || s.id);
+  var price = fmtPrice(s);
+  var msg = (cfg.PAYMENT_MESSAGE || "Halo admin, saya mau beli script: ") + (s.name || s.id) + (price ? " (" + price + ")" : "");
   return "https://wa.me/" + num + "?text=" + encodeURIComponent(msg);
 }
 
@@ -84,6 +92,7 @@ function card(s) {
   var locked = !canUse(s);
   var btnLabel = locked ? "Payment" : (hasChap ? "Pilih Chapter" : "Salin");
   var btnClass = locked ? "btn pay" : "btn primary";
+  var priceLabel = s.paid ? fmtPrice(s) : "";
   var a = document.createElement("article");
   a.className = "card";
   a.innerHTML =
@@ -93,6 +102,7 @@ function card(s) {
     '<div class="tags"><span class="type-badge ' + type + '">' + TYPE_LABEL[type] + '</span>' + (s.paid ? '<span class="tag paid">PAID</span>' : '') + tags + '</div>' +
     '<p>' + (s.description || "") + '</p>' +
     '<div class="card-foot"><span class="ver">v' + (s.version || "1.0") + ' · ' + timeAgo(s.updated) + '</span>' +
+      (priceLabel ? '<span class="price">' + priceLabel + '</span>' : '') +
       '<button class="' + btnClass + '">' + btnLabel + '</button></div>';
 
   var img = a.querySelector(".thumb img");
@@ -215,7 +225,7 @@ function openModal(s) {
   }
   var locked = !canUse(s);
   if (locked) {
-    parts.unshift('<p class="lock-note">🔒 Script ini berbayar. Klik Payment untuk membeli via WhatsApp, lalu admin akan memberi akses ke akunmu.</p>');
+    parts.unshift('<p class="lock-note">🔒 Script ini berbayar' + (fmtPrice(s) ? ' — <b>' + fmtPrice(s) + '</b>' : '') + '. Klik Payment untuk membeli via WhatsApp, lalu admin akan memberi akses ke akunmu.</p>');
   }
   var chapters = Array.isArray(s.chapters) ? s.chapters : [];
   if (chapters.length) {
