@@ -25,7 +25,7 @@ local TeleportService = game:GetService("TeleportService")
 local LP = Players.LocalPlayer
 local RS = game:GetService("ReplicatedStorage")
 
-local VERSION = "1.0.1"
+local VERSION = "1.0.2"
 local CONFIG = {
     ToggleKey = Enum.KeyCode.RightShift,
     PollSeconds = 4,
@@ -1119,12 +1119,7 @@ local function koBattle(encounterId)
         if not window then
             break
         end
-        local now = workspace:GetServerTimeNow()
-        local target = (tonumber(window.openedAt) or now) + 0.8
-        while target < now + 0.02 do
-            target += 1.6
-        end
-        task.wait(math.max(0, target - now))
+        task.wait(CONFIG.HitDelay)
         local okh, h = invoke("BattleService", "Hit", bid, window.windowId, workspace:GetServerTimeNow())
         window = nil
         if not okh or type(h) ~= "table" then
