@@ -17,9 +17,10 @@
         "battle for animals",
         "limited ugc",
         "server hop",
-        "chapter 1"
+        "chapter 1",
+        "ugc"
       ],
-      "type": "script",
+      "type": "ugc",
       "features": [
         "Tracker Limited UGC: wins hari ini, rank, daftar Top 10, timer reset",
         "Auto claim reward Limited UGC kalau masuk Top 10",
