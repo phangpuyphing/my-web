@@ -62,6 +62,7 @@ function card(s) {
     ? '<a class="game" href="' + s.gameUrl + '" target="_blank" rel="noopener">' + (s.game || "—") + ' ↗</a>'
     : '<div class="game">' + (s.game || "—") + '</div>';
 
+  var hasChap = Array.isArray(s.chapters) && s.chapters.length > 0;
   var a = document.createElement("article");
   a.className = "card";
   a.innerHTML =
@@ -71,7 +72,7 @@ function card(s) {
     '<div class="tags"><span class="type-badge ' + type + '">' + TYPE_LABEL[type] + '</span>' + tags + '</div>' +
     '<p>' + (s.description || "") + '</p>' +
     '<div class="card-foot"><span class="ver">v' + (s.version || "1.0") + ' · ' + timeAgo(s.updated) + '</span>' +
-      '<button class="btn primary">Salin</button></div>';
+      '<button class="btn primary">' + (hasChap ? "Pilih Chapter" : "Salin") + '</button></div>';
 
   var img = a.querySelector(".thumb img");
   if (img) {
@@ -190,7 +191,22 @@ function openModal(s) {
       return '<li>' + escHtml(n) + '</li>';
     }).join('') + '</ul>');
   }
+  var chapters = Array.isArray(s.chapters) ? s.chapters : [];
+  if (chapters.length) {
+    parts.push('<h4>Pilih Chapter</h4><div class="chap-list">' + chapters.map(function (ch, i) {
+      return '<button class="chap-btn" data-i="' + i + '">' + escHtml(ch.name || ("Chapter " + (i + 1))) + '</button>';
+    }).join('') + '</div>');
+  }
   el("mInfo").innerHTML = parts.join('');
+  el("mInfo").querySelectorAll(".chap-btn").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var ch = chapters[parseInt(b.getAttribute("data-i"), 10)];
+      if (!ch) return;
+      copyText('loadstring(game:HttpGet("' + resolveUrl(ch.raw) + '"))()').then(function () {
+        toast("Script " + (ch.name || "chapter") + " disalin");
+      });
+    });
+  });
 
   el("modal").hidden = false;
   el("mCopy").onclick = function () {

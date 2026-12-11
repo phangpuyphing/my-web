@@ -117,3 +117,7 @@ h1{font-size:clamp(2rem,5.4vw,3.4rem);line-height:1.05;letter-spacing:-.035em}
   .hero{padding-top:34px}
   .footer{flex-direction:column}
 }
+
+.chap-list{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
+.chap-btn{background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:9px;padding:8px 12px;font-size:.85rem;cursor:pointer}
+.chap-btn:hover{border-color:var(--accent);color:var(--accent)}
