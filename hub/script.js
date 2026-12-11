@@ -227,6 +227,9 @@ function openModal(s) {
   if (locked) {
     parts.unshift('<p class="lock-note">🔒 Script ini berbayar' + (fmtPrice(s) ? ' — <b>' + fmtPrice(s) + '</b>' : '') + '. Klik Payment untuk membeli via WhatsApp, lalu admin akan memberi akses ke akunmu.</p>');
   }
+  if (s.paid) {
+    parts.push('<p class="share-warn">⚠️ Script ini berbayar dan hanya untuk akun yang sudah membeli. Dilarang membagikan link/script ke orang lain — mohon hargai admin.</p>');
+  }
   var chapters = Array.isArray(s.chapters) ? s.chapters : [];
   if (chapters.length) {
     parts.push('<h4>Pilih Chapter</h4><div class="chap-list">' + chapters.map(function (ch, i) {
