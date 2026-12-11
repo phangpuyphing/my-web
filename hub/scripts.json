@@ -116,6 +116,40 @@
       ]
     },
     {
+      "id": "ipuy-pfa",
+      "name": "Punch For Animals - Limited UGC",
+      "game": "Punch For Animals",
+      "gameUrl": "https://www.roblox.com/games/120401631274570",
+      "category": "Utility",
+      "version": "1.0.0",
+      "updated": "2026-12-12",
+      "description": "Punch For Animals: tracker Limited UGC (Top 100), auto farm (lempar food, jump, punch, ultimate, simpan pet), auto claim reward, dan server hop. GRATIS.",
+      "image": "https://tr.rbxcdn.com/180DAY-bc67984a4858bac9d91fed19cc92d8f4/512/512/Image/Png/noFilter",
+      "raw": "scripts/ipuy-pfa.lua",
+      "tags": [
+        "punch for animals",
+        "limited ugc",
+        "auto farm",
+        "free",
+        "ugc",
+        "pfa"
+      ],
+      "type": "ugc",
+      "features": [
+        "Tracker Limited UGC: item, Asset ID, wins, rank, Top 100, likes",
+        "Auto farm: lempar food, battle punch, ultimate 3-tap, simpan pet ke base",
+        "Auto jual pet kalau base penuh",
+        "Latihan Strength otomatis (pull-up)",
+        "Auto claim reward Limited UGC + hadiah harian",
+        "Server hop + anti AFK + setting tersimpan, panel PC & mobile"
+      ],
+      "notes": [
+        "GRATIS — tidak perlu payment, langsung Salin.",
+        "Auto farm tidak menyala otomatis; nyalakan manual di tab FARM.",
+        "Farm berjalan setelah tutorial game selesai (OnboardingStage = Done)."
+      ]
+    },
+    {
       "id": "ipuy-visual-changer",
       "name": "IPUY Visual Changer",
       "game": "Semua Game",
