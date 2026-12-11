@@ -7,7 +7,7 @@
       "game": "Battle For Animals",
       "gameUrl": "https://www.roblox.com/id/games/101364152068458/Battle-For-Animals",
       "category": "Utility",
-      "version": "2.3.0",
+      "version": "2.4.0",
       "updated": "2026-12-11",
       "description": "Battle For Animals: tracker Limited UGC lengkap, auto farm wins, auto claim reward, dan server hop pintar.",
       "image": "https://tr.rbxcdn.com/180DAY-f96321182a49a345fc41130df978b6e0/512/512/Image/Png/noFilter",
@@ -28,7 +28,7 @@
         "Auto claim reward Limited UGC + hadiah harian/offline/playtime",
         "Server hop ke server paling sepi + auto hop setelah claim",
         "Anti AFK kuat (VirtualInputManager + Idled)",
-        "Setting tersimpan antar sesi, panel 4 tab, PC & mobile"
+        "Setting tersimpan antar sesi, panel 4 tab, auto-scale di HP"
       ],
       "notes": [
         "Script berbayar dan hanya untuk akun yang sudah membeli. Dilarang membagikan link/script ke orang lain — mohon hargai admin.",
