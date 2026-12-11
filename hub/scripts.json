@@ -40,6 +40,44 @@
       "file": "ipuy-bfa.lua"
     },
     {
+      "id": "ipuy-fapr",
+      "name": "Fight A Pet And Ride It - Limited UGC",
+      "game": "Fight A Pet And Ride It",
+      "gameUrl": "https://www.roblox.com/games/86897854426926",
+      "category": "Utility",
+      "version": "1.0.0",
+      "updated": "2026-12-11",
+      "description": "Fight A Pet And Ride It: tracker Limited UGC lengkap, auto farm wins, latihan Strength otomatis, auto claim reward, dan server hop pintar.",
+      "image": "https://tr.rbxcdn.com/180DAY-b723d885c2f95638d0732787268d44bc/512/512/Image/Png/noFilter",
+      "file": "ipuy-fapr.lua",
+      "paid": true,
+      "price": 5000,
+      "tags": [
+        "fight a pet",
+        "limited ugc",
+        "auto farm",
+        "strength",
+        "ugc",
+        "fapr"
+      ],
+      "type": "ugc",
+      "features": [
+        "Tracker Limited UGC: item + thumbnail, Asset ID, wins, rank, Top 10, likes, campaign day",
+        "Auto farm wins: battle otomatis ke wild terlemah (mode cepat)",
+        "Latihan Strength otomatis (pull-up) 30 detik",
+        "Auto drop pet sebelum battle (biar tidak 'hands full')",
+        "Auto claim reward Limited UGC + hadiah harian",
+        "Server hop ke server paling sepi + auto hop",
+        "Anti AFK, setting tersimpan, panel 4 tab PC & mobile"
+      ],
+      "notes": [
+        "Script berbayar dan hanya untuk akun yang sudah membeli. Dilarang membagikan link/script ke orang lain — mohon hargai admin.",
+        "Klik Payment untuk membeli via WhatsApp; admin akan memberi akses ke akunmu.",
+        "Auto farm berjalan setelah tutorial game selesai (OnboardingStage = Done).",
+        "Latihan Strength berguna untuk menaikkan damage sebelum farming zone lebih tinggi."
+      ]
+    },
+    {
       "id": "ipuy-visual-changer",
       "name": "IPUY Visual Changer",
       "game": "Semua Game",
