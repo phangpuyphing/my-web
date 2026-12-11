@@ -54,9 +54,8 @@ drop policy if exists "profiles select" on public.profiles;
 create policy "profiles select" on public.profiles
   for select using (id = auth.uid() or public.is_admin(auth.uid()));
 
-drop policy if exists "profiles update self" on public.profiles;
-create policy "profiles update self" on public.profiles
-  for update using (id = auth.uid()) with check (id = auth.uid());
+-- sengaja TIDAK ada policy update untuk user sendiri,
+-- supaya user tidak bisa menaikkan is_admin miliknya.
 
 drop policy if exists "profiles admin update" on public.profiles;
 create policy "profiles admin update" on public.profiles
