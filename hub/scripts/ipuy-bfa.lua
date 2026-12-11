@@ -27,7 +27,7 @@ local TeleportService = game:GetService("TeleportService")
 local LP = Players.LocalPlayer
 local RS = game:GetService("ReplicatedStorage")
 
-local VERSION = "2.2.0"
+local VERSION = "2.3.0"
 local CONFIG = {
     ToggleKey = Enum.KeyCode.RightShift,
     PollSeconds = 4,
@@ -1887,16 +1887,33 @@ task.spawn(function()
 end)
 
 -- anti afk
+local function antiAfkPulse()
+    pcall(function()
+        local VIM = game:GetService("VirtualInputManager")
+        local key = (os.time() % 2 == 0) and Enum.KeyCode.Z or Enum.KeyCode.X
+        VIM:SendKeyEvent(true, key, false, game)
+        task.wait(0.05)
+        VIM:SendKeyEvent(false, key, false, game)
+    end)
+    pcall(function()
+        local VU = game:GetService("VirtualUser")
+        VU:CaptureController()
+        VU:Button1Down(Vector2.new(0, 0))
+        VU:Button1Up(Vector2.new(0, 0))
+    end)
+end
+
+track(LP.Idled:Connect(function()
+    if S.antiAfk then
+        antiAfkPulse()
+    end
+end))
+
 task.spawn(function()
-    local VU = game:GetService("VirtualUser")
     while genv.__BFARun do
-        task.wait(25)
+        task.wait(12)
         if S.antiAfk then
-            pcall(function()
-                VU:CaptureController()
-                VU:Button1Down(Vector2.new(0, 0))
-                VU:Button1Up(Vector2.new(0, 0))
-            end)
+            antiAfkPulse()
         end
     end
 end)
