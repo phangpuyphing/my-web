@@ -65,6 +65,7 @@ local DEFAULTS = {
     autoRewards = true,
     antiAfk = true,
     autoFarm = false,
+    autoDropPet = true,
     autoHopAfterClaim = false,
     farmZone = 1,
     farmSpeed = 60,
@@ -540,7 +541,7 @@ end
 -- ============================================================
 -- Battle / auto farm
 -- ============================================================
-local autoclick = { tap = nil, flee = nil, active = false }
+local autoclick = { tap = nil, flee = nil, active = false, enabled = false }
 local hudHooked = false
 local battleEndCount = 0
 local lastBattleEnd = nil
@@ -572,7 +573,7 @@ local function installHudHooks()
     if type(Hud.visible) == "function" then
         Hud.visible = function(show, dur, data)
             local r = Hud.__ipuyOrig.visible(show, dur, data)
-            if show and autoclick.active and autoclick.tap then
+            if show and autoclick.enabled and autoclick.active and autoclick.tap then
                 -- tap setelah window terbuka; 0.45s masih aman & damage lumayan
                 task.delay(0.45, function()
                     if autoclick.active and autoclick.tap then
@@ -691,6 +692,21 @@ local function moveToWild(wild)
     return true
 end
 
+local function ensureHandsFree()
+    for _ = 1, 5 do
+        local count = tonumber(LP:GetAttribute("CarriedCount")) or 0
+        if count <= 0 then
+            return true
+        end
+        local ok = invoke("CarryService", "DropLast")
+        if not ok then
+            break
+        end
+        task.wait(0.45)
+    end
+    return (tonumber(LP:GetAttribute("CarriedCount")) or 0) <= 0
+end
+
 local function currentWins()
     local st = getState()
     if st then
@@ -702,8 +718,13 @@ end
 
 -- Protocol manual (fallback kalau modul Hud tidak bisa di-hook).
 local function fightWildManual(wid, existingBattleId)
+    autoclick.enabled = false
+    autoclick.active = false
     local battleId = existingBattleId
     if not battleId then
+        if S.autoDropPet and not ensureHandsFree() then
+            return false, "tangan penuh (gagal drop pet)"
+        end
         lastBattleInfo = nil
         local ok, res = invoke("BattleService", "RequestStartBattle", wid)
         if not (ok and res) then
@@ -794,10 +815,14 @@ local function fightWild(wild)
 
     -- Mode auto-tap: game sendiri yang menjalankan battle, kita cuma
     -- memanggil callback tap asli dari Hud.open.
+    if S.autoDropPet and not ensureHandsFree() then
+        return false, "tangan penuh (gagal drop pet)"
+    end
     local beforeWins = currentWins()
     local beforeEnd = battleEndCount
     lastBattleInfo = nil
     autoclick.active = false
+    autoclick.enabled = true
     autoclick.tap = nil
     autoclick.flee = nil
 
@@ -831,6 +856,7 @@ local function fightWild(wild)
             local after = currentWins()
             sessionBattles += 1
             autoclick.active = false
+            autoclick.enabled = false
             if after > beforeWins then
                 return true, "win"
             end
@@ -839,6 +865,7 @@ local function fightWild(wild)
         task.wait(0.15)
     end
     autoclick.active = false
+    autoclick.enabled = false
     if lastBattleInfo and lastBattleInfo.BattleId then
         pcall(function()
             invoke("BattleService", "Flee", lastBattleInfo.BattleId)
@@ -1333,6 +1360,13 @@ local function buildGUI()
     ui.session.Position = UDim2.fromOffset(8, 6)
     ui.remoteStatus = text(farmStat, "Remote: -", C.muted, 9)
     ui.remoteStatus.Position = UDim2.fromOffset(8, 24)
+
+    local dropCard = card(farm, 38)
+    text(dropCard, "Auto drop pet sebelum battle", C.text, 10).Position = UDim2.fromOffset(8, 6)
+    buildSwitch(dropCard, S.autoDropPet, function(on)
+        S.autoDropPet = on
+        saveSettings()
+    end)(S.autoDropPet)
 
     section(farm, "Pengaturan farm")
     local zoneCard = card(farm, 46)
