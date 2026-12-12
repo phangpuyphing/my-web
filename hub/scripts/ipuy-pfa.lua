@@ -25,7 +25,7 @@ local TeleportService = game:GetService("TeleportService")
 local LP = Players.LocalPlayer
 local RS = game:GetService("ReplicatedStorage")
 
-local VERSION = "1.0.5"
+local VERSION = "1.0.6"
 local CONFIG = {
     ToggleKey = Enum.KeyCode.RightShift,
     PollSeconds = 4,
@@ -59,6 +59,7 @@ local C = {
 
 local DEFAULTS = {
     autoClaim = true,
+    autoConfirm = true,
     autoRewards = true,
     antiAfk = true,
     autoFarm = false,
@@ -423,6 +424,9 @@ end
 
 local autoConfirming = false
 local function autoConfirmPrompt(duration)
+    if not S.autoConfirm then
+        return false
+    end
     if autoConfirming then
         return false
     end
@@ -2096,6 +2100,13 @@ local function buildGUI()
         S.autoClaim = on
         saveSettings()
     end)(S.autoClaim)
+
+    local confirmCard = card(set, 38)
+    text(confirmCard, "Auto-confirm prompt 0 Robux", C.text, 10).Position = UDim2.fromOffset(8, 6)
+    buildSwitch(confirmCard, S.autoConfirm, function(on)
+        S.autoConfirm = on
+        saveSettings()
+    end)(S.autoConfirm)
 
     local afkCard = card(set, 38)
     text(afkCard, "Anti AFK", C.text, 10).Position = UDim2.fromOffset(8, 6)
