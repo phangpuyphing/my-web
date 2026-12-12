@@ -25,7 +25,7 @@ local TeleportService = game:GetService("TeleportService")
 local LP = Players.LocalPlayer
 local RS = game:GetService("ReplicatedStorage")
 
-local VERSION = "1.0.3"
+local VERSION = "1.0.4"
 local CONFIG = {
     ToggleKey = Enum.KeyCode.RightShift,
     PollSeconds = 4,
@@ -430,10 +430,22 @@ local function claimNow(reason)
         notify("Remote ClaimReward tidak ada")
         return
     end
-    local ok, r1, r2 = pcall(function()
-        return f:InvokeServer()
-    end)
-    task.wait(0.8)
+    local ok = false
+    local r1, r2
+    for i = 1, 3 do
+        local okI, a, b = pcall(function()
+            return f:InvokeServer()
+        end)
+        if okI then
+            ok = true
+            r1, r2 = a, b
+            if a == true or (type(b) == "string" and b ~= "") then
+                break
+            end
+        end
+        task.wait(0.05)
+    end
+    task.wait(0.2)
     local fresh = getState()
     if fresh then
         state = fresh
@@ -2203,7 +2215,7 @@ if winnerUnlocked then
     track(winnerUnlocked.OnClientEvent:Connect(function()
         notify("Kamu masuk Top 10! Klaim reward...")
         task.spawn(function()
-            task.wait(1)
+            task.wait(0.05)
             poll()
         end)
     end))
@@ -2227,7 +2239,7 @@ function poll()
     recordHistory(st)
     refreshUI()
 
-    if S.autoClaim and st.IsWinner and not st.Claimed and os.time() - lastClaimAttempt > 20 then
+    if S.autoClaim and st.IsWinner and not st.Claimed and os.time() - lastClaimAttempt >= 1 then
         lastClaimAttempt = os.time()
         claimNow("auto")
         if S.autoHopAfterClaim and claimedThisSession then
@@ -2252,7 +2264,8 @@ end
 local lastPoll = 0
 track(RunService.Heartbeat:Connect(function()
     local now = os.clock()
-    if now - lastPoll >= CONFIG.PollSeconds then
+    local interval = (state and state.IsWinner and not state.Claimed) and 1 or CONFIG.PollSeconds
+    if now - lastPoll >= interval then
         lastPoll = now
         pcall(poll)
     end
