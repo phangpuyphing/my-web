@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Phangpuyphing Hub — Library</title>
 <meta name="description" content="Kumpulan script, siap copy, selalu versi terbaru." />
-<link rel="stylesheet" href="style.css?v=10" />
+<link rel="stylesheet" href="style.css?v=11" />
 </head>
 <body>
 <div class="bg"></div>
@@ -126,8 +126,11 @@
 <div class="modal" id="adminModal" hidden>
   <div class="modal-card admin-card">
     <button class="modal-close" id="adminClose" aria-label="Tutup">×</button>
-    <h2>Admin · Role &amp; Akses</h2>
-    <p class="m-meta">Centang script yang sudah dibayar untuk memberi akses ke user tersebut.</p>
+    <h2>Admin · Harga, Visibilitas &amp; Akses</h2>
+      <p class="m-meta">Atur harga dan sembunyikan script, lalu centang akses user yang sudah membayar.</p>
+      <h3 class="admin-sub">Script · Harga &amp; Visibilitas</h3>
+      <div class="admin-scripts-editor" id="adminScripts"></div>
+      <h3 class="admin-sub">Akses User</h3>
     <input class="admin-search" id="adminSearch" type="search" placeholder="Cari email user..." />
     <div class="admin-list" id="adminList"></div>
   </div>
@@ -137,8 +140,8 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js?v=1"></script>
-<script src="auth.js?v=3"></script>
-<script src="auth-ui.js?v=3"></script>
-<script src="script.js?v=10"></script>
+<script src="auth.js?v=4"></script>
+<script src="auth-ui.js?v=4"></script>
+<script src="script.js?v=11"></script>
 </body>
 </html>
