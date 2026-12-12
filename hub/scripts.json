@@ -153,7 +153,7 @@
       "game": "Grow & Defend",
       "gameUrl": "https://www.roblox.com/games/105892064900695/Grow-Defend",
       "category": "Utility",
-      "version": "1.5.7",
+      "version": "1.6.0",
       "updated": "2026-12-13",
       "description": "Grow & Defend: script misi UGC Fedora + Clockworks (Wave 200). Auto tanam/panen/jual, turret Carrot + hybrid Blueberry/Corn/Pumpkin, upgrade, wave gate aman, tracker 3 UGC, auto klaim + auto-confirm.",
       "image": "https://tr.rbxcdn.com/180DAY-a78ad552573df83000fda54176172ca8/512/512/Image/Png/noFilter",
@@ -181,7 +181,10 @@
         "Auto start wave dengan wave gate DPS aman + auto klaim milestone",
         "Auto klaim UGC wave 100/150/200 + auto-confirm prompt 0 Robux",
         "Anti-AFK tanpa keyboard/mouse + watchdog auto-restart farm",
-        "Panel mobile auto-scale, isi bisa di-scroll, tombol besar"
+        "Panel mobile auto-scale, isi bisa di-scroll, tombol besar",
+        "Upgrade turret hanya di jeda antar-wave (server menolak upgrade saat wave aktif)",
+        "Emergency boost otomatis saat base < 60% (20 crop = +20% damage 5 menit)",
+        "Slot turret dinaikkan ke 40 (maksimal game)"
       ],
       "notes": [
         "Script berbayar dan hanya untuk akun yang sudah membeli. Dilarang membagikan link/script ke orang lain — mohon hargai admin.",
