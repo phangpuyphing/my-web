@@ -15,8 +15,54 @@
   }
   function openAuth() { if ($("authModal")) $("authModal").hidden = false; }
   function closeAuth() { if ($("authModal")) $("authModal").hidden = true; }
-  function openAdmin() { if ($("adminModal")) { $("adminModal").hidden = false; renderAdmin(); } }
+  function openAdmin() { if ($("adminModal")) { $("adminModal").hidden = false; renderScriptEditor(); renderAdmin(); } }
   function closeAdmin() { if ($("adminModal")) $("adminModal").hidden = true; }
+
+  function renderScriptEditor() {
+    var box = $("adminScripts");
+    if (!box) return;
+    var all = (window.HUB_SCRIPTS ? window.HUB_SCRIPTS() : []);
+    if (!all.length) {
+      box.innerHTML = '<p class="admin-empty">Belum ada script.</p>';
+      return;
+    }
+    box.innerHTML = '<p class="admin-empty">Memuat pengaturan...</p>';
+    HUB_AUTH.listOverrides().then(function (r) {
+      var map = {};
+      ((r && r.data) || []).forEach(function (o) { map[o.script_id] = o; });
+      var html = "";
+      all.forEach(function (s) {
+        var o = map[s.id] || {};
+        var price = (o.price != null) ? o.price : (s.price != null ? s.price : "");
+        var hidden = !!o.hidden;
+        html += '<div class="admin-script-row" data-sid="' + esc(s.id) + '">';
+        html += '<div class="admin-script-name"><b>' + esc(s.name) + '</b><span>' + esc(s.id) + (s.paid ? ' · PAID' : '') + '</span></div>';
+        html += '<label class="chk">Harga <input type="number" class="admin-price-input" min="0" step="500" value="' + esc(price) + '" placeholder="-" /></label>';
+        html += '<label class="chk"><input type="checkbox" class="admin-hide"' + (hidden ? ' checked' : '') + '> Sembunyikan</label>';
+        html += '</div>';
+      });
+      box.innerHTML = html;
+      box.querySelectorAll('.admin-script-row').forEach(function (row) {
+        var sid = row.getAttribute('data-sid');
+        var priceEl = row.querySelector('.admin-price-input');
+        var hideEl = row.querySelector('.admin-hide');
+        function save() {
+          var val = (priceEl.value || '').trim();
+          var priceVal = val === '' ? null : Number(val);
+          if (priceVal != null && (isNaN(priceVal) || priceVal < 0)) { toast('Harga tidak valid'); return; }
+          HUB_AUTH.saveOverride(sid, { price: priceVal, hidden: hideEl.checked }).then(function (res) {
+            if (res && res.error) { toast('Gagal: ' + res.error.message); return; }
+            toast('Pengaturan disimpan');
+            if (window.HUB_RELOAD) HUB_RELOAD();
+          });
+        }
+        priceEl.addEventListener('change', save);
+        hideEl.addEventListener('change', save);
+      });
+    }).catch(function (e) {
+      box.innerHTML = '<p class="admin-empty">Gagal memuat: ' + esc(e && e.message ? e.message : e) + '</p>';
+    });
+  }
 
   function renderAdmin() {
     var list = $("adminList");
