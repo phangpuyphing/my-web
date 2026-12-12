@@ -37,7 +37,7 @@
         var hidden = !!o.hidden;
         html += '<div class="admin-script-row" data-sid="' + esc(s.id) + '">';
         html += '<div class="admin-script-name"><b>' + esc(s.name) + '</b><span>' + esc(s.id) + (s.paid ? ' · PAID' : '') + '</span></div>';
-        html += '<label class="chk">Harga <input type="number" class="admin-price-input" min="0" step="500" value="' + esc(price) + '" placeholder="-" /></label>';
+        html += '<label class="field-inline">Harga <input type="number" class="admin-price-input" min="0" step="500" value="' + esc(price) + '" placeholder="-" /></label>';
         html += '<label class="chk"><input type="checkbox" class="admin-hide"' + (hidden ? ' checked' : '') + '> Sembunyikan</label>';
         html += '</div>';
       });
