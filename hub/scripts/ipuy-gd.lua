@@ -19,12 +19,13 @@ local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 local HttpService = game:GetService("HttpService")
+local MarketplaceService = game:GetService("MarketplaceService")
 
 local LP = Players.LocalPlayer
 local RS = game:GetService("ReplicatedStorage")
 local Remotes = RS:WaitForChild("Remotes")
 
-local VERSION = "1.1.0"
+local VERSION = "1.1.1"
 local CONFIG = {
     ToggleKey = Enum.KeyCode.RightShift,
     PollSeconds = 2,
@@ -34,6 +35,7 @@ local CONFIG = {
     MaxPlaced = 20,
     UGC_SLOT = 3,
     UGC_WAVE = 200,
+    UGC_ASSET = 103750774123836,
     SettingsFile = "IPUY/IPUY_GD_settings.json",
     SeedPrice = 10,
     SeedBuyBatch = 5,
@@ -87,6 +89,10 @@ local farmRunning = false
 local farmToken = 0
 local toastToken = 0
 local claimedUgc = false
+local ugcStock = nil
+local ugcStockAt = 0
+local ugcOwned = false
+local ugcOwnedAt = 0
 local claimedWave = 0
 local lastWaveStart = 0
 local lastPhase = "Idle"
@@ -554,11 +560,48 @@ local function claimMilestones()
     end
 end
 
+local function refreshUgcStock()
+    if os.clock() - ugcStockAt < 30 then
+        return ugcStock
+    end
+    ugcStockAt = os.clock()
+    local ok, info = pcall(function()
+        return MarketplaceService:GetProductInfo(CONFIG.UGC_ASSET, Enum.InfoType.Asset)
+    end)
+    if ok and type(info) == "table" then
+        local remaining = tonumber(info.Remaining)
+        local details = info.CollectiblesItemDetails
+        local total = (details and tonumber(details.TotalQuantity)) or remaining
+        if remaining then
+            ugcStock = { remaining = remaining, total = total or remaining }
+        end
+    end
+    return ugcStock
+end
+
+local function refreshUgcOwned()
+    if os.clock() - ugcOwnedAt < 60 then
+        return ugcOwned
+    end
+    ugcOwnedAt = os.clock()
+    local ok, owned = pcall(function()
+        return MarketplaceService:PlayerOwnsAsset(LP, CONFIG.UGC_ASSET)
+    end)
+    if ok then
+        ugcOwned = owned == true
+    end
+    return ugcOwned
+end
+
 local function claimUgc(force)
     if claimedUgc then
         return
     end
     if not force and not S.autoClaim then
+        return
+    end
+    if refreshUgcOwned() then
+        notify("Fedora sudah kamu miliki")
         return
     end
     local highest = tonumber(state and state.HighestWave) or 0
@@ -652,12 +695,18 @@ local function refreshUI()
     ui.turrets.Text = string.format("Turret: %d dipasang  •  %d siap", countPlaced(), countUnplaced())
     local step = tonumber(state.TutorialStep) or 15
     ui.tutorial.Text = step >= 15 and "Tutorial: selesai" or ("Tutorial: step " .. step)
-    if highest >= CONFIG.UGC_WAVE then
-        ui.ugc.Text = "Fedora: SIAP DIKLAIM"
+    local stock = refreshUgcStock()
+    local owned = refreshUgcOwned()
+    if owned then
+        ui.ugc.Text = "Fedora: sudah dimiliki"
         ui.ugc.TextColor3 = C.ok
+    elseif stock and stock.remaining <= 0 then
+        ui.ugc.Text = "Fedora: STOCK HABIS"
+        ui.ugc.TextColor3 = C.danger
     else
-        ui.ugc.Text = string.format("Fedora: wave %d/%d", highest, CONFIG.UGC_WAVE)
-        ui.ugc.TextColor3 = C.muted
+        local stockText = stock and string.format("%d/%d", stock.remaining, stock.total) or "?"
+        ui.ugc.Text = string.format("Fedora: wave %d/%d  •  stock %s", highest, CONFIG.UGC_WAVE, stockText)
+        ui.ugc.TextColor3 = highest >= CONFIG.UGC_WAVE and C.ok or C.muted
     end
 end
 
@@ -1040,6 +1089,7 @@ local function buildGUI()
     ui.crops = cardLabel("Carrot: -", 64, C.muted, false, 16)
     ui.turrets = cardLabel("Turret: -", 80, C.muted, false, 16)
     ui.ugc = cardLabel("Fedora: -", 96, C.muted, true, 14)
+    ui.ugc.Name = "UgcLabel"
 
     local farmCard = new("Frame", {
         Size = UDim2.new(1, -24, 0, 58),
@@ -1157,6 +1207,10 @@ local function buildGUI()
     corner(claimBtn, 8)
     claimBtn.MouseButton1Click:Connect(function()
         state = getState() or state
+        if refreshUgcOwned() then
+            notify("Fedora sudah kamu miliki")
+            return
+        end
         local highest = tonumber(state and state.HighestWave) or 0
         if highest < CONFIG.UGC_WAVE then
             notify(string.format("Belum bisa: wave %d/%d", highest, CONFIG.UGC_WAVE))
@@ -1357,6 +1411,9 @@ genv.__GD = {
     claim = function()
         claimedUgc = false
         claimUgc(true)
+    end,
+    ugc = function()
+        return { stock = ugcStock, owned = ugcOwned, asset = CONFIG.UGC_ASSET }
     end,
     settings = S,
     config = CONFIG,
