@@ -169,6 +169,12 @@ h1{font-size:clamp(2rem,5.4vw,3.4rem);line-height:1.05;letter-spacing:-.035em}
   .who{display:none}
   .nav-right{gap:6px}
   .auth-btn{padding:6px 9px;font-size:.74rem}
+  .admin-script-row{flex-direction:column;align-items:stretch;gap:8px}
+  .admin-script-name{flex:1 1 auto}
+  .field-inline{justify-content:space-between}
+  .admin-price-input{width:150px;height:36px}
+  .admin-scripts-editor{max-height:30vh}
+  .admin-list{max-height:42vh}
 }
 
 .card-foot .price{margin-left:auto;font-size:.82rem;font-weight:700;color:#ffcf8a;white-space:nowrap}
@@ -183,5 +189,6 @@ h1{font-size:clamp(2rem,5.4vw,3.4rem);line-height:1.05;letter-spacing:-.035em}
 .admin-script-name{flex:1 1 220px;min-width:180px;display:flex;flex-direction:column;gap:2px}
 .admin-script-name b{font-size:.84rem}
 .admin-script-name span{font-size:.7rem;color:var(--muted)}
-.admin-price-input{width:110px;background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:5px 8px;color:var(--text);font-size:.8rem;outline:none}
+.field-inline{display:flex;align-items:center;gap:8px;font-size:.8rem;color:var(--text)}
+.admin-price-input{width:120px;height:32px;background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:4px 8px;color:var(--text);font-size:.82rem;outline:none}
 .admin-price-input:focus{border-color:var(--accent)}
