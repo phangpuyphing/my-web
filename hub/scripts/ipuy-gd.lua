@@ -22,7 +22,7 @@ local LP = Players.LocalPlayer
 local RS = game:GetService("ReplicatedStorage")
 local Remotes = RS:WaitForChild("Remotes")
 
-local VERSION = "1.0.0"
+local VERSION = "1.0.1"
 local CONFIG = {
     ToggleKey = Enum.KeyCode.RightShift,
     PollSeconds = 3,
@@ -60,6 +60,7 @@ local conns = {}
 local state = nil
 local farmRunning = false
 local claimedUgc = false
+local tutorialFixed = false
 local toastToken = 0
 
 local function track(c)
@@ -536,7 +537,7 @@ local function buildGUI()
         Name = "Panel",
         AnchorPoint = Vector2.new(0.5, 0.5),
         Position = UDim2.new(0.5, 0, 0.5, 0),
-        Size = UDim2.fromOffset(310, 320),
+        Size = UDim2.fromOffset(310, 350),
         BackgroundColor3 = C.bg,
         BorderSizePixel = 0,
         Active = true,
@@ -740,6 +741,26 @@ local function buildGUI()
         notify("Data diperbarui")
     end)
 
+    local tutBtn = new("TextButton", {
+        Size = UDim2.new(1, -24, 0, 28),
+        Position = UDim2.fromOffset(12, 274),
+        BackgroundColor3 = C.accent2,
+        Text = "Selesaikan Tutorial",
+        TextColor3 = Color3.new(1, 1, 1),
+        Font = Enum.Font.GothamBold,
+        TextSize = 10,
+        AutoButtonColor = false,
+        ZIndex = 22,
+    }, panel)
+    corner(tutBtn, 7)
+    tutBtn.MouseButton1Click:Connect(function()
+        pcall(function()
+            Remotes.SetTutorialStep:FireServer(15)
+        end)
+        tutorialFixed = true
+        notify("Tutorial diselesaikan")
+    end)
+
     ui.toast = new("TextLabel", {
         Size = UDim2.new(1, -24, 0, 26),
         Position = UDim2.new(0, 12, 1, -34),
@@ -860,6 +881,13 @@ end)
 task.spawn(function()
     while genv.__GDRun do
         state = getState() or state
+        if state and not tutorialFixed and (tonumber(state.TutorialStep) or 0) < 15 then
+            tutorialFixed = true
+            pcall(function()
+                Remotes.SetTutorialStep:FireServer(15)
+            end)
+            notify("Tutorial diselesaikan")
+        end
         if ui.panel then
             pcall(refreshUI)
         end
