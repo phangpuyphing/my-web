@@ -25,7 +25,7 @@ local TeleportService = game:GetService("TeleportService")
 local LP = Players.LocalPlayer
 local RS = game:GetService("ReplicatedStorage")
 
-local VERSION = "1.0.5"
+local VERSION = "1.0.6"
 local CONFIG = {
     ToggleKey = Enum.KeyCode.RightShift,
     PollSeconds = 4,
@@ -421,53 +421,88 @@ local function refreshUI()
     end
 end
 
+local autoConfirming = false
 local function autoConfirmPrompt(duration)
+    if autoConfirming then
+        return false
+    end
+    autoConfirming = true
     local VIM = game:GetService("VirtualInputManager")
     local t0 = os.clock()
-    while os.clock() - t0 < (duration or 6) do
-        local roots = { game:GetService("CoreGui") }
+    local function getRoots()
+        local list = { game:GetService("CoreGui") }
         local ok, hui = pcall(function()
             return gethui()
         end)
         if ok and hui then
-            table.insert(roots, hui)
+            table.insert(list, hui)
         end
-        for _, root in ipairs(roots) do
+        return list
+    end
+    local function promptName(name)
+        local n = string.lower(name or "")
+        return string.find(n, "prompt", 1, true) or string.find(n, "purchase", 1, true) or string.find(n, "roblox", 1, true)
+    end
+    local function findPrompt()
+        for _, root in ipairs(getRoots()) do
             for _, d in ipairs(root:GetDescendants()) do
-                if d:IsA("TextButton") and d.Visible then
-                    local txt = string.lower((d.Text or ""):gsub("%s+", " "))
-                    if txt == "get" or txt == "buy" or txt == "beli" or txt == "dapatkan" or txt == "claim" or txt == "klaim" then
-                        local p = d.Parent
-                        local isPrompt = false
-                        for _ = 1, 5 do
-                            if not p then
-                                break
-                            end
-                            local n = string.lower(p.Name or "")
-                            if string.find(n, "prompt", 1, true) or string.find(n, "purchase", 1, true) or string.find(n, "roblox", 1, true) then
-                                isPrompt = true
-                                break
-                            end
-                            p = p.Parent
-                        end
-                        if isPrompt then
-                            local x = d.AbsolutePosition.X + d.AbsoluteSize.X / 2
-                            local y = d.AbsolutePosition.Y + d.AbsoluteSize.Y / 2
-                            pcall(function()
-                                VIM:SendMouseButtonEvent(x, y, 0, true, game, 0)
-                            end)
-                            task.wait(0.05)
-                            pcall(function()
-                                VIM:SendMouseButtonEvent(x, y, 0, false, game, 0)
-                            end)
-                            return true
-                        end
+                if (d:IsA("ScreenGui") or d:IsA("Frame") or d:IsA("CanvasGroup")) and d.Visible and promptName(d.Name) then
+                    return d
+                end
+            end
+        end
+        return nil
+    end
+    local function pickButton(prompt)
+        local best, bestScore = nil, -1
+        for _, b in ipairs(prompt:GetDescendants()) do
+            if (b:IsA("TextButton") or b:IsA("ImageButton")) and b.Visible and b.AbsoluteSize.X > 30 and b.AbsoluteSize.Y > 20 then
+                local n = string.lower(b.Name or "")
+                local txt = string.lower((b.Text or ""):gsub("%s+", " "))
+                local cancel = string.find(n, "cancel", 1, true) or string.find(n, "close", 1, true) or string.find(n, "back", 1, true) or txt == "cancel" or txt == "batal" or txt == "tutup"
+                if not cancel then
+                    local score = (b.AbsoluteSize.X * b.AbsoluteSize.Y) / 100
+                    if string.find(n, "confirm", 1, true) or string.find(n, "buy", 1, true) or string.find(n, "purchase", 1, true) or string.find(n, "primary", 1, true) or string.find(n, "action", 1, true) then
+                        score += 100000
+                    end
+                    if txt == "get" or txt == "buy" or txt == "beli" or txt == "dapatkan" or txt == "claim" or txt == "klaim" or txt == "confirm" or txt == "konfirmasi" then
+                        score += 50000
+                    end
+                    local c = b.BackgroundColor3
+                    if c.G > c.R and c.G > c.B then
+                        score += 20000
+                    end
+                    score += (b.AbsolutePosition.X + b.AbsolutePosition.Y) / 10
+                    if score > bestScore then
+                        best, bestScore = b, score
                     end
                 end
             end
         end
+        return best
+    end
+    while os.clock() - t0 < (duration or 6) do
+        local prompt = findPrompt()
+        if prompt then
+            local btn = pickButton(prompt)
+            if btn then
+                print("[AutoConfirm] prompt=" .. prompt:GetFullName() .. " btn=" .. btn:GetFullName() .. " text=" .. tostring(btn.Text))
+                local x = btn.AbsolutePosition.X + btn.AbsoluteSize.X / 2
+                local y = btn.AbsolutePosition.Y + btn.AbsoluteSize.Y / 2
+                pcall(function()
+                    VIM:SendMouseButtonEvent(x, y, 0, true, game, 0)
+                end)
+                task.wait(0.05)
+                pcall(function()
+                    VIM:SendMouseButtonEvent(x, y, 0, false, game, 0)
+                end)
+                autoConfirming = false
+                return true
+            end
+        end
         task.wait(0.15)
     end
+    autoConfirming = false
     return false
 end
 
