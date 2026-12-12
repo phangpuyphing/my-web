@@ -87,9 +87,6 @@
       "updated": "2026-12-12",
       "description": "KO For Animals: tracker Limited UGC (Top 100 harian), auto KO farm (lempar bait, battle, ultimate, simpan ke base), auto claim reward, dan server hop.",
       "image": "https://tr.rbxcdn.com/180DAY-aed90aeabdfa65582a6de2f81b11dd85/512/512/Image/Png/noFilter",
-      "file": "ipuy-ko.lua",
-      "paid": true,
-      "price": 5000,
       "tags": [
         "ko for animals",
         "limited ugc",
@@ -109,11 +106,12 @@
         "Anti AFK, setting tersimpan, panel PC & mobile"
       ],
       "notes": [
-        "Script berbayar dan hanya untuk akun yang sudah membeli. Dilarang membagikan link/script ke orang lain — mohon hargai admin.",
-        "Klik Payment untuk membeli via WhatsApp; admin akan memberi akses ke akunmu.",
-        "Auto KO farm berjalan setelah tutorial game selesai (OnboardingStage = Done).",
-        "Kalau klaim UGC memunculkan prompt Roblox, klik Get manual (pembelian 0 Robux)."
-      ]
+        "GRATIS — tidak perlu payment, langsung Salin.",
+        "Auto farm tidak menyala otomatis; nyalakan manual di tab FARM.",
+        "Farm berjalan setelah tutorial game selesai (OnboardingStage = Done).",
+        "Kalau klaim UGC memunculkan prompt Roblox, klik Get manual (0 Robux)."
+      ],
+      "raw": "scripts/ipuy-ko.lua"
     },
     {
       "id": "ipuy-pfa",
