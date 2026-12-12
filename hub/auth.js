@@ -128,6 +128,28 @@
 
   function onChange(fn) { listeners.push(fn); if (ready) { try { fn(state); } catch (e) {} } }
 
+  function whenReady() {
+    if (ready) return Promise.resolve();
+    return new Promise(function (resolve) {
+      listeners.push(function () { resolve(); });
+    });
+  }
+
+  function listOverrides() {
+    return whenReady().then(function () {
+      if (!client) return { data: [] };
+      return client.from("script_overrides").select("script_id,price,hidden");
+    });
+  }
+
+  function saveOverride(scriptId, patch) {
+    if (!client) return Promise.resolve({ error: { message: "Supabase belum dikonfigurasi" } });
+    var row = { script_id: scriptId, updated_at: new Date().toISOString() };
+    if (patch && patch.price !== undefined) row.price = patch.price;
+    if (patch && patch.hidden !== undefined) row.hidden = !!patch.hidden;
+    return client.from("script_overrides").upsert(row);
+  }
+
   function listUsers() {
     if (!client) return Promise.resolve({ data: [] });
     return client.from("profiles").select("id,email,created_at").order("created_at", { ascending: false }).limit(500);
@@ -171,6 +193,8 @@
     signUp: signUp,
     signOut: signOut,
     listUsers: listUsers,
+    listOverrides: listOverrides,
+    saveOverride: saveOverride,
     listAllEntitlements: listAllEntitlements,
     listEntitlements: listEntitlements,
     grant: grant,
