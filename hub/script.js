@@ -296,19 +296,41 @@ var params = new URLSearchParams(location.search);
 var startType = params.get("type");
 STATE.type = startType === "script" || startType === "ugc" ? startType : "all";
 
+function applyOverrides(scripts, overrides) {
+  var map = {};
+  (overrides || []).forEach(function (o) { map[o.script_id] = o; });
+  return scripts.map(function (s) {
+    var o = map[s.id];
+    if (o) {
+      if (o.price != null) s.price = o.price;
+      s.hidden = !!o.hidden;
+    }
+    return s;
+  });
+}
+
 function load(initial) {
   return fetch("scripts.json?t=" + Date.now(), { cache: "no-store" })
     .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
     .then(function (data) {
       var scripts = data.scripts || [];
-      var sig = JSON.stringify(scripts);
-      var changed = sig !== STATE.sig;
-      STATE.sig = sig;
-      STATE.all = scripts;
-      el("synced").textContent = "baru saja";
-      el("status").textContent = scripts.length + " script";
-      if (changed || initial) render();
-      if (!initial && changed) toast("Daftar script diperbarui");
+      var p = (window.HUB_AUTH && HUB_AUTH.listOverrides)
+        ? HUB_AUTH.listOverrides().catch(function () { return { data: [] }; })
+        : Promise.resolve({ data: [] });
+      return p.then(function (or) {
+        var overrides = (or && or.data) || [];
+        scripts = applyOverrides(scripts, overrides);
+        window.HUB_SCRIPTS_ALL = scripts;
+        var visible = scripts.filter(function (s) { return !s.hidden; });
+        var sig = JSON.stringify(visible);
+        var changed = sig !== STATE.sig;
+        STATE.sig = sig;
+        STATE.all = visible;
+        el("synced").textContent = "baru saja";
+        el("status").textContent = visible.length + " script";
+        if (changed || initial) render();
+        if (!initial && changed) toast("Daftar script diperbarui");
+      });
     })
     .catch(function () {
       el("status").textContent = "gagal memuat";
@@ -330,7 +352,8 @@ window.addEventListener("scroll", function () {
 }, { passive: true });
 
 
-window.HUB_SCRIPTS = function () { return STATE.all; };
+window.HUB_SCRIPTS = function () { return window.HUB_SCRIPTS_ALL || STATE.all; };
+window.HUB_RELOAD = function () { load(false); };
 window.HUB_TOAST = toast;
 if (window.HUB_AUTH) {
   HUB_AUTH.onChange(function () {
