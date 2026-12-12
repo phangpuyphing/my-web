@@ -25,7 +25,7 @@ local TeleportService = game:GetService("TeleportService")
 local LP = Players.LocalPlayer
 local RS = game:GetService("ReplicatedStorage")
 
-local VERSION = "1.0.4"
+local VERSION = "1.0.5"
 local CONFIG = {
     ToggleKey = Enum.KeyCode.RightShift,
     PollSeconds = 4,
@@ -421,6 +421,56 @@ local function refreshUI()
     end
 end
 
+local function autoConfirmPrompt(duration)
+    local VIM = game:GetService("VirtualInputManager")
+    local t0 = os.clock()
+    while os.clock() - t0 < (duration or 6) do
+        local roots = { game:GetService("CoreGui") }
+        local ok, hui = pcall(function()
+            return gethui()
+        end)
+        if ok and hui then
+            table.insert(roots, hui)
+        end
+        for _, root in ipairs(roots) do
+            for _, d in ipairs(root:GetDescendants()) do
+                if d:IsA("TextButton") and d.Visible then
+                    local txt = string.lower((d.Text or ""):gsub("%s+", " "))
+                    if txt == "get" or txt == "buy" or txt == "beli" or txt == "dapatkan" or txt == "claim" or txt == "klaim" then
+                        local p = d.Parent
+                        local isPrompt = false
+                        for _ = 1, 5 do
+                            if not p then
+                                break
+                            end
+                            local n = string.lower(p.Name or "")
+                            if string.find(n, "prompt", 1, true) or string.find(n, "purchase", 1, true) or string.find(n, "roblox", 1, true) then
+                                isPrompt = true
+                                break
+                            end
+                            p = p.Parent
+                        end
+                        if isPrompt then
+                            local x = d.AbsolutePosition.X + d.AbsoluteSize.X / 2
+                            local y = d.AbsolutePosition.Y + d.AbsoluteSize.Y / 2
+                            pcall(function()
+                                VIM:SendMouseButtonEvent(x, y, 0, true, game, 0)
+                            end)
+                            task.wait(0.05)
+                            pcall(function()
+                                VIM:SendMouseButtonEvent(x, y, 0, false, game, 0)
+                            end)
+                            return true
+                        end
+                    end
+                end
+            end
+        end
+        task.wait(0.15)
+    end
+    return false
+end
+
 local function claimNow(reason)
     if not state then
         return
@@ -439,13 +489,16 @@ local function claimNow(reason)
         if okI then
             ok = true
             r1, r2 = a, b
-            if a == true or (type(b) == "string" and b ~= "") then
+            if a == true or (type(b) == "string" and (string.find(b, "http", 1, true) or string.find(b, "roblox.com", 1, true))) then
                 break
             end
         end
         task.wait(0.05)
     end
     task.wait(0.2)
+    task.spawn(function()
+        autoConfirmPrompt(6)
+    end)
     local fresh = getState()
     if fresh then
         state = fresh
@@ -2239,7 +2292,8 @@ function poll()
     recordHistory(st)
     refreshUI()
 
-    if S.autoClaim and st.IsWinner and not st.Claimed and os.time() - lastClaimAttempt >= 1 then
+    local canClaim = st.IsWinner == true or st.CanClaim == true
+    if S.autoClaim and canClaim and not st.Claimed and os.time() - lastClaimAttempt >= 1 then
         lastClaimAttempt = os.time()
         claimNow("auto")
         if S.autoHopAfterClaim and claimedThisSession then
@@ -2264,7 +2318,11 @@ end
 local lastPoll = 0
 track(RunService.Heartbeat:Connect(function()
     local now = os.clock()
-    local interval = (state and state.IsWinner and not state.Claimed) and 1 or CONFIG.PollSeconds
+    local hot = state and (state.IsWinner == true or state.CanClaim == true) and not state.Claimed
+    if state and not hot and state.EndTimestamp then
+        hot = (state.EndTimestamp - (state.ServerNow or os.time())) < 120
+    end
+    local interval = hot and 1 or CONFIG.PollSeconds
     if now - lastPoll >= interval then
         lastPoll = now
         pcall(poll)
