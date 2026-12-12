@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-11",
+  "generated": "2026-12-12",
   "scripts": [
     {
       "id": "ipuy-bfa",
@@ -145,6 +145,51 @@
         "GRATIS — tidak perlu payment, langsung Salin.",
         "Auto farm tidak menyala otomatis; nyalakan manual di tab FARM.",
         "Farm berjalan setelah tutorial game selesai (OnboardingStage = Done)."
+      ]
+    },
+    {
+      "id": "ipuy-gd",
+      "name": "Grow & Defend - Fedora + Clockworks",
+      "game": "Grow & Defend",
+      "gameUrl": "https://www.roblox.com/games/105892064900695/Grow-Defend",
+      "category": "Utility",
+      "version": "1.1.2",
+      "updated": "2026-12-12",
+      "description": "Grow & Defend: script khusus misi UGC Fedora + Clockworks (Reach Wave 200). Auto tanam/panen/jual, craft & pasang turret, auto start wave, tracker stock UGC, plus copy ID/link.",
+      "image": "https://tr.rbxcdn.com/180DAY-a78ad552573df83000fda54176172ca8/512/512/Image/Png/noFilter",
+      "paid": true,
+      "price": 5000,
+      "file": "ipuy-gd.lua",
+      "tags": [
+        "grow and defend",
+        "fedora",
+        "clockworks",
+        "limited ugc",
+        "wave 200",
+        "auto farm",
+        "ugc",
+        "gd"
+      ],
+      "type": "ugc",
+      "features": [
+        "Tracker UGC Fedora: thumbnail, Asset ID, stock live (x/5), status owned",
+        "Copy ID & Copy Link UGC langsung dari panel",
+        "Auto tanam 8 bed + auto panen + auto jual",
+        "Auto craft & pasang turret di sisi jalur monster (pakai ID turret)",
+        "Auto start wave + auto klaim milestone",
+        "Auto klaim UGC Fedora saat HighestWave >= 200",
+        "Fallback multi-seed saat stok Carrot habis",
+        "Deteksi wave gagal: bangun turret dulu sebelum retry",
+        "Tutorial bertahap + tombol selesaikan tutorial",
+        "Anti AFK, tanpa teleport (aman anti-cheat), panel mobile"
+      ],
+      "notes": [
+        "Script berbayar dan hanya untuk akun yang sudah membeli. Dilarang membagikan link/script ke orang lain — mohon hargai admin.",
+        "Klik Payment untuk membeli via WhatsApp; admin akan memberi akses ke akunmu.",
+        "Login dulu supaya tombol Salin muncul setelah akses diberikan.",
+        "Auto farm tidak menyala otomatis; nyalakan manual di panel.",
+        "Target UGC Fedora + Clockworks = Wave 200. Stock limited hanya 5 — bisa habis sebelum tercapai.",
+        "Saat klaim UGC muncul prompt Roblox (0 Robux), klik Get manual."
       ]
     },
     {
