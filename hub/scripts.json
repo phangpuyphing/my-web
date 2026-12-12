@@ -153,7 +153,7 @@
       "game": "Grow & Defend",
       "gameUrl": "https://www.roblox.com/games/105892064900695/Grow-Defend",
       "category": "Utility",
-      "version": "1.5.6",
+      "version": "1.5.7",
       "updated": "2026-12-13",
       "description": "Grow & Defend: script misi UGC Fedora + Clockworks (Wave 200). Auto tanam/panen/jual, turret Carrot + hybrid Blueberry/Corn/Pumpkin, upgrade, wave gate aman, tracker 3 UGC, auto klaim + auto-confirm.",
       "image": "https://tr.rbxcdn.com/180DAY-a78ad552573df83000fda54176172ca8/512/512/Image/Png/noFilter",
@@ -172,6 +172,7 @@
       ],
       "type": "ugc",
       "features": [
+        "Tidak menghapus tanaman existing; hanya menanam di bed kosong dan menjaga crop langka",
         "Tracker 3 UGC GD: Blue (100), Orange (150), Fedora (200) + thumbnail, stock snapshot, status owned",
         "Copy ID & Copy Link UGC langsung dari panel",
         "Auto tanam 8 bed, panen pintar (prompt aktif + terdekat dulu), jual hasil; fallback crop murah untung saat seed Carrot habis",
@@ -188,7 +189,8 @@
         "Login dulu supaya tombol Salin muncul setelah akses diberikan.",
         "Auto farm tidak menyala otomatis; nyalakan manual di panel.",
         "Target UGC Fedora + Clockworks = Wave 200. Stock limited hanya 5 — bisa habis sebelum tercapai.",
-        "Auto-confirm prompt 0 Robux aktif; kalau prompt tetap muncul, klik Get manual sekali."
+        "Auto-confirm prompt 0 Robux aktif; kalau prompt tetap muncul, klik Get manual sekali.",
+        "Sejak v1.5.7 script TIDAK menghapus tanaman yang sudah ada. Tanaman langka tidak dijual otomatis; hanya crop fallback murah yang bot tanam sendiri yang dijual."
       ]
     },
     {
