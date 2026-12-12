@@ -176,3 +176,12 @@ h1{font-size:clamp(2rem,5.4vw,3.4rem);line-height:1.05;letter-spacing:-.035em}
 .admin-price{color:#ffcf8a;font-weight:700}
 
 .share-warn{margin:14px 0 0;padding:10px 12px;border-radius:10px;background:rgba(255,110,110,.08);border:1px solid rgba(255,110,110,.3);color:#ffb3b3;font-size:.82rem;line-height:1.5}
+
+.admin-sub{margin:16px 0 8px;font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.admin-scripts-editor{max-height:34vh;overflow:auto;display:flex;flex-direction:column;gap:8px;padding-right:4px;margin-bottom:6px}
+.admin-script-row{border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:10px 12px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
+.admin-script-name{flex:1 1 220px;min-width:180px;display:flex;flex-direction:column;gap:2px}
+.admin-script-name b{font-size:.84rem}
+.admin-script-name span{font-size:.7rem;color:var(--muted)}
+.admin-price-input{width:110px;background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:5px 8px;color:var(--text);font-size:.8rem;outline:none}
+.admin-price-input:focus{border-color:var(--accent)}
