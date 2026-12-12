@@ -25,7 +25,7 @@ local LP = Players.LocalPlayer
 local RS = game:GetService("ReplicatedStorage")
 local Remotes = RS:WaitForChild("Remotes")
 
-local VERSION = "1.1.1"
+local VERSION = "1.1.2"
 local CONFIG = {
     ToggleKey = Enum.KeyCode.RightShift,
     PollSeconds = 2,
@@ -36,6 +36,8 @@ local CONFIG = {
     UGC_SLOT = 3,
     UGC_WAVE = 200,
     UGC_ASSET = 103750774123836,
+    UGC_LINK = "https://www.roblox.com/catalog/103750774123836",
+    UGC_THUMB = "https://tr.rbxcdn.com/180DAY-07f854137c05b201cc60a7c29326976c/420/420/HairAccessory/Png/noFilter",
     SettingsFile = "IPUY/IPUY_GD_settings.json",
     SeedPrice = 10,
     SeedBuyBatch = 5,
@@ -143,6 +145,23 @@ local function notify(msg)
             ui.toast.Visible = false
         end
     end)
+end
+
+local function copyToClipboard(text, label)
+    local ok = pcall(function()
+        if type(setclipboard) == "function" then
+            setclipboard(text)
+        elseif type(toclipboard) == "function" then
+            toclipboard(text)
+        else
+            error("clipboard tidak tersedia")
+        end
+    end)
+    if ok then
+        notify((label or "Teks") .. " disalin: " .. tostring(text))
+    else
+        notify("Clipboard tidak tersedia: " .. tostring(text))
+    end
 end
 
 local function saveSettings()
@@ -993,7 +1012,7 @@ local function buildGUI()
         Name = "Panel",
         AnchorPoint = Vector2.new(0.5, 0.5),
         Position = UDim2.new(0.5, 0, 0.5, 0),
-        Size = UDim2.fromOffset(320, 400),
+        Size = UDim2.fromOffset(320, 500),
         BackgroundColor3 = C.bg,
         BorderSizePixel = 0,
         Active = true,
@@ -1239,9 +1258,94 @@ local function buildGUI()
         notify("Data diperbarui")
     end)
 
+    local ugcCard = new("Frame", {
+        Name = "UgcCard",
+        Size = UDim2.new(1, -24, 0, 68),
+        Position = UDim2.fromOffset(12, 386),
+        BackgroundColor3 = C.panel,
+        BorderSizePixel = 0,
+        ZIndex = 21,
+    }, panel)
+    corner(ugcCard, 9)
+
+    local ugcThumb = new("ImageLabel", {
+        Name = "UgcThumb",
+        Size = UDim2.fromOffset(52, 52),
+        Position = UDim2.fromOffset(8, 8),
+        BackgroundColor3 = C.panel2,
+        Image = "rbxthumb://type=Asset&id=" .. tostring(CONFIG.UGC_ASSET) .. "&w=150&h=150",
+        ZIndex = 23,
+    }, ugcCard)
+    corner(ugcThumb, 8)
+    task.delay(4, function()
+        if ugcThumb and ugcThumb.Parent and not ugcThumb.IsLoaded then
+            ugcThumb.Image = CONFIG.UGC_THUMB
+        end
+    end)
+
+    new("TextLabel", {
+        Size = UDim2.new(1, -76, 0, 16),
+        Position = UDim2.fromOffset(68, 5),
+        BackgroundTransparency = 1,
+        Text = "Fedora + clockworks",
+        TextColor3 = C.text,
+        Font = Enum.Font.GothamBold,
+        TextSize = 10,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        TextTruncate = Enum.TextTruncate.AtEnd,
+        ZIndex = 23,
+    }, ugcCard)
+
+    new("TextLabel", {
+        Size = UDim2.new(1, -76, 0, 12),
+        Position = UDim2.fromOffset(68, 21),
+        BackgroundTransparency = 1,
+        Text = "ID: " .. tostring(CONFIG.UGC_ASSET),
+        TextColor3 = C.muted,
+        Font = Enum.Font.Gotham,
+        TextSize = 9,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        ZIndex = 23,
+    }, ugcCard)
+
+    local copyIdBtn = new("TextButton", {
+        Name = "CopyIdBtn",
+        Size = UDim2.fromOffset(94, 22),
+        Position = UDim2.fromOffset(68, 38),
+        BackgroundColor3 = C.panel2,
+        Text = "Copy ID",
+        TextColor3 = C.text,
+        Font = Enum.Font.GothamBold,
+        TextSize = 9,
+        AutoButtonColor = false,
+        ZIndex = 24,
+    }, ugcCard)
+    corner(copyIdBtn, 6)
+
+    local copyLinkBtn = new("TextButton", {
+        Name = "CopyLinkBtn",
+        Size = UDim2.fromOffset(110, 22),
+        Position = UDim2.fromOffset(168, 38),
+        BackgroundColor3 = C.accent,
+        Text = "Copy Link",
+        TextColor3 = Color3.new(1, 1, 1),
+        Font = Enum.Font.GothamBold,
+        TextSize = 9,
+        AutoButtonColor = false,
+        ZIndex = 24,
+    }, ugcCard)
+    corner(copyLinkBtn, 6)
+
+    copyIdBtn.MouseButton1Click:Connect(function()
+        copyToClipboard(tostring(CONFIG.UGC_ASSET), "ID UGC")
+    end)
+    copyLinkBtn.MouseButton1Click:Connect(function()
+        copyToClipboard(CONFIG.UGC_LINK, "Link UGC")
+    end)
+
     ui.toast = new("TextLabel", {
         Size = UDim2.new(1, -24, 0, 26),
-        Position = UDim2.new(0, 12, 1, -34),
+        Position = UDim2.new(0, 12, 1, -40),
         BackgroundColor3 = C.panel2,
         Text = "",
         TextColor3 = C.text,
