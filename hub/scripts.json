@@ -282,7 +282,7 @@
       "game": "Create Your Avatar",
       "gameUrl": "https://www.roblox.com/games/138025674325940/Create-Your-Avatar",
       "category": "Utility",
-      "version": "0.1.5",
+      "version": "0.1.6",
       "updated": "2026-12-13",
       "description": "Create Your Avatar: helper Free UGC — auto claim quest, auto try-on katalog untuk points, target UGC, auto buy saat poin cukup, plus thumbnail/Copy ID/Copy Link.",
       "image": "https://tr.rbxcdn.com/180DAY-2f374debd52185af34ccb9283a1a582a/512/512/Image/Png/noFilter",
@@ -301,13 +301,15 @@
         "Tracker 4 UGC: Santa Hat, Gingerbread Buddy, Reindeer Antlers, Christmas Tree Sword + thumbnail, cost, stock",
         "Copy ID & Copy Link untuk UGC yang dipilih",
         "Auto Claim All Quests tiap ±1,2 detik",
-        "Auto try-on katalog untuk menyelesaikan quest Try",
+        "Auto try-on katalog + auto emote + auto like player untuk quest harian",
         "Auto beli UGC target saat points cukup; retry kalau masih terkunci playtime/stock",
         "Pilihan target UGC + tracker Points / Try-on / Stock",
         "Anti-AFK dan switch ON/OFF",
         "Switch terpisah: Auto farm (quest + try-on) dan Auto claim UGC (buy)",
         "Tombol Klaim Instan (0 Robux) langsung dari katalog",
-        "Switch terpisah Auto farm dan Auto claim UGC"
+        "Switch terpisah Auto farm dan Auto claim UGC",
+        "Auto main emote (quest Play emote)",
+        "Auto like player lain (quest Like player)"
       ],
       "notes": [
         "Script berbayar dan hanya untuk akun yang sudah membeli. Dilarang membagikan link/script ke orang lain — mohon hargai admin.",
