@@ -26,7 +26,7 @@
     if (!el) return;
     var user = (HUB_AUTH.getUser && HUB_AUTH.getUser()) || null;
     var isAdmin = !!(HUB_AUTH.isAdmin && HUB_AUTH.isAdmin());
-    el.innerHTML = "Login: <b>" + esc(user ? (user.email || user.id) : "-") + "</b> · Admin: <b>" + (isAdmin ? "ya" : "TIDAK") + "</b> · UI v16 · Auth v" + (HUB_AUTH.version || "?");
+    el.innerHTML = "Login: <b>" + esc(user ? (user.email || user.id) : "-") + "</b> · Admin: <b>" + (isAdmin ? "ya" : "TIDAK") + "</b> · UI v18 · Auth v" + (HUB_AUTH.version || "?");
   }
 
   function setSaveState(text, isErr) {
@@ -80,6 +80,10 @@
       box.innerHTML = warn + html;
       box.querySelectorAll('.admin-script-row').forEach(function (row) {
         var sid = row.getAttribute('data-sid');
+        var script = null;
+        for (var si = 0; si < all.length; si++) {
+          if (all[si].id === sid) { script = all[si]; break; }
+        }
         var priceEl = row.querySelector('.admin-price-input');
         var hideEl = row.querySelector('.admin-hide');
         var fromEl = row.querySelector('.admin-free-from');
@@ -94,7 +98,7 @@
             var untilVal = untilEl.value ? new Date(untilEl.value).toISOString() : null;
             if (fromVal && untilVal && new Date(untilVal) <= new Date(fromVal)) { toast('Waktu gratis tidak valid'); setSaveState('Gagal: waktu gratis tidak valid', true); return; }
             setSaveState('Menyimpan ' + sid + '...', false);
-            HUB_AUTH.saveOverride(sid, { price: priceVal, hidden: hideEl.checked, file: s.file, free_from: fromVal, free_until: untilVal }).then(function (res) {
+            HUB_AUTH.saveOverride(sid, { price: priceVal, hidden: hideEl.checked, file: script ? script.file : null, free_from: fromVal, free_until: untilVal }).then(function (res) {
               if (res && res.error) {
                 var em = 'Gagal simpan: ' + res.error.message;
                 toast(em);
