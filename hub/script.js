@@ -361,7 +361,7 @@ function applyOverrides(scripts, overrides) {
       if (o.price != null) s.price = o.price;
       if (o.free_from !== undefined) s.freeFrom = o.free_from;
       if (o.free_until !== undefined) s.freeUntil = o.free_until;
-      if (o.hidden !== undefined && o.hidden !== null) s.hidden = !!o.hidden;
+      if (o.hidden === true) s.hidden = true;
     }
     return s;
   });
