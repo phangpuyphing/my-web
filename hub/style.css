@@ -171,8 +171,8 @@ h1{font-size:clamp(2rem,5.4vw,3.4rem);line-height:1.05;letter-spacing:-.035em}
   .who{display:none}
   .nav-right{gap:6px}
   .auth-btn{padding:6px 9px;font-size:.74rem}
-  .admin-script-row{flex-direction:column;align-items:stretch;gap:8px}
-  .admin-script-name{flex:1 1 auto}
+  .admin-script-row{flex-direction:column;align-items:stretch;gap:8px;padding:10px}
+  .admin-script-name{flex:0 0 auto;min-width:0}
   .field-inline{justify-content:space-between}
   .admin-price-input{width:150px;height:36px}
   .admin-scripts-editor{max-height:30vh}
