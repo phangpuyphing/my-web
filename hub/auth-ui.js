@@ -26,7 +26,7 @@
     if (!el) return;
     var user = (HUB_AUTH.getUser && HUB_AUTH.getUser()) || null;
     var isAdmin = !!(HUB_AUTH.isAdmin && HUB_AUTH.isAdmin());
-    el.innerHTML = "Login: <b>" + esc(user ? (user.email || user.id) : "-") + "</b> · Admin: <b>" + (isAdmin ? "ya" : "TIDAK") + "</b> · UI v13 · Auth v" + (HUB_AUTH.version || "?");
+    el.innerHTML = "Login: <b>" + esc(user ? (user.email || user.id) : "-") + "</b> · Admin: <b>" + (isAdmin ? "ya" : "TIDAK") + "</b> · UI v14 · Auth v" + (HUB_AUTH.version || "?");
   }
 
   function openAuth() { if ($("authModal")) $("authModal").hidden = false; }
