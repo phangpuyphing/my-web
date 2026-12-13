@@ -38,9 +38,13 @@
     HUB_AUTH.listOverrides().then(function (r) {
       var map = {};
       ((r && r.data) || []).forEach(function (o) { map[o.script_id] = o; });
+      var user = (HUB_AUTH.getUser && HUB_AUTH.getUser()) || null;
+      var isAdmin = !!(HUB_AUTH.isAdmin && HUB_AUTH.isAdmin());
+      var status = '<p class="admin-empty">Login: <b>' + esc(user ? (user.email || user.id) : '-') + '</b> · Admin: <b>' + (isAdmin ? 'ya' : 'TIDAK') + '</b></p>';
       var warn = (r && r.fallback)
         ? '<p class="admin-empty" style="color:#ffb020">Kolom free_from / free_until belum ada di Supabase. Jalankan <code>hub/supabase/script-overrides.sql</code> di SQL Editor, lalu muat ulang halaman.</p>'
         : "";
+      warn += '<p class="admin-empty">Kalau simpan gagal terus, kamu juga bisa set <code>"hidden": true</code> atau <code>"freeFrom"</code>/<code>"freeUntil"</code> langsung di <code>scripts.json</code>.</p>';
       var html = "";
       all.forEach(function (s) {
         var o = map[s.id] || {};
@@ -57,7 +61,7 @@
         html += '<button type="button" class="btn primary admin-save">Simpan</button>';
         html += '</div>';
       });
-      box.innerHTML = warn + html;
+      box.innerHTML = status + warn + html;
       box.querySelectorAll('.admin-script-row').forEach(function (row) {
         var sid = row.getAttribute('data-sid');
         var priceEl = row.querySelector('.admin-price-input');
