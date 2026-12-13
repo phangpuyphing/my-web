@@ -282,7 +282,7 @@
       "game": "Create Your Avatar",
       "gameUrl": "https://www.roblox.com/games/138025674325940/Create-Your-Avatar",
       "category": "Utility",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "updated": "2026-12-13",
       "description": "Create Your Avatar: helper Free UGC — auto claim quest, auto try-on katalog untuk points, target UGC, auto buy saat poin cukup, plus thumbnail/Copy ID/Copy Link.",
       "image": "https://tr.rbxcdn.com/180DAY-2f374debd52185af34ccb9283a1a582a/512/512/Image/Png/noFilter",
@@ -314,7 +314,10 @@
         "Auto wear premade outfit untuk quest OutfitsWorn",
         "Auto save outfit + auto publish outfit (kategori Aesthetic, tanpa Robux)",
         "Auto favorite item saat try-on (quest Favorite)",
-        "Auto wear premade outfit, emote, like player, claim quest"
+        "Auto wear premade outfit, emote, like player, claim quest",
+        "Try-on tetap jalan walau points sudah cukup (kejar milestone Try 1000)",
+        "Emote/like tiap ±1,2s dan outfit tiap ±2s",
+        "Save outfit sampai 50, Publish outfit 5"
       ],
       "notes": [
         "Script berbayar dan hanya untuk akun yang sudah membeli. Dilarang membagikan link/script ke orang lain — mohon hargai admin.",
@@ -324,8 +327,8 @@
         "Item punya syarat playtime (Gingerbread ±3 jam) dan stock terbatas; auto-buy akan retry, tapi tidak bisa menjamin stok jika sudah diambil pemain lain.",
         "Biarkan window Roblox tetap terbuka agar anti-AFK dan auto claim berjalan.",
         "Quest Save/Publish outfit, Favorite, Like received, Streak, Store, Buy item, dan Name Color belum sepenuhnya otomatis (butuh aksi/uang/player lain).",
-        "Semua automation memakai aksi gratis (tanpa PromptPurchase/Robux). Save/Publish outfit dibatasi 25 agar tidak membanjiri akun.",
-        "Quest yang belum auto: Like received, Streak, Store, Buy item, Name Color."
+        "Quest yang belum auto: Like received, Streak, Store, Buy item, Name Color.",
+        "Save outfit mencapai 50 agar milestone Save 50 selesai; Publish 5."
       ],
       "price": 5000,
       "file": "ipuy-avatar-ugc.lua"
