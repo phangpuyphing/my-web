@@ -282,7 +282,7 @@
       "game": "Create Your Avatar",
       "gameUrl": "https://www.roblox.com/games/138025674325940/Create-Your-Avatar",
       "category": "Utility",
-      "version": "0.2.2",
+      "version": "0.2.3",
       "updated": "2026-12-13",
       "description": "Create Your Avatar: helper Free UGC — auto claim quest, auto try-on katalog untuk points, target UGC, auto buy saat poin cukup, plus thumbnail/Copy ID/Copy Link.",
       "image": "https://tr.rbxcdn.com/180DAY-2f374debd52185af34ccb9283a1a582a/512/512/Image/Png/noFilter",
@@ -320,7 +320,10 @@
         "Save outfit sampai 50, Publish outfit 5",
         "Like hanya ke player yang belum di-like (hindari spam 'already liked')",
         "Tombol Hapus Outfit Auto saat slot outfit penuh",
-        "Save outfit berhenti otomatis saat slot penuh"
+        "Save outfit berhenti otomatis saat slot penuh",
+        "Cek playtime sebelum auto-buy (tidak spam 'Play a bit longer')",
+        "Auto rotate hapus outfit auto saat slot penuh",
+        "Like hanya player baru + notif pindah server"
       ],
       "notes": [
         "Script berbayar dan hanya untuk akun yang sudah membeli. Dilarang membagikan link/script ke orang lain — mohon hargai admin.",
