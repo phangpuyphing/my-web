@@ -40,7 +40,7 @@
       ((r && r.data) || []).forEach(function (o) { map[o.script_id] = o; });
       var user = (HUB_AUTH.getUser && HUB_AUTH.getUser()) || null;
       var isAdmin = !!(HUB_AUTH.isAdmin && HUB_AUTH.isAdmin());
-      var status = '<p class="admin-empty">Login: <b>' + esc(user ? (user.email || user.id) : '-') + '</b> · Admin: <b>' + (isAdmin ? 'ya' : 'TIDAK') + '</b></p>';
+      var status = '<p class="admin-empty">Login: <b>' + esc(user ? (user.email || user.id) : '-') + '</b> · Admin: <b>' + (isAdmin ? 'ya' : 'TIDAK') + '</b> · UI <b>v9</b></p>';
       var warn = (r && r.fallback)
         ? '<p class="admin-empty" style="color:#ffb020">Kolom free_from / free_until belum ada di Supabase. Jalankan <code>hub/supabase/script-overrides.sql</code> di SQL Editor, lalu muat ulang halaman.</p>'
         : "";
