@@ -98,3 +98,44 @@ create policy "paid scripts free window anon read" on storage.objects
         and (o.free_from is null or o.free_from <= now())
     )
   );
+
+
+-- ============================================================
+-- RPC simpan override (bypass RLS, tetap cek admin)
+-- Dipakai web admin supaya simpan tidak pernah gagal diam-diam.
+-- ============================================================
+create or replace function public.admin_save_override(
+  p_script_id text,
+  p_price integer default null,
+  p_hidden boolean default false,
+  p_file text default null,
+  p_free_from timestamptz default null,
+  p_free_until timestamptz default null
+) returns public.script_overrides
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  r public.script_overrides;
+begin
+  if not public.is_admin(auth.uid()) then
+    raise exception 'Bukan admin';
+  end if;
+
+  insert into public.script_overrides (script_id, price, hidden, file, free_from, free_until, updated_at)
+  values (p_script_id, p_price, p_hidden, p_file, p_free_from, p_free_until, now())
+  on conflict (script_id) do update set
+    price = excluded.price,
+    hidden = excluded.hidden,
+    file = coalesce(excluded.file, public.script_overrides.file),
+    free_from = excluded.free_from,
+    free_until = excluded.free_until,
+    updated_at = now()
+  returning * into r;
+
+  return r;
+end;
+$$;
+
+grant execute on function public.admin_save_override(text, integer, boolean, text, timestamptz, timestamptz) to authenticated;
