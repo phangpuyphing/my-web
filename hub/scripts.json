@@ -282,7 +282,7 @@
       "game": "Create Your Avatar",
       "gameUrl": "https://www.roblox.com/games/138025674325940/Create-Your-Avatar",
       "category": "Utility",
-      "version": "0.1.6",
+      "version": "0.1.7",
       "updated": "2026-12-13",
       "description": "Create Your Avatar: helper Free UGC — auto claim quest, auto try-on katalog untuk points, target UGC, auto buy saat poin cukup, plus thumbnail/Copy ID/Copy Link.",
       "image": "https://tr.rbxcdn.com/180DAY-2f374debd52185af34ccb9283a1a582a/512/512/Image/Png/noFilter",
@@ -309,7 +309,9 @@
         "Tombol Klaim Instan (0 Robux) langsung dari katalog",
         "Switch terpisah Auto farm dan Auto claim UGC",
         "Auto main emote (quest Play emote)",
-        "Auto like player lain (quest Like player)"
+        "Auto like player lain (quest Like player)",
+        "Tombol pindah server yang belum dikunjungi",
+        "Fix ID emote valid (Wave/Cheer/Dance1/Laugh/Point/Salute/Tilt)"
       ],
       "notes": [
         "Script berbayar dan hanya untuk akun yang sudah membeli. Dilarang membagikan link/script ke orang lain — mohon hargai admin.",
@@ -318,7 +320,8 @@
         "Santa Hat sedang SOLD OUT. Gingerbread Buddy 1.800 Pts (target default), Reindeer Antlers 3.000, Christmas Tree Sword 4.800.",
         "Item punya syarat playtime (Gingerbread ±3 jam) dan stock terbatas; auto-buy akan retry, tapi tidak bisa menjamin stok jika sudah diambil pemain lain.",
         "Biarkan window Roblox tetap terbuka agar anti-AFK dan auto claim berjalan.",
-        "Klaim Instan memakai katalog Roblox (0 Robux), bukan bypass: Santa Hat sold out; Gingerbread/Reindeer/Tree Sword masih tersedia."
+        "Klaim Instan memakai katalog Roblox (0 Robux), bukan bypass: Santa Hat sold out; Gingerbread/Reindeer/Tree Sword masih tersedia.",
+        "Quest outfit/save/publish/like-received belum sepenuhnya otomatis; cara tercepat tetap tombol Klaim Instan 0 Robux."
       ],
       "price": 5000,
       "file": "ipuy-avatar-ugc.lua"
