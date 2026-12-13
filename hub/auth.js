@@ -156,7 +156,7 @@
   function listOverrides() {
     return whenReady().then(function () {
       if (!client) return { data: [] };
-      return client.from("script_overrides").select("script_id,price,hidden,free_from,free_until")
+      return client.from("script_overrides").select("script_id,price,hidden,file,free_from,free_until")
         .then(function (r) {
           if (!r.error) return r;
           return client.from("script_overrides").select("script_id,price,hidden");
@@ -169,6 +169,7 @@
     var row = { script_id: scriptId, updated_at: new Date().toISOString() };
     if (patch && patch.price !== undefined) row.price = patch.price;
     if (patch && patch.hidden !== undefined) row.hidden = !!patch.hidden;
+    if (patch && patch.file !== undefined) row.file = patch.file || null;
     if (patch && patch.free_from !== undefined) row.free_from = patch.free_from || null;
     if (patch && patch.free_until !== undefined) row.free_until = patch.free_until || null;
     return client.from("script_overrides").upsert(row);
