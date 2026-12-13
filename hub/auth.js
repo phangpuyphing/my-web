@@ -128,10 +128,17 @@
   // Script berbayar: minta signed URL sementara dari Supabase Storage (bucket private).
   function loaderForAsync(script) {
     if (!script || !script.paid) return Promise.resolve(loaderFor(script));
+    if (!hasAccess(script)) return Promise.reject(new Error("Akses sudah berakhir"));
     if (!client) return Promise.reject(new Error("Supabase belum dikonfigurasi"));
     var bucket = CFG.PAID_BUCKET || "paid-scripts";
     var file = script.file || (script.id + ".lua");
-    return client.storage.from(bucket).createSignedUrl(file, 3600).then(function (r) {
+    var seconds = 600;
+    if (isFreeNow(script) && script.freeUntil) {
+      var remaining = Math.floor((Date.parse(script.freeUntil) - Date.now()) / 1000);
+      if (remaining <= 0) return Promise.reject(new Error("Masa gratis sudah habis"));
+      seconds = Math.min(seconds, remaining);
+    }
+    return client.storage.from(bucket).createSignedUrl(file, seconds).then(function (r) {
       if (r.error) throw new Error(r.error.message);
       return 'loadstring(game:HttpGet("' + r.data.signedUrl + '"))()';
     });
