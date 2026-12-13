@@ -339,6 +339,7 @@
     grant: grant,
     revoke: revoke,
     token: function () { return state.token; },
+    version: "7",
     configOk: hasConfig
   };
 })();
