@@ -126,10 +126,13 @@
   }
 
   // Script berbayar: minta signed URL sementara dari Supabase Storage (bucket private).
+  // Pakai REST langsung supaya tetap jalan walau CDN supabase-js diblokir.
   function loaderForAsync(script) {
     if (!script || !script.paid) return Promise.resolve(loaderFor(script));
     if (!hasAccess(script)) return Promise.reject(new Error("Akses sudah berakhir"));
-    if (!client) return Promise.reject(new Error("Supabase belum dikonfigurasi"));
+    if (!CFG.SUPABASE_URL || !CFG.SUPABASE_ANON_KEY) {
+      return Promise.reject(new Error("Supabase belum dikonfigurasi"));
+    }
     var bucket = CFG.PAID_BUCKET || "paid-scripts";
     var file = script.file || (script.id + ".lua");
     var seconds = 600;
@@ -138,9 +141,30 @@
       if (remaining <= 0) return Promise.reject(new Error("Masa gratis sudah habis"));
       seconds = Math.min(seconds, remaining);
     }
-    return client.storage.from(bucket).createSignedUrl(file, seconds).then(function (r) {
-      if (r.error) throw new Error(r.error.message);
-      return 'loadstring(game:HttpGet("' + r.data.signedUrl + '"))()';
+    var root = String(CFG.SUPABASE_URL).replace(/\/$/, "");
+    return whenReady().then(freshToken).then(function (token) {
+      var headers = {
+        apikey: CFG.SUPABASE_ANON_KEY,
+        "Content-Type": "application/json"
+      };
+      if (token) headers.Authorization = "Bearer " + token;
+      return fetch(root + "/storage/v1/object/sign/" + bucket + "/" + encodeURIComponent(file), {
+        method: "POST",
+        headers: headers,
+        body: JSON.stringify({ expiresIn: seconds })
+      }).then(function (r) {
+        return r.text().then(function (txt) {
+          var data = null;
+          try { data = txt ? JSON.parse(txt) : null; } catch (e) {}
+          if (!r.ok) {
+            throw new Error((data && data.message) || ("HTTP " + r.status));
+          }
+          var signed = data && (data.signedURL || data.signedUrl);
+          if (!signed) throw new Error("Signed URL gagal dibuat");
+          if (signed.charAt(0) === "/") signed = root + "/storage/v1" + signed;
+          return 'loadstring(game:HttpGet("' + signed + '"))()';
+        });
+      });
     });
   }
 
