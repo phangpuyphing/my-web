@@ -139,6 +139,7 @@ h1{font-size:clamp(2rem,5.4vw,3.4rem);line-height:1.05;letter-spacing:-.035em}
 .btn.pay:hover{filter:brightness(1.06);transform:translateY(-1px)}
 .tag.paid{background:linear-gradient(135deg,#ffb347,#ff8c00);border-color:transparent;color:#231400;font-weight:700}
 .tag.free{background:linear-gradient(135deg,#4ade80,#22c55e);border-color:transparent;color:#062b16;font-weight:700}
+.tag.free-countdown{background:rgba(74,222,128,.12);border-color:rgba(74,222,128,.45);color:#86efac;font-variant-numeric:tabular-nums}
 .lock-note{margin:0 0 14px;padding:11px 13px;border-radius:10px;background:rgba(255,170,60,.08);border:1px solid rgba(255,170,60,.28);color:#ffcf8a;font-size:.84rem}
 
 .modal-card.small{width:min(400px,100%)}
