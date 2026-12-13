@@ -359,8 +359,8 @@ function applyOverrides(scripts, overrides) {
     var o = map[s.id];
     if (o) {
       if (o.price != null) s.price = o.price;
-      if (o.free_from !== undefined) s.freeFrom = o.free_from || s.freeFrom;
-      if (o.free_until !== undefined) s.freeUntil = o.free_until || s.freeUntil;
+      if (o.free_from !== undefined) s.freeFrom = o.free_from;
+      if (o.free_until !== undefined) s.freeUntil = o.free_until;
       if (o.hidden !== undefined && o.hidden !== null) s.hidden = !!o.hidden;
     }
     return s;
