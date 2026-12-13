@@ -282,7 +282,7 @@
       "game": "Create Your Avatar",
       "gameUrl": "https://www.roblox.com/games/138025674325940/Create-Your-Avatar",
       "category": "Utility",
-      "version": "0.2.6",
+      "version": "0.2.8",
       "updated": "2026-12-13",
       "description": "Create Your Avatar: helper Free UGC — auto claim quest, auto try-on katalog untuk points, target UGC, auto buy saat poin cukup, plus thumbnail/Copy ID/Copy Link.",
       "image": "https://tr.rbxcdn.com/180DAY-2f374debd52185af34ccb9283a1a582a/512/512/Image/Png/noFilter",
@@ -330,7 +330,10 @@
         "Rotasi otomatis hanya menghapus outfit auto yang terlacak",
         "Try-on sekarang ikut bundle (1 bundle bisa menambah beberapa item sekaligus)",
         "Watchdog 2 detik: try-on yang hang tidak membekukan auto farm",
-        "Interval emote/like 3 detik supaya tidak dianggap spam server"
+        "Interval emote/like 3 detik supaya tidak dianggap spam server",
+        "Emote quest sekarang memakai asset emote marketplace unik (bukan nama built-in yang diabaikan server)",
+        "ID emote yang sudah dipakai dicatat di ipuy-avatar-emotes.txt agar tidak mengulang",
+        "Ambil otomatis daftar emote dari panel EmotesGui + scroll untuk emote tambahan"
       ],
       "notes": [
         "Script berbayar dan hanya untuk akun yang sudah membeli. Dilarang membagikan link/script ke orang lain — mohon hargai admin.",
@@ -344,7 +347,8 @@
         "Save outfit mencapai 50 agar milestone Save 50 selesai; Publish 5.",
         "Outfit yang dibuat script dilacak lewat ID dan disimpan di ipuy-avatar-outfits.txt, jadi outfit pribadi user tidak ikut terhapus.",
         "Try-on memprioritaskan bundle karena server menghitung aset di dalam bundle; item satuan tidak menambah progress.",
-        "Jika target sold out, pilih item lain di panel (Reindeer Antlers 3000 Pts / 6 jam playtime)."
+        "Jika target sold out, pilih item lain di panel (Reindeer Antlers 3000 Pts / 6 jam playtime).",
+        "Server hanya menambah progress emote untuk asset emote marketplace yang belum pernah dipakai; nama built-in seperti 'Wave' diabaikan."
       ],
       "price": 5000,
       "file": "ipuy-avatar-ugc.lua"
