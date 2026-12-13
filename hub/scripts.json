@@ -377,7 +377,7 @@
       "game": "Find the Seasouls (Advent Calendar 2026)",
       "gameUrl": "https://www.roblox.com/games/97513590761401/Find-the-Seasouls",
       "category": "Utility",
-      "version": "1.8.0",
+      "version": "1.8.1",
       "updated": "2026-12-13",
       "description": "Helper Advent Calendar: tracker UGC harian (thumbnail, nama, stock, Asset ID, Copy ID/Link), highlight 20 ornament, auto fly + noclip, auto pasang di tree, auto star, door GUI, dan auto claim UGC.",
       "image": "https://tr.rbxcdn.com/180DAY-791385d468f8fef009b5b762c1a030fa/512/512/Image/Png/noFilter",
@@ -404,7 +404,8 @@
         "Door GUI: status open / SOLD / locked, sold & locked tidak bisa dipilih",
         "Auto buka door open + sniper hari baru",
         "Auto claim UGC lewat ClaimButton popup Advent",
-        "Anti-AFK"
+        "Anti-AFK",
+        "GUI UGC card menyatu di panel utama: thumbnail, nama, stock, Asset ID, Copy ID/Link"
       ],
       "notes": [
         "Script berbayar. Upload file ke bucket paid-scripts dengan nama ipuy-xmas.lua.",
