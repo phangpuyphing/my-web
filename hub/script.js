@@ -96,12 +96,21 @@ function updateFreeCountdowns() {
     var until = Date.parse(el.getAttribute("data-until"));
     if (isNaN(until)) return;
     var ms = until - Date.now();
+    var card = el.closest(".card");
+    var sid = card ? card.getAttribute("data-sid") : null;
+    var script = sid ? STATE.all.filter(function (x) { return x.id === sid; })[0] : null;
     if (ms <= 0) {
-      el.textContent = "GRATIS BERAKHIR";
       expired = true;
-      var card = el.closest(".card");
-      if (card) {
-        var btn = card.querySelector(".btn");
+      var btn = card ? card.querySelector(".btn") : null;
+      if (script && canUse(script)) {
+        el.textContent = "";
+        el.style.display = "none";
+        if (btn) {
+          btn.textContent = script.chapters && script.chapters.length ? "Pilih Chapter" : "Salin";
+          btn.className = "btn primary";
+        }
+      } else {
+        el.textContent = "GRATIS BERAKHIR";
         if (btn) {
           btn.textContent = "Payment";
           btn.className = "btn pay";
@@ -163,6 +172,7 @@ function card(s) {
   var priceLabel = s.paid ? (freeNow ? "GRATIS" : fmtPrice(s)) : "";
   var a = document.createElement("article");
   a.className = "card";
+  a.setAttribute("data-sid", s.id);
   a.innerHTML =
     media +
     '<div class="card-top"><div class="icon">' + initial + '</div>' +
