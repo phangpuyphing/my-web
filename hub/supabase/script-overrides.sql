@@ -71,3 +71,21 @@ create policy "paid scripts free window read" on storage.objects
         and o.free_until > now()
     )
   );
+
+
+-- ============================================================
+-- Free window TANPA LOGIN (anon)
+-- Hanya file yang free_until-nya aktif yang bisa diakses.
+-- ============================================================
+drop policy if exists "paid scripts free window anon read" on storage.objects;
+create policy "paid scripts free window anon read" on storage.objects
+  for select using (
+    bucket_id = 'paid-scripts'
+    and exists (
+      select 1
+      from public.script_overrides o
+      where o.file = storage.objects.name
+        and o.free_until is not null
+        and o.free_until > now()
+    )
+  );
