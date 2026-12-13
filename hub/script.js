@@ -50,12 +50,6 @@ function loaderFor(s) {
 
 function copyLoader(s) {
   if (!canUse(s)) { openPayment(s); return; }
-  if (isFreeNow(s) && window.HUB_AUTH && !HUB_AUTH.getUser()) {
-    toast("Login dulu untuk menyalin saat gratis");
-    var authBtn = document.getElementById("authBtn");
-    if (authBtn) authBtn.click();
-    return;
-  }
   var p = (window.HUB_AUTH && HUB_AUTH.loaderForAsync)
     ? HUB_AUTH.loaderForAsync(s)
     : Promise.resolve(loaderFor(s));
