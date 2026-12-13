@@ -37,7 +37,8 @@ create policy "script overrides admin insert" on public.script_overrides
 
 drop policy if exists "script overrides admin update" on public.script_overrides;
 create policy "script overrides admin update" on public.script_overrides
-  for update using (public.is_admin(auth.uid()));
+  for update using (public.is_admin(auth.uid()))
+  with check (public.is_admin(auth.uid()));
 
 drop policy if exists "script overrides admin delete" on public.script_overrides;
 create policy "script overrides admin delete" on public.script_overrides
@@ -50,7 +51,13 @@ create policy "script overrides admin delete" on public.script_overrides
 -- ============================================================
 update public.profiles
 set is_admin = true
-where email = 'firmansyahyusuf26112006@gmail.com';
+where lower(email) = lower('firmansyahyusuf26112006@gmail.com');
+
+-- Cek hasilnya. Kalau baris ini kosong / is_admin = false,
+-- berarti akun itu belum terdaftar di website (daftar dulu, lalu jalankan ulang SQL ini).
+select id, email, is_admin
+from public.profiles
+where lower(email) = lower('firmansyahyusuf26112006@gmail.com');
 
 
 -- ============================================================
