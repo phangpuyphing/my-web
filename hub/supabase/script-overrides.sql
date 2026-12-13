@@ -7,14 +7,21 @@ create table if not exists public.script_overrides (
   script_id text primary key,
   price integer,
   hidden boolean not null default false,
+  file text,
   free_from timestamptz,
   free_until timestamptz,
   updated_at timestamptz not null default now()
 );
 
 alter table public.script_overrides
+  add column if not exists file text,
   add column if not exists free_from timestamptz,
   add column if not exists free_until timestamptz;
+
+-- Mapping file Supabase untuk free window
+insert into public.script_overrides (script_id, file)
+values ('ipuy-xmas', 'ipuy-seasols.lua')
+on conflict (script_id) do update set file = excluded.file;
 
 alter table public.script_overrides enable row level security;
 
@@ -44,3 +51,23 @@ create policy "script overrides admin delete" on public.script_overrides
 update public.profiles
 set is_admin = true
 where email = 'firmansyahyusuf26112006@gmail.com';
+
+
+-- ============================================================
+-- Izinkan user login (walau belum punya entitlement) menyalin
+-- file yang sedang dalam free window.
+-- File tetap private; hanya boleh select/signed URL saat free_until aktif.
+-- ============================================================
+drop policy if exists "paid scripts free window read" on storage.objects;
+create policy "paid scripts free window read" on storage.objects
+  for select using (
+    bucket_id = 'paid-scripts'
+    and auth.uid() is not null
+    and exists (
+      select 1
+      from public.script_overrides o
+      where o.file = storage.objects.name
+        and o.free_until is not null
+        and o.free_until > now()
+    )
+  );
