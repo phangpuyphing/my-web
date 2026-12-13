@@ -76,6 +76,7 @@ create policy "paid scripts free window read" on storage.objects
       where o.file = storage.objects.name
         and o.free_until is not null
         and o.free_until > now()
+        and (o.free_from is null or o.free_from <= now())
     )
   );
 
@@ -94,5 +95,6 @@ create policy "paid scripts free window anon read" on storage.objects
       where o.file = storage.objects.name
         and o.free_until is not null
         and o.free_until > now()
+        and (o.free_from is null or o.free_from <= now())
     )
   );
