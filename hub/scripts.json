@@ -7,7 +7,7 @@
       "game": "Battle For Animals",
       "gameUrl": "https://www.roblox.com/id/games/101364152068458/Battle-For-Animals",
       "category": "Utility",
-      "version": "2.6.6",
+      "version": "2.6.7",
       "updated": "2026-12-14",
       "description": "Battle For Animals: tracker Limited UGC lengkap, auto farm wins, auto claim reward, dan server hop pintar.",
       "image": "https://tr.rbxcdn.com/180DAY-f96321182a49a345fc41130df978b6e0/512/512/Image/Png/noFilter",
@@ -47,7 +47,10 @@
         "Mode cepat default ON + teleport instan, terverifikasi 11 win / 35 detik",
         "Auto farm resume otomatis setelah re-inject/rejoin kalau setting terakhir ON",
         "Tidak ada lagi auto-off: toggle hanya berubah kalau diklik manual",
-        "Gagal battle 6x: jeda 8 detik lalu lanjut, target gagal diblacklist 15 detik"
+        "Gagal battle 6x: jeda 8 detik lalu lanjut, target gagal diblacklist 15 detik",
+        "Mode cepat vs Brutal sekarang saling eksklusif; Mode cepat diprioritaskan",
+        "Saat loop pet OFF, dropped pet dilewati supaya farm hanya mengejar Wins",
+        "Hitungan sesi tidak lagi menghitung battle dropped pet sebagai win"
       ],
       "notes": [
         "Script berbayar dan hanya untuk akun yang sudah membeli. Dilarang membagikan link/script ke orang lain — mohon hargai admin.",
@@ -63,7 +66,8 @@
         "Toggle auto farm hanya berubah kalau kamu klik sendiri atau script di-inject ulang.",
         "Kalau battle benar-benar nyangkut, status akan terus memberi info; farm tetap ON dan mencoba Flee berkala.",
         "Kalau panel hilang karena rejoin, jalankan ulang script; auto farm akan menyala sendiri mengikuti setting terakhir.",
-        "Matikan toggle Auto farm kalau tidak ingin farm otomatis saat script dijalankan."
+        "Matikan toggle Auto farm kalau tidak ingin farm otomatis saat script dijalankan.",
+        "Kalau farm terasa lambat setelah banyak win, biasanya target tersisa HP tinggi atau server memberi cooldown. Rejoin/server hop lalu jalankan ulang; auto farm akan resume."
       ],
       "price": 5000,
       "file": "ipuy-bfa.lua"
