@@ -7,7 +7,7 @@
       "game": "Battle For Animals",
       "gameUrl": "https://www.roblox.com/id/games/101364152068458/Battle-For-Animals",
       "category": "Utility",
-      "version": "2.6.1",
+      "version": "2.6.4",
       "updated": "2026-12-14",
       "description": "Battle For Animals: tracker Limited UGC lengkap, auto farm wins, auto claim reward, dan server hop pintar.",
       "image": "https://tr.rbxcdn.com/180DAY-f96321182a49a345fc41130df978b6e0/512/512/Image/Png/noFilter",
@@ -37,7 +37,10 @@
         "Farm anti-stuck: wild yang sedang InBattle/reserved dilewati, watchdog Flee kalau InBattle nyangkut",
         "Loop drop & fight pet (opsional): menang -> drop pet -> lawan pet drop (tidak menambah Wins)",
         "Mode Brutal eksperimental: hit/jeda lebih cepat, bisa ditolak server",
-        "Deteksi otomatis target: prioritas dropped pet yang punya BattlePrompt"
+        "Deteksi otomatis target: prioritas dropped pet yang punya BattlePrompt",
+        "Mode cepat farm v2: teleport instan ke target, hit 0.06s, MinBattleTime dihitung dari battle start",
+        "Terverifikasi 11 win / 35 detik dan semua win masuk ke server",
+        "Brutal eksperimental tetap ada tapi default OFF karena sering ditolak server"
       ],
       "notes": [
         "Script berbayar dan hanya untuk akun yang sudah membeli. Dilarang membagikan link/script ke orang lain — mohon hargai admin.",
@@ -47,7 +50,9 @@
         "Aktifkan Mode cepat di tab FARM. Jika muncul 'battle ditolak server', matikan mode cepat atau turunkan zone.",
         "Potato Mode hanya mengubah grafis di client (shadow, post-effect, partikel) dan bisa dikembalikan lewat toggle OFF.",
         "Pet drop yang dilawan tidak menambah Wins (server menganggap battle friendly); untuk farm Wins pakai wild biasa.",
-        "Kalau muncul 'battle ditolak server', matikan Brutal, turunkan zone, atau rejoin. Watchdog akan stop farm kalau InBattle nyangkut >17s."
+        "Kalau muncul 'battle ditolak server', matikan Brutal, turunkan zone, atau rejoin. Watchdog akan stop farm kalau InBattle nyangkut >17s.",
+        "Untuk farm tercepat yang stabil: Mode cepat ON, Brutal OFF, Loop drop & fight pet OFF.",
+        "Brutal ON bisa menghasilkan battle ditolak; kalau itu terjadi, matikan Brutal lalu rejoin."
       ],
       "price": 5000,
       "file": "ipuy-bfa.lua"
