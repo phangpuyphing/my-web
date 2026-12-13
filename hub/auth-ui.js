@@ -58,7 +58,8 @@
         html += '<label class="field-inline">Gratis dari <input type="datetime-local" class="admin-free-from" value="' + esc(freeFrom) + '" /></label>';
         html += '<label class="field-inline">Gratis sampai <input type="datetime-local" class="admin-free-until" value="' + esc(freeUntil) + '" /></label>';
         html += '<label class="chk"><input type="checkbox" class="admin-hide"' + (hidden ? ' checked' : '') + '> Sembunyikan</label>';
-        html += '<button type="button" class="btn primary admin-save">Simpan</button>';
+        html += '<button type="button" class="btn primary admin-save">Simpan</button> ';
+        html += '<button type="button" class="btn ghost admin-free-reset">Hapus gratis</button>';
         html += '</div>';
       });
       box.innerHTML = status + warn + html;
@@ -89,6 +90,12 @@
         fromEl.addEventListener('change', save);
         untilEl.addEventListener('change', save);
         if (saveBtn) saveBtn.addEventListener('click', save);
+        var resetBtn = row.querySelector('.admin-free-reset');
+        if (resetBtn) resetBtn.addEventListener('click', function () {
+          fromEl.value = '';
+          untilEl.value = '';
+          save();
+        });
       });
     }).catch(function (e) {
       box.innerHTML = '<p class="admin-empty">Gagal memuat: ' + esc(e && e.message ? e.message : e) + '</p>';
