@@ -7,7 +7,7 @@
       "game": "Battle For Animals",
       "gameUrl": "https://www.roblox.com/id/games/101364152068458/Battle-For-Animals",
       "category": "Utility",
-      "version": "2.5.9",
+      "version": "2.6.1",
       "updated": "2026-12-14",
       "description": "Battle For Animals: tracker Limited UGC lengkap, auto farm wins, auto claim reward, dan server hop pintar.",
       "image": "https://tr.rbxcdn.com/180DAY-f96321182a49a345fc41130df978b6e0/512/512/Image/Png/noFilter",
@@ -33,7 +33,11 @@
         "Teleport/move dan polling strike window lebih cepat",
         "Mode normal tetap tersedia jika server menolak battle terlalu cepat",
         "Potato Mode: turunkan kualitas grafis, matikan shadow/post-effect/partikel untuk device kentang",
-        "Tombol Bersihkan efek baru untuk partikel yang muncul setelah Potato Mode aktif"
+        "Tombol Bersihkan efek baru untuk partikel yang muncul setelah Potato Mode aktif",
+        "Farm anti-stuck: wild yang sedang InBattle/reserved dilewati, watchdog Flee kalau InBattle nyangkut",
+        "Loop drop & fight pet (opsional): menang -> drop pet -> lawan pet drop (tidak menambah Wins)",
+        "Mode Brutal eksperimental: hit/jeda lebih cepat, bisa ditolak server",
+        "Deteksi otomatis target: prioritas dropped pet yang punya BattlePrompt"
       ],
       "notes": [
         "Script berbayar dan hanya untuk akun yang sudah membeli. Dilarang membagikan link/script ke orang lain — mohon hargai admin.",
@@ -41,7 +45,9 @@
         "Login dulu supaya tombol Salin muncul setelah akses diberikan.",
         "Auto farm memakai alur battle resmi game. Biarkan window Roblox tetap terbuka agar anti-AFK bekerja.",
         "Aktifkan Mode cepat di tab FARM. Jika muncul 'battle ditolak server', matikan mode cepat atau turunkan zone.",
-        "Potato Mode hanya mengubah grafis di client (shadow, post-effect, partikel) dan bisa dikembalikan lewat toggle OFF."
+        "Potato Mode hanya mengubah grafis di client (shadow, post-effect, partikel) dan bisa dikembalikan lewat toggle OFF.",
+        "Pet drop yang dilawan tidak menambah Wins (server menganggap battle friendly); untuk farm Wins pakai wild biasa.",
+        "Kalau muncul 'battle ditolak server', matikan Brutal, turunkan zone, atau rejoin. Watchdog akan stop farm kalau InBattle nyangkut >17s."
       ],
       "price": 5000,
       "file": "ipuy-bfa.lua"
