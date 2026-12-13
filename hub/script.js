@@ -78,6 +78,37 @@ function canUse(s) {
   return false;
 }
 
+function pad2(n) { return String(n).padStart(2, "0"); }
+
+function formatRemaining(ms) {
+  var s = Math.max(0, Math.floor(ms / 1000));
+  var d = Math.floor(s / 86400); s %= 86400;
+  var h = Math.floor(s / 3600); s %= 3600;
+  var m = Math.floor(s / 60);
+  var sec = s % 60;
+  return (d > 0 ? d + "h " : "") + pad2(h) + ":" + pad2(m) + ":" + pad2(sec);
+}
+
+function updateFreeCountdowns() {
+  var expired = false;
+  document.querySelectorAll(".free-countdown").forEach(function (el) {
+    var until = Date.parse(el.getAttribute("data-until"));
+    if (isNaN(until)) return;
+    var ms = until - Date.now();
+    if (ms <= 0) {
+      el.textContent = "GRATIS BERAKHIR";
+      expired = true;
+    } else {
+      el.textContent = "GRATIS " + formatRemaining(ms) + " LAGI";
+    }
+  });
+  if (expired && !window.__freeExpiredReload) {
+    window.__freeExpiredReload = true;
+    setTimeout(function () { window.__freeExpiredReload = false; }, 5000);
+    load(false);
+  }
+}
+
 function fmtPrice(s) {
   if (s.price == null || s.price === "") return "";
   var n = Number(s.price);
@@ -117,6 +148,9 @@ function card(s) {
   var btnLabel = locked ? "Payment" : (hasChap ? "Pilih Chapter" : "Salin");
   var btnClass = locked ? "btn pay" : "btn primary";
   var freeNow = isFreeNow(s);
+  var freeBadge = (freeNow && s.freeUntil)
+    ? '<span class="tag free-countdown" data-until="' + s.freeUntil + '"></span>'
+    : "";
   var priceLabel = s.paid ? (freeNow ? "GRATIS" : fmtPrice(s)) : "";
   var a = document.createElement("article");
   a.className = "card";
@@ -124,7 +158,7 @@ function card(s) {
     media +
     '<div class="card-top"><div class="icon">' + initial + '</div>' +
       '<div><h3>' + s.name + '</h3>' + gameEl + '</div></div>' +
-    '<div class="tags"><span class="type-badge ' + type + '">' + TYPE_LABEL[type] + '</span>' + (s.paid ? (freeNow ? '<span class="tag free">FREE</span>' : '<span class="tag paid">PAID</span>') : '') + tags + '</div>' +
+    '<div class="tags"><span class="type-badge ' + type + '">' + TYPE_LABEL[type] + '</span>' + (s.paid ? (freeNow ? '<span class="tag free">FREE</span>' : '<span class="tag paid">PAID</span>') : '') + freeBadge + tags + '</div>' +
     '<p>' + (s.description || "") + '</p>' +
     '<div class="card-foot"><span class="ver">v' + (s.version || "1.0") + ' · ' + timeAgo(s.updated) + '</span>' +
       (priceLabel ? '<span class="price">' + priceLabel + '</span>' : '') +
@@ -359,6 +393,8 @@ el("refresh").addEventListener("click", function () { load(true); });
 
 load(true);
 setInterval(function () { load(false); }, 45000);
+setInterval(updateFreeCountdowns, 1000);
+updateFreeCountdowns();
 
 var nav = document.querySelector(".nav");
 window.addEventListener("scroll", function () {
