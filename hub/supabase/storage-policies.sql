@@ -16,8 +16,12 @@ using (
     or exists (
       select 1
       from public.entitlements e
+      left join public.script_overrides o on o.script_id = e.script_id
       where e.user_id = auth.uid()
-        and e.script_id = split_part(storage.objects.name, '.', 1)
+        and (
+          e.script_id = split_part(storage.objects.name, '.', 1)
+          or o.file = storage.objects.name
+        )
     )
   )
 );
