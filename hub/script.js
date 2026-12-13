@@ -49,6 +49,7 @@ function loaderFor(s) {
 }
 
 function copyLoader(s) {
+  if (!canUse(s)) { openPayment(s); return; }
   var p = (window.HUB_AUTH && HUB_AUTH.loaderForAsync)
     ? HUB_AUTH.loaderForAsync(s)
     : Promise.resolve(loaderFor(s));
@@ -98,6 +99,14 @@ function updateFreeCountdowns() {
     if (ms <= 0) {
       el.textContent = "GRATIS BERAKHIR";
       expired = true;
+      var card = el.closest(".card");
+      if (card) {
+        var btn = card.querySelector(".btn");
+        if (btn) {
+          btn.textContent = "Payment";
+          btn.className = "btn pay";
+        }
+      }
     } else {
       el.textContent = "GRATIS " + formatRemaining(ms) + " LAGI";
     }
