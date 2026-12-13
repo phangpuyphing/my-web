@@ -26,7 +26,14 @@
     if (!el) return;
     var user = (HUB_AUTH.getUser && HUB_AUTH.getUser()) || null;
     var isAdmin = !!(HUB_AUTH.isAdmin && HUB_AUTH.isAdmin());
-    el.innerHTML = "Login: <b>" + esc(user ? (user.email || user.id) : "-") + "</b> · Admin: <b>" + (isAdmin ? "ya" : "TIDAK") + "</b> · UI v14 · Auth v" + (HUB_AUTH.version || "?");
+    el.innerHTML = "Login: <b>" + esc(user ? (user.email || user.id) : "-") + "</b> · Admin: <b>" + (isAdmin ? "ya" : "TIDAK") + "</b> · UI v16 · Auth v" + (HUB_AUTH.version || "?");
+  }
+
+  function setSaveState(text, isErr) {
+    var el = $("adminSaveState");
+    if (!el) return;
+    el.textContent = text || "";
+    el.className = "form-msg" + (isErr ? " err" : text ? " ok" : "");
   }
 
   function openAuth() { if ($("authModal")) $("authModal").hidden = false; }
@@ -79,19 +86,37 @@
         var untilEl = row.querySelector('.admin-free-until');
         var saveBtn = row.querySelector('.admin-save');
         function save() {
-          var val = (priceEl.value || '').trim();
-          var priceVal = val === '' ? null : Number(val);
-          if (priceVal != null && (isNaN(priceVal) || priceVal < 0)) { toast('Harga tidak valid'); return; }
-          var fromVal = fromEl.value ? new Date(fromEl.value).toISOString() : null;
-          var untilVal = untilEl.value ? new Date(untilEl.value).toISOString() : null;
-          if (fromVal && untilVal && new Date(untilVal) <= new Date(fromVal)) { toast('Waktu gratis tidak valid'); return; }
-          HUB_AUTH.saveOverride(sid, { price: priceVal, hidden: hideEl.checked, file: s.file, free_from: fromVal, free_until: untilVal }).then(function (res) {
-            if (res && res.error) { var em = 'Gagal simpan: ' + res.error.message; toast(em); try { alert(em); } catch (e) {} if (typeof renderScriptEditor === 'function') renderScriptEditor(); return; }
-            toast('Pengaturan disimpan');
-            if (window.HUB_RELOAD) HUB_RELOAD();
-            row.classList.add('saved');
-            setTimeout(function () { row.classList.remove('saved'); }, 1200);
-          });
+          try {
+            var val = (priceEl.value || '').trim();
+            var priceVal = val === '' ? null : Number(val);
+            if (priceVal != null && (isNaN(priceVal) || priceVal < 0)) { toast('Harga tidak valid'); setSaveState('Gagal: harga tidak valid', true); return; }
+            var fromVal = fromEl.value ? new Date(fromEl.value).toISOString() : null;
+            var untilVal = untilEl.value ? new Date(untilEl.value).toISOString() : null;
+            if (fromVal && untilVal && new Date(untilVal) <= new Date(fromVal)) { toast('Waktu gratis tidak valid'); setSaveState('Gagal: waktu gratis tidak valid', true); return; }
+            setSaveState('Menyimpan ' + sid + '...', false);
+            HUB_AUTH.saveOverride(sid, { price: priceVal, hidden: hideEl.checked, file: s.file, free_from: fromVal, free_until: untilVal }).then(function (res) {
+              if (res && res.error) {
+                var em = 'Gagal simpan: ' + res.error.message;
+                toast(em);
+                setSaveState(em, true);
+                try { alert(em); } catch (e) {}
+                if (typeof renderScriptEditor === 'function') renderScriptEditor();
+                return;
+              }
+              var d = (res && res.data) || {};
+              setSaveState('Tersimpan: hidden=' + d.hidden + ', free_until=' + (d.free_until || '-') + ', updated=' + (d.updated_at || '-'), false);
+              toast('Pengaturan disimpan');
+              if (window.HUB_RELOAD) HUB_RELOAD();
+              row.classList.add('saved');
+              setTimeout(function () { row.classList.remove('saved'); }, 1200);
+            }).catch(function (e) {
+              var em = 'Gagal simpan: ' + ((e && e.message) ? e.message : e);
+              toast(em); setSaveState(em, true);
+            });
+          } catch (e) {
+            var em = 'Gagal simpan: ' + ((e && e.message) ? e.message : e);
+            toast(em); setSaveState(em, true);
+          }
         }
         priceEl.addEventListener('change', save);
         hideEl.addEventListener('change', save);
