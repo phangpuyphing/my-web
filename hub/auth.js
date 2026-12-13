@@ -153,26 +153,89 @@
     });
   }
 
+  function apiUrl(path) {
+    return String(CFG.SUPABASE_URL || "").replace(/\/$/, "") + "/rest/v1/" + path;
+  }
+
+  function restHeaders(extra) {
+    var h = {
+      apikey: CFG.SUPABASE_ANON_KEY,
+      Authorization: "Bearer " + (state.token || CFG.SUPABASE_ANON_KEY)
+    };
+    Object.keys(extra || {}).forEach(function (k) { h[k] = extra[k]; });
+    return h;
+  }
+
+  function freshToken() {
+    if (client && client.auth && client.auth.getSession) {
+      return client.auth.getSession().then(function (r) {
+        var s = r && r.data ? r.data.session : null;
+        if (s) {
+          state.token = s.access_token;
+          state.user = s.user || state.user;
+        }
+        return state.token;
+      }).catch(function () { return state.token; });
+    }
+    return Promise.resolve(state.token);
+  }
+
   function listOverrides() {
     return whenReady().then(function () {
-      if (!client) return { data: [] };
-      return client.from("script_overrides").select("script_id,price,hidden,file,free_from,free_until")
-        .then(function (r) {
-          if (!r.error) return r;
-          return client.from("script_overrides").select("script_id,price,hidden");
+      if (!CFG.SUPABASE_URL || !CFG.SUPABASE_ANON_KEY) return { data: [] };
+      var opts = { headers: restHeaders({ Accept: "application/json" }), cache: "no-store" };
+      function read(url) {
+        return fetch(url, opts).then(function (r) {
+          if (!r.ok) return null;
+          return r.json();
         });
+      }
+      return read(apiUrl("script_overrides?select=script_id,price,hidden,file,free_from,free_until"))
+        .then(function (data) {
+          if (data) return { data: data, fallback: false };
+          return read(apiUrl("script_overrides?select=script_id,price,hidden"))
+            .then(function (d2) { return { data: d2 || [], fallback: true }; });
+        })
+        .catch(function () { return { data: [], fallback: true }; });
     });
   }
 
   function saveOverride(scriptId, patch) {
-    if (!client) return Promise.resolve({ error: { message: "Supabase belum dikonfigurasi" } });
-    var row = { script_id: scriptId, updated_at: new Date().toISOString() };
-    if (patch && patch.price !== undefined) row.price = patch.price;
-    if (patch && patch.hidden !== undefined) row.hidden = !!patch.hidden;
-    if (patch && patch.file !== undefined) row.file = patch.file || null;
-    if (patch && patch.free_from !== undefined) row.free_from = patch.free_from || null;
-    if (patch && patch.free_until !== undefined) row.free_until = patch.free_until || null;
-    return client.from("script_overrides").upsert(row);
+    if (!CFG.SUPABASE_URL || !CFG.SUPABASE_ANON_KEY) {
+      return Promise.resolve({ error: { message: "Supabase belum dikonfigurasi" } });
+    }
+    return whenReady().then(freshToken).then(function (token) {
+      if (!token) return { error: { message: "Sesi login tidak ditemukan. Masuk ulang sebagai admin." } };
+      var row = { script_id: scriptId, updated_at: new Date().toISOString() };
+      if (patch && patch.price !== undefined) row.price = patch.price;
+      if (patch && patch.hidden !== undefined) row.hidden = !!patch.hidden;
+      if (patch && patch.file !== undefined) row.file = patch.file || null;
+      if (patch && patch.free_from !== undefined) row.free_from = patch.free_from || null;
+      if (patch && patch.free_until !== undefined) row.free_until = patch.free_until || null;
+      return fetch(apiUrl("script_overrides?on_conflict=script_id"), {
+        method: "POST",
+        headers: restHeaders({
+          "Content-Type": "application/json",
+          Prefer: "resolution=merge-duplicates,return=representation"
+        }),
+        body: JSON.stringify(row)
+      }).then(function (r) {
+        return r.text().then(function (txt) {
+          var data = null;
+          try { data = txt ? JSON.parse(txt) : null; } catch (e) {}
+          if (!r.ok) {
+            var msg = (data && (data.message || (Array.isArray(data) && data[0] && data[0].message))) || ("HTTP " + r.status);
+            return { error: { message: msg } };
+          }
+          if (!Array.isArray(data) || !data.length) {
+            return { error: { message: "Tidak tersimpan. Akun ini bukan admin atau sesi sudah habis." } };
+          }
+          return { data: data[0] };
+        });
+      });
+    }).catch(function (e) {
+      return { error: { message: (e && e.message) ? e.message : String(e) } };
+    });
   }
 
   function listUsers() {
