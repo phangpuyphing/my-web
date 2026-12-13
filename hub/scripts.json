@@ -282,7 +282,7 @@
       "game": "Create Your Avatar",
       "gameUrl": "https://www.roblox.com/games/138025674325940/Create-Your-Avatar",
       "category": "Utility",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "updated": "2026-12-13",
       "description": "Create Your Avatar: helper Free UGC — auto claim quest, auto try-on katalog untuk points, target UGC, auto buy saat poin cukup, plus thumbnail/Copy ID/Copy Link.",
       "image": "https://tr.rbxcdn.com/180DAY-2f374debd52185af34ccb9283a1a582a/512/512/Image/Png/noFilter",
@@ -339,7 +339,11 @@
         "Tidak ada PromptPurchase/Robux; pembelian UGC hanya memakai Points",
         "Snipe restock: stok dicek tiap 2 detik dan dicek ulang tepat sebelum beli",
         "Retry BuyShopItem tiap 1,5 detik saat poin + playtime + stok siap",
-        "Aman dari rate limit server (GetPointShop 2/detik, BuyShopItem 1/detik)"
+        "Aman dari rate limit server (GetPointShop 2/detik, BuyShopItem 1/detik)",
+        "Auto-confirm prompt 0 Robux (switch ON/OFF) seperti script KO/GD",
+        "Tombol Claim Now untuk coba beli manual tanpa menunggu auto farm",
+        "Sniper stok 0,75 detik + retry beli 1,5 detik",
+        "Auto-confirm hanya mengklik prompt Roblox 0 R$, tidak membeli Robux"
       ],
       "notes": [
         "Script berbayar dan hanya untuk akun yang sudah membeli. Dilarang membagikan link/script ke orang lain — mohon hargai admin.",
@@ -357,7 +361,8 @@
         "Server hanya menambah progress emote untuk asset emote marketplace yang belum pernah dipakai; nama built-in seperti 'Wave' diabaikan.",
         "Akun baru: file tracking outfit/emote dibuat otomatis saat pertama jalan; outfit pribadi tidak pernah dihapus.",
         "Jika avatar masih R6, emote marketplace tidak dihitung game sampai rig diganti ke R15.",
-        "Restock stok diatur game (PointShopConfig StockSeconds=20, MinSlots=4); script hanya memantau dan membeli saat stok tersedia."
+        "Restock stok diatur game (PointShopConfig StockSeconds=20, MinSlots=4); script hanya memantau dan membeli saat stok tersedia.",
+        "Auto-confirm memakai VirtualInputManager untuk klik tombol Buy/Get/Confirm pada prompt Roblox; tidak ada PromptPurchase dari script."
       ],
       "price": 5000,
       "file": "ipuy-avatar-ugc.lua"
