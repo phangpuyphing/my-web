@@ -377,8 +377,8 @@
       "game": "Find the Seasouls (Advent Calendar 2026)",
       "gameUrl": "https://www.roblox.com/games/97513590761401/Find-the-Seasouls",
       "category": "Utility",
-      "version": "1.9.9",
-      "updated": "2026-12-13",
+      "version": "1.10.0",
+      "updated": "2026-12-14",
       "description": "IPUY Seasols: helper Advent Calendar Find the Seasouls — tracker UGC harian (thumbnail, stock, ID, copy), highlight ornament, auto fly/noclip, auto pasang, auto star, door GUI, auto claim.",
       "image": "https://tr.rbxcdn.com/180DAY-791385d468f8fef009b5b762c1a030fa/512/512/Image/Png/noFilter",
       "paid": true,
@@ -415,7 +415,8 @@
         "Auto Fly ke ornament terdekat (manual WASD tetap bisa menimpa)",
         "Auto Fly dibatasi 150 stud + speed auto 60 agar tidak kepental",
         "Auto jalan tidak mengejar target >200 stud (anti keluar lobby)",
-        "Panel Syarat UGC (join group, like game, claim)"
+        "Panel Syarat UGC (join group, like game, claim)",
+        "Auto claim pantau stok UGC tiap ~6 detik + kirim CanjearUGC langsung"
       ],
       "notes": [
         "UGC Advent harian dan stock terbatas. Thumbnail/stock auto update saat UGC keluar.",
