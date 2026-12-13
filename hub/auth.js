@@ -236,26 +236,52 @@
       if (patch && patch.file !== undefined) row.file = patch.file || null;
       if (patch && patch.free_from !== undefined) row.free_from = patch.free_from || null;
       if (patch && patch.free_until !== undefined) row.free_until = patch.free_until || null;
-      return fetch(apiUrl("script_overrides?on_conflict=script_id"), {
+      function directSave() {
+        return fetch(apiUrl("script_overrides?on_conflict=script_id"), {
+          method: "POST",
+          headers: restHeaders({
+            "Content-Type": "application/json",
+            Prefer: "resolution=merge-duplicates,return=representation"
+          }),
+          body: JSON.stringify(row)
+        }).then(function (r) {
+          return r.text().then(function (txt) {
+            var data = null;
+            try { data = txt ? JSON.parse(txt) : null; } catch (e) {}
+            if (!r.ok) {
+              var msg = (data && (data.message || (Array.isArray(data) && data[0] && data[0].message))) || ("HTTP " + r.status);
+              return { error: { message: msg } };
+            }
+            if (!Array.isArray(data) || !data.length) {
+              return { error: { message: "Tidak tersimpan. Akun ini bukan admin atau sesi sudah habis." } };
+            }
+            return { data: data[0] };
+          });
+        });
+      }
+
+      return fetch(apiUrl("rpc/admin_save_override"), {
         method: "POST",
-        headers: restHeaders({
-          "Content-Type": "application/json",
-          Prefer: "resolution=merge-duplicates,return=representation"
-        }),
-        body: JSON.stringify(row)
+        headers: restHeaders({ "Content-Type": "application/json" }),
+        body: JSON.stringify({
+          p_script_id: row.script_id,
+          p_price: row.price === undefined ? null : row.price,
+          p_hidden: row.hidden === undefined ? false : row.hidden,
+          p_file: row.file === undefined ? null : row.file,
+          p_free_from: row.free_from === undefined ? null : row.free_from,
+          p_free_until: row.free_until === undefined ? null : row.free_until
+        })
       }).then(function (r) {
         return r.text().then(function (txt) {
           var data = null;
           try { data = txt ? JSON.parse(txt) : null; } catch (e) {}
-          if (!r.ok) {
-            var msg = (data && (data.message || (Array.isArray(data) && data[0] && data[0].message))) || ("HTTP " + r.status);
-            return { error: { message: msg } };
-          }
-          if (!Array.isArray(data) || !data.length) {
-            return { error: { message: "Tidak tersimpan. Akun ini bukan admin atau sesi sudah habis." } };
-          }
-          return { data: data[0] };
+          if (r.ok) return { data: data };
+          if (r.status === 404) return { fallback: true };
+          return { error: { message: (data && data.message) || ("HTTP " + r.status) } };
         });
+      }).then(function (res) {
+        if (res.fallback) return directSave();
+        return res;
       });
     }).catch(function (e) {
       return { error: { message: (e && e.message) ? e.message : String(e) } };
