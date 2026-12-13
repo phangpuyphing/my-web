@@ -67,7 +67,7 @@
           var fromVal = fromEl.value ? new Date(fromEl.value).toISOString() : null;
           var untilVal = untilEl.value ? new Date(untilEl.value).toISOString() : null;
           if (fromVal && untilVal && new Date(untilVal) <= new Date(fromVal)) { toast('Waktu gratis tidak valid'); return; }
-          HUB_AUTH.saveOverride(sid, { price: priceVal, hidden: hideEl.checked, free_from: fromVal, free_until: untilVal }).then(function (res) {
+          HUB_AUTH.saveOverride(sid, { price: priceVal, hidden: hideEl.checked, file: s.file, free_from: fromVal, free_until: untilVal }).then(function (res) {
             if (res && res.error) { toast('Gagal: ' + res.error.message); return; }
             toast('Pengaturan disimpan');
             if (window.HUB_RELOAD) HUB_RELOAD();
