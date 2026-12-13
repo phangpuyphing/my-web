@@ -370,6 +370,49 @@
       ],
       "price": 5000,
       "file": "ipuy-avatar-ugc.lua"
+    },
+    {
+      "id": "ipuy-xmas",
+      "name": "Find the Seasouls - Advent UGC Helper",
+      "game": "Find the Seasouls (Advent Calendar 2026)",
+      "gameUrl": "https://www.roblox.com/games/97513590761401/Find-the-Seasouls",
+      "category": "Utility",
+      "version": "1.8.0",
+      "updated": "2026-12-13",
+      "description": "Helper Advent Calendar: tracker UGC harian (thumbnail, nama, stock, Asset ID, Copy ID/Link), highlight 20 ornament, auto fly + noclip, auto pasang di tree, auto star, door GUI, dan auto claim UGC.",
+      "image": "https://tr.rbxcdn.com/180DAY-791385d468f8fef009b5b762c1a030fa/512/512/Image/Png/noFilter",
+      "paid": true,
+      "price": 5000,
+      "file": "ipuy-xmas.lua",
+      "type": "ugc",
+      "tags": [
+        "find the seasouls",
+        "advent calendar",
+        "ugc",
+        "ornament",
+        "seasouls",
+        "auto farm",
+        "xmas"
+      ],
+      "features": [
+        "Tracker UGC harian: thumbnail, nama, stock, Asset ID, Copy ID, Copy Link",
+        "Auto deteksi hari Advent (AdvientoDiaActivo + XmasQuestTrees)",
+        "Highlight ornament yang sedang muncul",
+        "Auto Fly manual (BodyVelocity + BodyGyro), Noclip, speed max 100",
+        "Auto kembali ke pohon (DeliveryCircle) untuk pasang ornament",
+        "Auto star setelah 20 ornament terpasang",
+        "Door GUI: status open / SOLD / locked, sold & locked tidak bisa dipilih",
+        "Auto buka door open + sniper hari baru",
+        "Auto claim UGC lewat ClaimButton popup Advent",
+        "Anti-AFK"
+      ],
+      "notes": [
+        "Script berbayar. Upload file ke bucket paid-scripts dengan nama ipuy-xmas.lua.",
+        "UGC Advent harian dan stock terbatas. Thumbnail/stock auto update saat UGC keluar.",
+        "Ornament keluar satu per satu dari server (Intervalo 120 detik), tidak bisa dipercepat script.",
+        "Kalau door SOLD/LOCKED, tidak ada ornament yang bisa diambil. Tunggu door berikutnya.",
+        "Fly memakai kecepatan terbatas max 100 supaya lebih aman dari anti-cheat. Tanpa teleport."
+      ]
     }
   ]
 }
