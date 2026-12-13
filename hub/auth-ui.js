@@ -29,6 +29,16 @@
     el.innerHTML = "Login: <b>" + esc(user ? (user.email || user.id) : "-") + "</b> · Admin: <b>" + (isAdmin ? "ya" : "TIDAK") + "</b> · UI v18 · Auth v" + (HUB_AUTH.version || "?");
   }
 
+  function filterAdminScripts() {
+    var box = $("adminScripts");
+    if (!box) return;
+    var q = (($("adminScriptSearch") && $("adminScriptSearch").value) || "").toLowerCase().trim();
+    box.querySelectorAll(".admin-script-row").forEach(function (row) {
+      var hay = (row.getAttribute("data-search") || "").toLowerCase();
+      row.style.display = (!q || hay.indexOf(q) !== -1) ? "" : "none";
+    });
+  }
+
   function setSaveState(text, isErr) {
     var el = $("adminSaveState");
     if (!el) return;
@@ -67,7 +77,8 @@
         var hidden = !!o.hidden;
         var freeFrom = toLocalInput(o.free_from);
         var freeUntil = toLocalInput(o.free_until);
-        html += '<div class="admin-script-row" data-sid="' + esc(s.id) + '">';
+        var hay = ((s.name || '') + ' ' + (s.game || '') + ' ' + s.id).toLowerCase();
+        html += '<div class="admin-script-row" data-sid="' + esc(s.id) + '" data-search="' + esc(hay) + '">';
         html += '<div class="admin-script-name"><b>' + esc(s.name) + '</b><span>' + esc(s.id) + (s.paid ? ' · PAID' : '') + '</span></div>';
         html += '<label class="field-inline">Harga <input type="number" class="admin-price-input" min="0" step="500" value="' + esc(price) + '" placeholder="-" /></label>';
         html += '<label class="field-inline">Gratis dari <input type="datetime-local" class="admin-free-from" value="' + esc(freeFrom) + '" /></label>';
@@ -78,6 +89,7 @@
         html += '</div>';
       });
       box.innerHTML = warn + html;
+      filterAdminScripts();
       box.querySelectorAll('.admin-script-row').forEach(function (row) {
         var sid = row.getAttribute('data-sid');
         var script = null;
@@ -205,6 +217,7 @@
     if ($("adminClose")) $("adminClose").addEventListener("click", closeAdmin);
     if ($("adminBtn")) $("adminBtn").addEventListener("click", openAdmin);
     if ($("adminSearch")) $("adminSearch").addEventListener("input", renderAdmin);
+    if ($("adminScriptSearch")) $("adminScriptSearch").addEventListener("input", filterAdminScripts);
 
     if ($("btnLogin")) $("btnLogin").addEventListener("click", function () {
       var email = ($("authEmail").value || "").trim();
