@@ -61,8 +61,19 @@ function copyLoader(s) {
   });
 }
 
+function isFreeNow(s) {
+  if (!s) return false;
+  var now = Date.now();
+  var from = s.freeFrom ? Date.parse(s.freeFrom) : NaN;
+  var until = s.freeUntil ? Date.parse(s.freeUntil) : NaN;
+  if (!isNaN(from) && now < from) return false;
+  if (!isNaN(until) && now <= until) return true;
+  return false;
+}
+
 function canUse(s) {
   if (!s.paid) return true;
+  if (isFreeNow(s)) return true;
   if (window.HUB_AUTH) return HUB_AUTH.hasAccess(s);
   return false;
 }
@@ -105,14 +116,15 @@ function card(s) {
   var locked = !canUse(s);
   var btnLabel = locked ? "Payment" : (hasChap ? "Pilih Chapter" : "Salin");
   var btnClass = locked ? "btn pay" : "btn primary";
-  var priceLabel = s.paid ? fmtPrice(s) : "";
+  var freeNow = isFreeNow(s);
+  var priceLabel = s.paid ? (freeNow ? "GRATIS" : fmtPrice(s)) : "";
   var a = document.createElement("article");
   a.className = "card";
   a.innerHTML =
     media +
     '<div class="card-top"><div class="icon">' + initial + '</div>' +
       '<div><h3>' + s.name + '</h3>' + gameEl + '</div></div>' +
-    '<div class="tags"><span class="type-badge ' + type + '">' + TYPE_LABEL[type] + '</span>' + (s.paid ? '<span class="tag paid">PAID</span>' : '') + tags + '</div>' +
+    '<div class="tags"><span class="type-badge ' + type + '">' + TYPE_LABEL[type] + '</span>' + (s.paid ? (freeNow ? '<span class="tag free">FREE</span>' : '<span class="tag paid">PAID</span>') : '') + tags + '</div>' +
     '<p>' + (s.description || "") + '</p>' +
     '<div class="card-foot"><span class="ver">v' + (s.version || "1.0") + ' · ' + timeAgo(s.updated) + '</span>' +
       (priceLabel ? '<span class="price">' + priceLabel + '</span>' : '') +
@@ -303,6 +315,8 @@ function applyOverrides(scripts, overrides) {
     var o = map[s.id];
     if (o) {
       if (o.price != null) s.price = o.price;
+      if (o.free_from !== undefined) s.freeFrom = o.free_from;
+      if (o.free_until !== undefined) s.freeUntil = o.free_until;
       s.hidden = !!o.hidden;
     }
     return s;
