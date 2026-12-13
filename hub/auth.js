@@ -97,8 +97,19 @@
   }
   function signOut() { if (client) return client.auth.signOut(); }
 
+  function isFreeNow(script) {
+    if (!script) return false;
+    var now = Date.now();
+    var from = script.freeFrom ? Date.parse(script.freeFrom) : NaN;
+    var until = script.freeUntil ? Date.parse(script.freeUntil) : NaN;
+    if (!isNaN(from) && now < from) return false;
+    if (!isNaN(until) && now <= until) return true;
+    return false;
+  }
+
   function hasAccess(script) {
     if (!script || !script.paid) return true;
+    if (isFreeNow(script)) return true;
     if (state.isAdmin) return true;
     return !!state.entitlements[script.id];
   }
@@ -138,7 +149,11 @@
   function listOverrides() {
     return whenReady().then(function () {
       if (!client) return { data: [] };
-      return client.from("script_overrides").select("script_id,price,hidden");
+      return client.from("script_overrides").select("script_id,price,hidden,free_from,free_until")
+        .then(function (r) {
+          if (!r.error) return r;
+          return client.from("script_overrides").select("script_id,price,hidden");
+        });
     });
   }
 
@@ -147,6 +162,8 @@
     var row = { script_id: scriptId, updated_at: new Date().toISOString() };
     if (patch && patch.price !== undefined) row.price = patch.price;
     if (patch && patch.hidden !== undefined) row.hidden = !!patch.hidden;
+    if (patch && patch.free_from !== undefined) row.free_from = patch.free_from || null;
+    if (patch && patch.free_until !== undefined) row.free_until = patch.free_until || null;
     return client.from("script_overrides").upsert(row);
   }
 
@@ -185,6 +202,7 @@
     init: init,
     onChange: onChange,
     hasAccess: hasAccess,
+    isFreeNow: isFreeNow,
     loaderFor: loaderFor,
     loaderForAsync: loaderForAsync,
     getUser: function () { return state.user; },
