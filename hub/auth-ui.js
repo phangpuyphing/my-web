@@ -7,6 +7,14 @@
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
     });
   }
+  function toLocalInput(iso) {
+    if (!iso) return "";
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return "";
+    function p(n) { return String(n).padStart(2, "0"); }
+    return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate())
+      + "T" + p(d.getHours()) + ":" + p(d.getMinutes());
+  }
   function setMsg(t, ok) {
     var m = $("authMsg");
     if (!m) return;
@@ -35,9 +43,13 @@
         var o = map[s.id] || {};
         var price = (o.price != null) ? o.price : (s.price != null ? s.price : "");
         var hidden = !!o.hidden;
+        var freeFrom = toLocalInput(o.free_from);
+        var freeUntil = toLocalInput(o.free_until);
         html += '<div class="admin-script-row" data-sid="' + esc(s.id) + '">';
         html += '<div class="admin-script-name"><b>' + esc(s.name) + '</b><span>' + esc(s.id) + (s.paid ? ' · PAID' : '') + '</span></div>';
         html += '<label class="field-inline">Harga <input type="number" class="admin-price-input" min="0" step="500" value="' + esc(price) + '" placeholder="-" /></label>';
+        html += '<label class="field-inline">Gratis dari <input type="datetime-local" class="admin-free-from" value="' + esc(freeFrom) + '" /></label>';
+        html += '<label class="field-inline">Gratis sampai <input type="datetime-local" class="admin-free-until" value="' + esc(freeUntil) + '" /></label>';
         html += '<label class="chk"><input type="checkbox" class="admin-hide"' + (hidden ? ' checked' : '') + '> Sembunyikan</label>';
         html += '</div>';
       });
@@ -46,11 +58,16 @@
         var sid = row.getAttribute('data-sid');
         var priceEl = row.querySelector('.admin-price-input');
         var hideEl = row.querySelector('.admin-hide');
+        var fromEl = row.querySelector('.admin-free-from');
+        var untilEl = row.querySelector('.admin-free-until');
         function save() {
           var val = (priceEl.value || '').trim();
           var priceVal = val === '' ? null : Number(val);
           if (priceVal != null && (isNaN(priceVal) || priceVal < 0)) { toast('Harga tidak valid'); return; }
-          HUB_AUTH.saveOverride(sid, { price: priceVal, hidden: hideEl.checked }).then(function (res) {
+          var fromVal = fromEl.value ? new Date(fromEl.value).toISOString() : null;
+          var untilVal = untilEl.value ? new Date(untilEl.value).toISOString() : null;
+          if (fromVal && untilVal && new Date(untilVal) <= new Date(fromVal)) { toast('Waktu gratis tidak valid'); return; }
+          HUB_AUTH.saveOverride(sid, { price: priceVal, hidden: hideEl.checked, free_from: fromVal, free_until: untilVal }).then(function (res) {
             if (res && res.error) { toast('Gagal: ' + res.error.message); return; }
             toast('Pengaturan disimpan');
             if (window.HUB_RELOAD) HUB_RELOAD();
@@ -58,6 +75,8 @@
         }
         priceEl.addEventListener('change', save);
         hideEl.addEventListener('change', save);
+        fromEl.addEventListener('change', save);
+        untilEl.addEventListener('change', save);
       });
     }).catch(function (e) {
       box.innerHTML = '<p class="admin-empty">Gagal memuat: ' + esc(e && e.message ? e.message : e) + '</p>';
