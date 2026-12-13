@@ -38,6 +38,9 @@
     HUB_AUTH.listOverrides().then(function (r) {
       var map = {};
       ((r && r.data) || []).forEach(function (o) { map[o.script_id] = o; });
+      var warn = (r && r.fallback)
+        ? '<p class="admin-empty" style="color:#ffb020">Kolom free_from / free_until belum ada di Supabase. Jalankan <code>hub/supabase/script-overrides.sql</code> di SQL Editor, lalu muat ulang halaman.</p>'
+        : "";
       var html = "";
       all.forEach(function (s) {
         var o = map[s.id] || {};
@@ -51,15 +54,17 @@
         html += '<label class="field-inline">Gratis dari <input type="datetime-local" class="admin-free-from" value="' + esc(freeFrom) + '" /></label>';
         html += '<label class="field-inline">Gratis sampai <input type="datetime-local" class="admin-free-until" value="' + esc(freeUntil) + '" /></label>';
         html += '<label class="chk"><input type="checkbox" class="admin-hide"' + (hidden ? ' checked' : '') + '> Sembunyikan</label>';
+        html += '<button type="button" class="btn primary admin-save">Simpan</button>';
         html += '</div>';
       });
-      box.innerHTML = html;
+      box.innerHTML = warn + html;
       box.querySelectorAll('.admin-script-row').forEach(function (row) {
         var sid = row.getAttribute('data-sid');
         var priceEl = row.querySelector('.admin-price-input');
         var hideEl = row.querySelector('.admin-hide');
         var fromEl = row.querySelector('.admin-free-from');
         var untilEl = row.querySelector('.admin-free-until');
+        var saveBtn = row.querySelector('.admin-save');
         function save() {
           var val = (priceEl.value || '').trim();
           var priceVal = val === '' ? null : Number(val);
@@ -71,12 +76,15 @@
             if (res && res.error) { toast('Gagal: ' + res.error.message); return; }
             toast('Pengaturan disimpan');
             if (window.HUB_RELOAD) HUB_RELOAD();
+            row.classList.add('saved');
+            setTimeout(function () { row.classList.remove('saved'); }, 1200);
           });
         }
         priceEl.addEventListener('change', save);
         hideEl.addEventListener('change', save);
         fromEl.addEventListener('change', save);
         untilEl.addEventListener('change', save);
+        if (saveBtn) saveBtn.addEventListener('click', save);
       });
     }).catch(function (e) {
       box.innerHTML = '<p class="admin-empty">Gagal memuat: ' + esc(e && e.message ? e.message : e) + '</p>';
