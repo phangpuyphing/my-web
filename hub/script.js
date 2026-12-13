@@ -167,7 +167,7 @@ function card(s) {
     media +
     '<div class="card-top"><div class="icon">' + initial + '</div>' +
       '<div><h3>' + s.name + '</h3>' + gameEl + '</div></div>' +
-    '<div class="tags"><span class="type-badge ' + type + '">' + TYPE_LABEL[type] + '</span>' + (s.paid ? (freeNow ? '<span class="tag free">FREE</span>' : '<span class="tag paid">PAID</span>') : '') + freeBadge + tags + '</div>' +
+    '<div class="tags"><span class="type-badge ' + type + '">' + TYPE_LABEL[type] + '</span>' + (s.paid ? (freeNow ? '<span class="tag free">FREE</span>' : '<span class="tag paid">PAID</span>') : '') + (s.hidden && window.HUB_AUTH && HUB_AUTH.isAdmin && HUB_AUTH.isAdmin() ? '<span class="tag" style="background:#7a4a00;color:#ffd28a">HIDDEN</span>' : '') + freeBadge + tags + '</div>' +
     '<p>' + (s.description || "") + '</p>' +
     '<div class="card-foot"><span class="ver">v' + (s.version || "1.0") + ' · ' + timeAgo(s.updated) + '</span>' +
       (priceLabel ? '<span class="price">' + priceLabel + '</span>' : '') +
@@ -379,7 +379,8 @@ function load(initial) {
         var overrides = (or && or.data) || [];
         scripts = applyOverrides(scripts, overrides);
         window.HUB_SCRIPTS_ALL = scripts;
-        var visible = scripts.filter(function (s) { return !s.hidden; });
+        var isAdmin = !!(window.HUB_AUTH && HUB_AUTH.isAdmin && HUB_AUTH.isAdmin());
+        var visible = scripts.filter(function (s) { return !s.hidden || isAdmin; });
         var sig = JSON.stringify(visible);
         var changed = sig !== STATE.sig;
         STATE.sig = sig;
@@ -417,6 +418,6 @@ window.HUB_RELOAD = function () { load(false); };
 window.HUB_TOAST = toast;
 if (window.HUB_AUTH) {
   HUB_AUTH.onChange(function () {
-    if (STATE.all.length) render();
+    load(false);
   });
 }
