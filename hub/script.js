@@ -355,12 +355,13 @@ function applyOverrides(scripts, overrides) {
   var map = {};
   (overrides || []).forEach(function (o) { map[o.script_id] = o; });
   return scripts.map(function (s) {
+    s.hidden = !!s.hidden;
     var o = map[s.id];
     if (o) {
       if (o.price != null) s.price = o.price;
-      if (o.free_from !== undefined) s.freeFrom = o.free_from;
-      if (o.free_until !== undefined) s.freeUntil = o.free_until;
-      s.hidden = !!o.hidden;
+      if (o.free_from !== undefined) s.freeFrom = o.free_from || s.freeFrom;
+      if (o.free_until !== undefined) s.freeUntil = o.free_until || s.freeUntil;
+      if (o.hidden !== undefined && o.hidden !== null) s.hidden = !!o.hidden;
     }
     return s;
   });
