@@ -377,7 +377,7 @@
       "game": "Find the Seasouls (Advent Calendar 2026)",
       "gameUrl": "https://www.roblox.com/games/97513590761401/Find-the-Seasouls",
       "category": "Utility",
-      "version": "1.9.0",
+      "version": "1.9.1",
       "updated": "2026-12-13",
       "description": "IPUY Seasols: helper Advent Calendar Find the Seasouls — tracker UGC harian (thumbnail, stock, ID, copy), highlight ornament, auto fly/noclip, auto pasang, auto star, door GUI, auto claim.",
       "image": "https://tr.rbxcdn.com/180DAY-791385d468f8fef009b5b762c1a030fa/512/512/Image/Png/noFilter",
@@ -407,7 +407,8 @@
         "Anti-AFK",
         "GUI UGC card menyatu di panel utama: thumbnail, nama, stock, Asset ID, Copy ID/Link",
         "Auto-scale UI untuk HP: panel mengecil dan reposisi otomatis",
-        "Tombol Scan UGC: cek nama, stock, dan Asset ID semua 24 door sekaligus"
+        "Tombol Scan UGC: cek nama, stock, dan Asset ID semua 24 door sekaligus",
+        "Hasil Scan UGC menyatu di panel utama; klik baris untuk ganti thumbnail, stock, Copy ID/Link"
       ],
       "notes": [
         "UGC Advent harian dan stock terbatas. Thumbnail/stock auto update saat UGC keluar.",
