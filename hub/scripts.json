@@ -90,7 +90,7 @@
       "game": "Fight A Pet And Ride It",
       "gameUrl": "https://www.roblox.com/games/86897854426926",
       "category": "Utility",
-      "version": "1.2.6",
+      "version": "1.2.7",
       "updated": "2026-12-14",
       "description": "Fight A Pet And Ride It: tracker Limited UGC lengkap, auto farm wins, latihan Strength otomatis, auto claim reward, dan server hop pintar.",
       "image": "https://tr.rbxcdn.com/180DAY-b723d885c2f95638d0732787268d44bc/512/512/Image/Png/noFilter",
@@ -125,7 +125,8 @@
         "Brutal: skip meter + hook Hud/Cam/Screen/Sfx/Blink, terverifikasi 10 battle / 25 detik",
         "Hook Rig/MonsterAnim/World sengaja tidak dipakai karena memperlambat battle",
         "Target farm: urut power terlemah, starter target & target InBattle/reserved dilewati",
-        "Filter Strength: tidak menyerang wild dengan power > 1.5x Strength supaya tidak kalah terus"
+        "Filter Strength: tidak menyerang wild dengan power > 1.5x Strength supaya tidak kalah terus",
+        "Auto latihan Strength 30 detik saat tidak ada wild yang bisa dikalahkan, lalu lanjut farm"
       ],
       "notes": [
         "Script berbayar dan hanya untuk akun yang sudah membeli. Dilarang membagikan link/script ke orang lain — mohon hargai admin.",
@@ -138,7 +139,8 @@
         "Kalau muncul banyak 'battle ditolak', otomatis balik ke Mode cepat.",
         "Batas kecepatan FAPR ada di window/hit server dan meter battle, bukan animasi. Brutal sudah off-peak; menambah hook 3D malah memperlambat.",
         "Kalau target terlemah sedang dipakai player lain, script otomatis pilih target terlemah berikutnya supaya tidak stuck.",
-        "Kalau muncul 'Tidak ada wild yang bisa dikalahkan', naikkan Strength lewat Latihan Strength atau tunggu wild lemah respawn."
+        "Kalau muncul 'Tidak ada wild yang bisa dikalahkan', naikkan Strength lewat Latihan Strength atau tunggu wild lemah respawn.",
+        "Strength naik otomatis lewat pull-up bar game; setelah cukup, farm kembali mengejar wild."
       ]
     },
     {
