@@ -420,7 +420,7 @@
       "game": "Find the Seasouls (Advent Calendar 2026)",
       "gameUrl": "https://www.roblox.com/games/97513590761401/Find-the-Seasouls",
       "category": "Utility",
-      "version": "1.11.5",
+      "version": "1.11.6",
       "updated": "2026-12-14",
       "description": "IPUY Seasols: helper Advent Calendar Find the Seasouls — tracker UGC harian (thumbnail, stock, ID, copy), highlight ornament, auto fly/noclip, auto pasang, auto star, door GUI, auto claim.",
       "image": "https://tr.rbxcdn.com/180DAY-791385d468f8fef009b5b762c1a030fa/512/512/Image/Png/noFilter",
@@ -461,7 +461,8 @@
         "Panel Syarat UGC (join group, like game, claim)",
         "Auto claim pantau stok UGC tiap ~6 detik + kirim CanjearUGC langsung",
         "Map San Borondon: mode Assist (highlight ornament + jarak, jalan manual, tanpa fly/noclip)",
-        "Tombol Assist: tunjuk ornament terdekat + arah (depan/kiri/kanan/atas) di map San Borondon"
+        "Tombol Assist: tunjuk ornament terdekat + arah (depan/kiri/kanan/atas) di map San Borondon",
+        "Tombol Assist sekarang bisa klik berulang: menunjuk ornament berikutnya (urut jarak) dari semua ornament yang muncul"
       ],
       "notes": [
         "UGC Advent harian dan stock terbatas. Thumbnail/stock auto update saat UGC keluar.",
