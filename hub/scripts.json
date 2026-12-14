@@ -7,7 +7,7 @@
       "game": "Battle For Animals",
       "gameUrl": "https://www.roblox.com/id/games/101364152068458/Battle-For-Animals",
       "category": "Utility",
-      "version": "2.7.2",
+      "version": "2.7.3",
       "updated": "2026-12-14",
       "description": "Battle For Animals: tracker Limited UGC lengkap, auto farm wins, auto claim reward, dan server hop pintar.",
       "image": "https://tr.rbxcdn.com/180DAY-f96321182a49a345fc41130df978b6e0/512/512/Image/Png/noFilter",
@@ -56,7 +56,8 @@
         "Tidak menunggu animasi end setelah ConfirmLanded; langsung pindah target",
         "Hook animasi kamera/screen/sfx: move, shake, impact, flash, banner, dll. di-no-op-kan",
         "Auto-fallback: Brutal ditolak 3x langsung pindah ke Mode cepat supaya win tetap masuk",
-        "Retry RequestStartBattle lebih singkat di Brutal supaya cepat terdeteksi"
+        "Retry RequestStartBattle lebih singkat di Brutal supaya cepat terdeteksi",
+        "Target farm: starter target dilewati dan target tidak diblacklist hanya karena cooldown server"
       ],
       "notes": [
         "Script berbayar dan hanya untuk akun yang sudah membeli. Dilarang membagikan link/script ke orang lain — mohon hargai admin.",
@@ -77,7 +78,8 @@
         "Server punya cooldown antar battle (~5 detik). Script tidak bisa menghapus cooldown itu; yang bisa di-skip hanya animasi client.",
         "Kalau butuh win sebanyak mungkin, biarkan farm berjalan; jangan spam brutal karena request ditolak dan win tidak masuk.",
         "Penyebab utama farm terasa lambat adalah cooldown server ~5 detik antar battle; script tidak bisa menghapus itu.",
-        "Kalau sudah banyak battle, server bisa throttle. Rejoin/server hop lalu jalankan ulang; auto farm resume."
+        "Kalau sudah banyak battle, server bisa throttle. Rejoin/server hop lalu jalankan ulang; auto farm resume.",
+        "Kalau target terlemah sedang dipakai player lain, script otomatis pilih target terlemah berikutnya supaya tidak stuck."
       ],
       "price": 5000,
       "file": "ipuy-bfa.lua"
@@ -88,7 +90,7 @@
       "game": "Fight A Pet And Ride It",
       "gameUrl": "https://www.roblox.com/games/86897854426926",
       "category": "Utility",
-      "version": "1.2.3",
+      "version": "1.2.5",
       "updated": "2026-12-14",
       "description": "Fight A Pet And Ride It: tracker Limited UGC lengkap, auto farm wins, latihan Strength otomatis, auto claim reward, dan server hop pintar.",
       "image": "https://tr.rbxcdn.com/180DAY-b723d885c2f95638d0732787268d44bc/512/512/Image/Png/noFilter",
@@ -121,7 +123,8 @@
         "Hook Blink + Cam + Screen + Sfx + Hud untuk mengurangi animasi",
         "Terverifikasi 10 battle / 25 detik di Brutal, auto farm tetap ON",
         "Brutal: skip meter + hook Hud/Cam/Screen/Sfx/Blink, terverifikasi 10 battle / 25 detik",
-        "Hook Rig/MonsterAnim/World sengaja tidak dipakai karena memperlambat battle"
+        "Hook Rig/MonsterAnim/World sengaja tidak dipakai karena memperlambat battle",
+        "Target farm: urut power terlemah, starter target & target InBattle/reserved dilewati"
       ],
       "notes": [
         "Script berbayar dan hanya untuk akun yang sudah membeli. Dilarang membagikan link/script ke orang lain — mohon hargai admin.",
@@ -132,7 +135,8 @@
         "Kalau battle terasa lambat, biasanya cooldown server; rejoin/server hop lalu jalankan ulang.",
         "Brutal memakai hit off-peak: damage per hit lebih kecil tapi jeda jauh lebih cepat.",
         "Kalau muncul banyak 'battle ditolak', otomatis balik ke Mode cepat.",
-        "Batas kecepatan FAPR ada di window/hit server dan meter battle, bukan animasi. Brutal sudah off-peak; menambah hook 3D malah memperlambat."
+        "Batas kecepatan FAPR ada di window/hit server dan meter battle, bukan animasi. Brutal sudah off-peak; menambah hook 3D malah memperlambat.",
+        "Kalau target terlemah sedang dipakai player lain, script otomatis pilih target terlemah berikutnya supaya tidak stuck."
       ]
     },
     {
