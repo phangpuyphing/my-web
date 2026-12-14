@@ -88,7 +88,7 @@
       "game": "Fight A Pet And Ride It",
       "gameUrl": "https://www.roblox.com/games/86897854426926",
       "category": "Utility",
-      "version": "1.2.1",
+      "version": "1.2.3",
       "updated": "2026-12-14",
       "description": "Fight A Pet And Ride It: tracker Limited UGC lengkap, auto farm wins, latihan Strength otomatis, auto claim reward, dan server hop pintar.",
       "image": "https://tr.rbxcdn.com/180DAY-b723d885c2f95638d0732787268d44bc/512/512/Image/Png/noFilter",
@@ -119,7 +119,9 @@
         "Auto farm resume otomatis setelah re-inject/rejoin",
         "Brutal: tidak menunggu puncak meter, hit secepatnya (lebih banyak battle per menit)",
         "Hook Blink + Cam + Screen + Sfx + Hud untuk mengurangi animasi",
-        "Terverifikasi 10 battle / 25 detik di Brutal, auto farm tetap ON"
+        "Terverifikasi 10 battle / 25 detik di Brutal, auto farm tetap ON",
+        "Brutal: skip meter + hook Hud/Cam/Screen/Sfx/Blink, terverifikasi 10 battle / 25 detik",
+        "Hook Rig/MonsterAnim/World sengaja tidak dipakai karena memperlambat battle"
       ],
       "notes": [
         "Script berbayar dan hanya untuk akun yang sudah membeli. Dilarang membagikan link/script ke orang lain — mohon hargai admin.",
@@ -129,7 +131,8 @@
         "Toggle auto farm hanya berubah kalau diklik manual atau script dijalankan ulang.",
         "Kalau battle terasa lambat, biasanya cooldown server; rejoin/server hop lalu jalankan ulang.",
         "Brutal memakai hit off-peak: damage per hit lebih kecil tapi jeda jauh lebih cepat.",
-        "Kalau muncul banyak 'battle ditolak', otomatis balik ke Mode cepat."
+        "Kalau muncul banyak 'battle ditolak', otomatis balik ke Mode cepat.",
+        "Batas kecepatan FAPR ada di window/hit server dan meter battle, bukan animasi. Brutal sudah off-peak; menambah hook 3D malah memperlambat."
       ]
     },
     {
