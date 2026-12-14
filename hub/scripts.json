@@ -90,7 +90,7 @@
       "game": "Fight A Pet And Ride It",
       "gameUrl": "https://www.roblox.com/games/86897854426926",
       "category": "Utility",
-      "version": "1.1.8",
+      "version": "1.1.9",
       "updated": "2026-12-14",
       "description": "Fight A Pet And Ride It: tracker Limited UGC lengkap, auto farm wins, latihan Strength otomatis, auto claim reward, dan server hop pintar.",
       "image": "https://tr.rbxcdn.com/180DAY-b723d885c2f95638d0732787268d44bc/512/512/Image/Png/noFilter",
@@ -113,13 +113,15 @@
         "Auto drop pet sebelum battle (biar tidak 'hands full')",
         "Auto claim reward Limited UGC + hadiah harian",
         "Server hop ke server paling sepi + auto hop",
-        "Anti AFK, setting tersimpan, panel 4 tab PC & mobile"
+        "Anti AFK, setting tersimpan, panel 4 tab PC & mobile",
+        "Auto farm tidak mati sendiri: gagal 6x jeda 8 detik lalu lanjut; auto resume setelah re-inject"
       ],
       "notes": [
         "Script berbayar dan hanya untuk akun yang sudah membeli. Dilarang membagikan link/script ke orang lain — mohon hargai admin.",
         "Klik Payment untuk membeli via WhatsApp; admin akan memberi akses ke akunmu.",
         "Auto farm berjalan setelah tutorial game selesai (OnboardingStage = Done).",
-        "Latihan Strength berguna untuk menaikkan damage sebelum farming zone lebih tinggi."
+        "Latihan Strength berguna untuk menaikkan damage sebelum farming zone lebih tinggi.",
+        "Toggle auto farm hanya berubah kalau diklik manual."
       ]
     },
     {
