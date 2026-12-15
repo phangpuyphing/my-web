@@ -472,6 +472,42 @@
         "Fly memakai kecepatan terbatas max 100 supaya lebih aman dari anti-cheat. Tanpa teleport.",
         "Masa gratis mengikuti jadwal yang ditentukan admin."
       ]
+    },
+    {
+      "id": "ipuy-cutafruit",
+      "name": "Cut a Fruit! - Free UGC Helper",
+      "game": "[FREE UGC] Cut a Fruit!",
+      "gameUrl": "https://www.roblox.com/games/93009544250034",
+      "category": "Utility",
+      "version": "1.0.0",
+      "updated": "2026-12-15",
+      "description": "Cut a Fruit!: helper task UGC — Invite All + Verify, Join Group, buka Like, Claim UGC, dan status task (Level, PlayTime, Invite, Group, Claimed).",
+      "image": "",
+      "tags": [
+        "cut a fruit",
+        "free ugc",
+        "ugc",
+        "invite",
+        "like",
+        "join"
+      ],
+      "type": "ugc",
+      "features": [
+        "Status task UGC: Level, PlayTime, Invite, Group, Claimed",
+        "Tombol Invite All + Verify (remote RequestUGCInviteVerify, selesai ±40s)",
+        "Tombol Join Group Merge Game! (649357111)",
+        "Tombol Like Game: buka halaman game + copy link",
+        "Tombol Claim UGC (semua / satu per satu) + pantau UGCClaimResult",
+        "Auto verify invite dan auto claim saat semua task siap",
+        "Anti-AFK + panel draggable + auto-scale HP"
+      ],
+      "notes": [
+        "GRATIS — tidak perlu payment, langsung Salin.",
+        "Invite verify dikirim ke server dan butuh ±40 detik; tidak perlu benar-benar mengundang teman.",
+        "Level 25 dan PlayTime 30 menit dicek server; tidak bisa diubah dari client.",
+        "Tombol Like membuka halaman game / copy link; Like tetap harus diklik manual di Roblox."
+      ],
+      "raw": "scripts/ipuy-cutafruit.lua"
     }
   ]
 }
