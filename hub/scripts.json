@@ -479,7 +479,7 @@
       "game": "Cut a Fruit!",
       "gameUrl": "https://www.roblox.com/games/93009544250034",
       "category": "Utility",
-      "version": "1.2.1",
+      "version": "1.2.2",
       "updated": "2026-12-15",
       "description": "Cut a Fruit!: helper task UGC berbayar — Invite All + Verify, Join Group, buka Like, Claim UGC, status task, Auto Farm EXP (auto setup knife, auto cut, auto box + jual), plus Auto Merge buah (tier up + auto equip), Auto Upgrade (uang in-game) & Auto Rebirth.",
       "image": "https://tr.rbxcdn.com/180DAY-b410ed88ea6f50c5a5cfda6ea076875c/512/512/Image/Png/noFilter",
@@ -520,7 +520,8 @@
         "Auto Upgrade hanya memakai station 1 & 2 (uang in-game $). Station 3 (item pack Robux) dan pembelian Robux TIDAK disentuh.",
         "Update v1.2.0: Auto Merge + Auto Upgrade SpawnLevel terbukti mempercepat EXP (tier buah naik -> EquipBest auto pasang -> spawner keluarkan buah tier tinggi -> XP per piece & uang jauh lebih besar).",
         "Auto Rebirth meniru tombol Rebirth: biaya GetCost(Rebirths+1) (Re1->Re2 = $1.000.000), reset uang & merged items; nyalakan hanya kalau sudah siap.",
-        "Auto Hand v1.2.1: unlock slot hand 2..6 pakai biaya in-game ($10/$50/$100/$250/$500), butuh upgrade Knives Rolls di station 2 (maks 5 knife). Knife yang sudah ada di Backpack langsung dipasang otomatis; kalau kosong script roll roulette (gratis) lalu beli knife termurah yang kebeli pakai uang in-game."
+        "Auto Hand v1.2.1: unlock slot hand 2..6 pakai biaya in-game ($10/$50/$100/$250/$500), butuh upgrade Knives Rolls di station 2 (maks 5 knife). Knife yang sudah ada di Backpack langsung dipasang otomatis; kalau kosong script roll roulette (gratis) lalu beli knife termurah yang kebeli pakai uang in-game.",
+        "Fix v1.2.2: Auto Upgrade kini membaca harga asli Hand upgrade dari GUI slot ($250/$1.5K/$5K/$10K dst, mendukung suffix K/M/B) dan hanya fire RequestUpgradeHand jika uang in-game cukup — mencegah popup 'Buy item 1,000 Cash 4 Robux' dari game saat uang kurang. Upgrade station juga diverifikasi & ada backoff bila ditolak."
       ],
       "paid": true,
       "price": 5000,
