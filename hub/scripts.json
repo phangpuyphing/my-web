@@ -479,7 +479,7 @@
       "game": "[FREE UGC] Cut a Fruit!",
       "gameUrl": "https://www.roblox.com/games/93009544250034",
       "category": "Utility",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "updated": "2026-12-15",
       "description": "Cut a Fruit!: helper task UGC berbayar — Invite All + Verify, Join Group, buka Like, Claim UGC, status task, plus Auto Farm EXP (auto setup knife, auto cut, auto ambil box & jual).",
       "image": "https://tr.rbxcdn.com/180DAY-b410ed88ea6f50c5a5cfda6ea076875c/512/512/Image/Png/noFilter",
@@ -501,7 +501,7 @@
         "Tombol Jual Box Sekarang (Pickup + Sell)",
         "Toggle Auto Farm EXP: auto setup knife (roll/beli/pasang), auto cut pakai RequestCutFruit, auto ambil box & jual di Sell, status XP/Level/Box/Stock",
         "Auto verify invite dan auto claim saat semua task siap",
-        "Anti-AFK + panel draggable + auto-scale HP"
+        "Anti-AFK 2 lapis: VirtualUser click saat Idled (Roblox idle) + geser HumanoidRootPart 0.35 stud tiap 25s (reset detektor AfkRejoin game yang trigger setelah 1140s diam), panel draggable + auto-scale HP"
       ],
       "notes": [
         "Invite verify dikirim ke server dan butuh ±40 detik; tidak perlu benar-benar mengundang teman.",
@@ -510,7 +510,8 @@
         "Auto Farm EXP: XP didapat dari menjual box (Sell). Cut spam mempercepat isi box; tiap cut buah tier rendah hanya sedikit XP, buah tier tinggi (hasil merge) memberi XP jauh lebih besar.",
         "Info game: pickup box saat ini hanya berjalan di plot 1 (bug game). Kalau box stuck / tidak bisa diambil di plot lain, rejoin server lain sampai AssignedPlotName = 1; script menampilkan status bila box terkunci.",
         "Script berbayar dan hanya untuk akun yang sudah membeli. Dilarang membagikan link/script ke orang lain — mohon hargai admin.",
-        "Login dulu supaya tombol Salin muncul setelah akses diberikan."
+        "Login dulu supaya tombol Salin muncul setelah akses diberikan.",
+        "Anti-AFK: selain click VirtualUser saat Idled, script menggeser posisi karakter bolak-balik 0.35 stud tiap 25 detik supaya timer AFK game (AfkRejoin, 1140 detik posisi diam) selalu ter-reset walau Auto Farm OFF."
       ],
       "paid": true,
       "price": 5000,
