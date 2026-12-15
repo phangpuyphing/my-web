@@ -481,7 +481,7 @@
       "category": "Utility",
       "version": "1.0.0",
       "updated": "2026-12-15",
-      "description": "Cut a Fruit!: helper task UGC — Invite All + Verify, Join Group, buka Like, Claim UGC, dan status task (Level, PlayTime, Invite, Group, Claimed).",
+      "description": "Cut a Fruit!: helper task UGC berbayar — Invite All + Verify, Join Group, buka Like, Claim UGC, dan status task (Level, PlayTime, Invite, Group, Claimed).",
       "image": "https://tr.rbxcdn.com/180DAY-b410ed88ea6f50c5a5cfda6ea076875c/512/512/Image/Png/noFilter",
       "tags": [
         "cut a fruit",
@@ -502,12 +502,16 @@
         "Anti-AFK + panel draggable + auto-scale HP"
       ],
       "notes": [
-        "GRATIS — tidak perlu payment, langsung Salin.",
+        "Script berbayar dan hanya untuk akun yang sudah membeli. Dilarang membagikan link/script ke orang lain — mohon hargai admin.",
+        "Script berbayar. Klik Payment untuk membeli via WhatsApp; admin akan memberi akses ke akunmu.",
+        "Login dulu supaya tombol Salin muncul setelah akses diberikan.",
         "Invite verify dikirim ke server dan butuh ±40 detik; tidak perlu benar-benar mengundang teman.",
         "Level 25 dan PlayTime 30 menit dicek server; tidak bisa diubah dari client.",
         "Tombol Like membuka halaman game / copy link; Like tetap harus diklik manual di Roblox."
       ],
-      "raw": "scripts/ipuy-cutafruit.lua"
+      "paid": true,
+      "price": 5000,
+      "file": "ipuy-cutafruit.lua"
     }
   ]
 }
