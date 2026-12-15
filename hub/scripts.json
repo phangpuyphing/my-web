@@ -475,8 +475,8 @@
     },
     {
       "id": "ipuy-cutafruit",
-      "name": "Cut a Fruit! - Free UGC Helper",
-      "game": "[FREE UGC] Cut a Fruit!",
+      "name": "Cut a Fruit! - UGC Helper + Auto Farm EXP",
+      "game": "Cut a Fruit!",
       "gameUrl": "https://www.roblox.com/games/93009544250034",
       "category": "Utility",
       "version": "1.1.1",
@@ -485,11 +485,12 @@
       "image": "https://tr.rbxcdn.com/180DAY-b410ed88ea6f50c5a5cfda6ea076875c/512/512/Image/Png/noFilter",
       "tags": [
         "cut a fruit",
-        "free ugc",
         "ugc",
+        "ugc task",
         "invite",
         "like",
-        "join"
+        "join",
+        "auto farm exp"
       ],
       "type": "ugc",
       "features": [
