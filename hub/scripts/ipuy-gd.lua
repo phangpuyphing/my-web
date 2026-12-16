@@ -1,7 +1,7 @@
 --!nocheck
 --[[
     ============================================================
-    IPUY GD - Grow & Defend  v3.0.0
+    IPUY GD - Grow & Defend  v3.1.0
     Target: Fedora + Clockworks (Wave 200)
     Single file, Supabase-ready, no external library.
     ============================================================
@@ -58,7 +58,7 @@ end
 -- ============================================================
 
 local CFG = {
-    Version = "3.0.0",
+    Version = "3.1.0",
 
     -- Logo IPUY HUB. Dua cara, dipakai berurutan:
     -- 1. LogoFile  = file PNG di folder Workspace executor (tanpa upload).
@@ -1843,15 +1843,14 @@ local BRAND_SIZE = narrow and 14 or 16
 -- Sidebar sempit, jadi pakai susunan Ronix: mark kecil + nama hub di kanannya.
 local LOGO = logoSource(CFG.LogoFile)
 if LOGO then
-    local m = narrow and 22 or 26
+    local m = narrow and 24 or 30
     local mh = math.floor(m * 691 / 780)
-    local mx = narrow and 14 or 13
+    local mx = narrow and 14 or 12
     local my = narrow and 9 or math.floor((52 - mh) / 2)
     logoCard(brandRow, mx, my, m, mh, LOGO, Enum.ScaleType.Fit)
-    local bw = wordmark(brandRow, mx + m + 7, narrow and 8 or 13, SIDE_W - (mx + m + 12), narrow and 24 or 26, narrow and 12 or 13, WORDMARK, Enum.TextXAlignment.Left)
-    if bw then
-        bw.TextXAlignment = Enum.TextXAlignment.Left
-    end
+    local bw = narrow and 13 or 15
+    local box = SIDE_W - (mx + m + 10)
+    wordmark(brandRow, mx + m + 6, narrow and 8 or math.floor((52 - bw) / 2) - 1, box, narrow and 24 or bw + 6, bw, WORDMARK, Enum.TextXAlignment.Left)
 else
     wordmark(brandRow, 12, narrow and 2 or 5, 128, narrow and 22 or 26, BRAND_SIZE, WORDMARK)
     sparkle(brandRow, 16 + wordmarkWidth(BRAND_SIZE) + 9, narrow and 12 or 17, narrow and 9 or 10, COL.gold)
@@ -2282,23 +2281,35 @@ if HERO_BG then
     bg.Name = "HeroBackground"
 end
 
-local HERO_SIZE = narrow and 20 or 24
-local textX = 16
-local textW = -(textX + 28)
+local HERO_SIZE = narrow and 18 or 21
+local textX = 18
+local textW = -(textX + 30)
 
-wordmark(hero, textX, narrow and 8 or 10, narrow and 200 or 260, narrow and 30 or 36, HERO_SIZE, WORDMARK)
-local wmW = wordmarkWidth(HERO_SIZE)
-sparkle(hero, textX + wmW + (narrow and 10 or 12), narrow and 10 or 12, narrow and 10 or 12, COL.gold)
-    .ZIndex = 2
+-- teks polos di atas artwork, susunan seperti kartu Ronix: judul, subjudul,
+-- satu baris status. Wordmark bergaya di sini cuma bikin tabrakan warna.
+local heroTitle = new("TextLabel", {
+    Size = UDim2.new(1, textW, 0, narrow and 24 or 26),
+    Position = UDim2.fromOffset(textX, narrow and 14 or 20),
+    BackgroundTransparency = 1,
+    Text = "IPUY HUB",
+    Font = Enum.Font.GothamBlack,
+    TextSize = HERO_SIZE,
+    TextColor3 = Color3.fromRGB(255, 255, 255),
+    TextXAlignment = Enum.TextXAlignment.Left,
+    ZIndex = 3,
+}, hero)
+local titleStroke = stroke(heroTitle, Color3.fromRGB(74, 6, 40), 2)
+titleStroke.LineJoinMode = Enum.LineJoinMode.Round
+
 local heroSub = label(hero, "Grow & Defend  |  v" .. CFG.Version, 10, COL.sub, FONT)
-heroSub.Position = UDim2.fromOffset(textX, narrow and 42 or 48)
+heroSub.Position = UDim2.fromOffset(textX, narrow and 42 or 50)
 heroSub.Size = UDim2.new(1, textW, 0, 14)
-heroSub.ZIndex = 2
+heroSub.ZIndex = 3
 
-local heroHint = label(hero, "semua fitur mati - nyalakan sendiri", 10, COL.pink2, FONT)
-heroHint.Position = UDim2.fromOffset(textX, narrow and 60 or 68)
+local heroHint = label(hero, "semua fitur mati - nyalakan sendiri", 10, Color3.fromRGB(255, 214, 233), FONT)
+heroHint.Position = UDim2.fromOffset(textX, narrow and 60 or 70)
 heroHint.Size = UDim2.new(1, textW, 0, 14)
-heroHint.ZIndex = 2
+heroHint.ZIndex = 3
 
 -- kartu hero tidak lagi punya cincin ping di kanan
 
