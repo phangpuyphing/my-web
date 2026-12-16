@@ -1,7 +1,7 @@
 --!nocheck
 --[[
     ============================================================
-    IPUY GD - Grow & Defend  v2.8.0
+    IPUY GD - Grow & Defend  v2.9.0
     Target: Fedora + Clockworks (Wave 200)
     Single file, Supabase-ready, no external library.
     ============================================================
@@ -58,7 +58,7 @@ end
 -- ============================================================
 
 local CFG = {
-    Version = "2.8.0",
+    Version = "2.9.0",
 
     -- Semua modul default OFF. User yang menyalakan sendiri dari panel.
     Farm = false,
@@ -1469,21 +1469,25 @@ end)
 local TweenService = game:GetService("TweenService")
 local StatsNet = game:GetService("Stats")
 
+-- Palet diambil dari logo IPUY HUB: magenta, kuning, dan outline maroon tua.
 local COL = {
-    bg = Color3.fromRGB(8, 12, 22),
-    side = Color3.fromRGB(10, 15, 26),
-    card = Color3.fromRGB(17, 24, 42),
-    card2 = Color3.fromRGB(22, 31, 54),
-    line = Color3.fromRGB(31, 42, 68),
-    text = Color3.fromRGB(232, 238, 250),
-    dim = Color3.fromRGB(124, 138, 166),
-    sub = Color3.fromRGB(150, 163, 188),
-    tabOff = Color3.fromRGB(170, 182, 203),
-    gold = Color3.fromRGB(229, 180, 84),
-    gold2 = Color3.fromRGB(247, 207, 128),
-    off = Color3.fromRGB(42, 55, 86),
+    bg = Color3.fromRGB(23, 3, 16),
+    side = Color3.fromRGB(30, 4, 21),
+    card = Color3.fromRGB(39, 7, 27),
+    card2 = Color3.fromRGB(52, 11, 35),
+    line = Color3.fromRGB(78, 18, 52),
+    text = Color3.fromRGB(255, 246, 250),
+    dim = Color3.fromRGB(192, 140, 168),
+    sub = Color3.fromRGB(214, 168, 192),
+    tabOff = Color3.fromRGB(226, 186, 208),
+    gold = Color3.fromRGB(255, 210, 63),
+    gold2 = Color3.fromRGB(255, 228, 128),
+    pink = Color3.fromRGB(255, 61, 154),
+    pink2 = Color3.fromRGB(255, 125, 186),
+    maroon = Color3.fromRGB(128, 13, 70),
+    off = Color3.fromRGB(85, 19, 47),
     ok = Color3.fromRGB(74, 222, 128),
-    bad = Color3.fromRGB(248, 113, 113),
+    bad = Color3.fromRGB(255, 90, 122),
 }
 
 local FONT = Enum.Font.Gotham
@@ -1538,6 +1542,36 @@ local function label(parent, text, size, color, font, xAlign)
     }, parent)
 end
 
+-- Wordmark gaya stiker logo IPUY HUB: bayangan maroon, rim magenta, isi kuning/pink.
+-- Tiga label bertumpuk, karena TextLabel cuma bisa satu UIStroke.
+local function wordmark(parent, x, y, w, h, fontSize, richText, align)
+    local rim = math.max(2, math.floor(fontSize / 5))
+
+    local function layer(dx, dy, color, thickness, strokeColor)
+        local l = new("TextLabel", {
+            Size = UDim2.new(0, w, 0, h),
+            Position = UDim2.fromOffset(x + dx, y + dy),
+            BackgroundTransparency = 1,
+            Text = richText,
+            RichText = true,
+            TextSize = fontSize,
+            Font = Enum.Font.GothamBlack,
+            TextColor3 = color,
+            TextXAlignment = align or Enum.TextXAlignment.Left,
+            TextYAlignment = Enum.TextYAlignment.Center,
+        }, parent)
+        local st = stroke(l, strokeColor or color, thickness)
+        st.LineJoinMode = Enum.LineJoinMode.Round
+        return l
+    end
+
+    layer(0, math.max(1, math.floor(fontSize / 12)), COL.maroon, rim + 1, COL.maroon)
+    layer(0, 0, COL.pink, rim + 2, COL.pink)
+    return layer(0, 0, COL.text, math.max(1, math.floor(rim / 2)), COL.maroon)
+end
+
+local WORDMARK = '<font color="#FFD23F">IPUY</font> <font color="#FF7DBA">HUB</font>'
+
 local oldGui = LP:FindFirstChild("PlayerGui") and LP.PlayerGui:FindFirstChild("IPUY_GD")
 if oldGui then
     oldGui:Destroy()
@@ -1590,7 +1624,7 @@ local fab = new("TextButton", {
     Visible = false,
 }, gui)
 corner(fab, FAB_SIZE / 2)
-local fabStroke = stroke(fab, COL.gold, 1)
+local fabStroke = stroke(fab, COL.pink, 2)
 fabStroke.Transparency = 0.25
 
 -- drag state
@@ -1694,28 +1728,10 @@ local brandRow = new("Frame", {
     BackgroundTransparency = 1,
 }, side)
 
-local logoBox = new("Frame", {
-    Size = UDim2.fromOffset(24, 24),
-    Position = UDim2.fromOffset(14, narrow and 8 or 14),
-    BackgroundColor3 = COL.gold,
-    BorderSizePixel = 0,
-}, brandRow)
-corner(logoBox, 7)
-local logoMark = new("TextLabel", {
-    Size = UDim2.fromScale(1, 1),
-    BackgroundTransparency = 1,
-    Text = "GD",
-    Font = FONTB,
-    TextSize = 10,
-    TextColor3 = COL.bg,
-}, logoBox)
-
-local brandName = label(brandRow, "IPUY HUB", 13, COL.text, FONTB)
-brandName.Position = UDim2.fromOffset(46, narrow and 7 or 14)
-brandName.Size = UDim2.new(1, -56, 0, 18)
+wordmark(brandRow, 12, narrow and 2 or 6, 124, narrow and 22 or 26, narrow and 14 or 16, WORDMARK)
 local brandSub = label(brandRow, "Grow & Defend", 10, COL.dim, FONT)
-brandSub.Position = UDim2.fromOffset(46, narrow and 23 or 30)
-brandSub.Size = UDim2.new(1, -56, 0, 14)
+brandSub.Position = UDim2.fromOffset(13, narrow and 24 or 34)
+brandSub.Size = UDim2.new(1, -24, 0, 14)
 
 local sideList
 if narrow then
@@ -1881,7 +1897,7 @@ local function addTab(id, text, order)
             Name = "Accent",
             Size = UDim2.fromOffset(26, 2),
             Position = UDim2.new(0.5, -13, 1, -5),
-            BackgroundColor3 = COL.gold,
+            BackgroundColor3 = COL.pink,
             BorderSizePixel = 0,
             Visible = false,
         }, btn)
@@ -1890,7 +1906,7 @@ local function addTab(id, text, order)
             Name = "Accent",
             Size = UDim2.fromOffset(3, 16),
             Position = UDim2.new(0, 0, 0.5, -8),
-            BackgroundColor3 = COL.gold,
+            BackgroundColor3 = COL.pink,
             BorderSizePixel = 0,
             Visible = false,
         }, btn)
@@ -1915,7 +1931,7 @@ local function makeSwitch(parent, initial, onChanged)
         Size = UDim2.fromOffset(narrow and 44 or 40, 22),
         AnchorPoint = Vector2.new(1, 0.5),
         Position = UDim2.new(1, -12, 0.5, 0),
-        BackgroundColor3 = initial and COL.gold or COL.off,
+        BackgroundColor3 = initial and COL.pink or COL.off,
         BorderSizePixel = 0,
     }, parent)
     corner(track, 11)
@@ -1949,13 +1965,13 @@ local function makeSwitch(parent, initial, onChanged)
     function apply(animate)
         local info = TweenInfo.new(0.14)
         if animate then
-            TweenService:Create(track, info, { BackgroundColor3 = state and COL.gold or COL.off }):Play()
+            TweenService:Create(track, info, { BackgroundColor3 = state and COL.pink or COL.off }):Play()
             TweenService:Create(knob, info, {
                 Position = UDim2.fromOffset(state and (track.Size.X.Offset - 19) or 3, 3),
                 BackgroundColor3 = state and COL.bg or COL.text,
             }):Play()
         else
-            track.BackgroundColor3 = state and COL.gold or COL.off
+            track.BackgroundColor3 = state and COL.pink or COL.off
             knob.Position = UDim2.fromOffset(state and (track.Size.X.Offset - 19) or 3, 3)
             knob.BackgroundColor3 = state and COL.bg or COL.text
         end
@@ -2123,16 +2139,14 @@ local hero = new("Frame", {
 corner(hero, 10)
 stroke(hero, COL.line, 1)
 
-local heroTitle = label(hero, "IPUY Hub", 15, COL.text, FONTB)
-heroTitle.Position = UDim2.fromOffset(14, narrow and 14 or 18)
-heroTitle.Size = UDim2.new(1, -110, 0, 20)
+wordmark(hero, 14, narrow and 4 or 6, narrow and 200 or 300, narrow and 34 or 40, narrow and 21 or 27, WORDMARK)
 
 local heroSub = label(hero, "Grow & Defend  |  v" .. CFG.Version, 10, COL.dim, FONT)
-heroSub.Position = UDim2.fromOffset(14, narrow and 34 or 38)
+heroSub.Position = UDim2.fromOffset(15, narrow and 40 or 48)
 heroSub.Size = UDim2.new(1, -110, 0, 14)
 
-local heroHint = label(hero, "semua fitur mati - nyalakan sendiri", 10, COL.gold, FONT)
-heroHint.Position = UDim2.fromOffset(14, narrow and 62 or 62)
+local heroHint = label(hero, "semua fitur mati - nyalakan sendiri", 10, COL.pink2, FONT)
+heroHint.Position = UDim2.fromOffset(15, narrow and 60 or 66)
 heroHint.Size = UDim2.new(1, -110, 0, 14)
 
 -- cincin ping
@@ -2149,7 +2163,7 @@ local pingRing = new("Frame", {
     BorderSizePixel = 0,
 }, pingWrap)
 corner(pingRing, 33)
-local pingStroke = stroke(pingRing, COL.gold, 2)
+local pingStroke = stroke(pingRing, COL.pink, 2)
 local pingValue = new("TextLabel", {
     Size = UDim2.new(1, 0, 0, 22),
     Position = UDim2.fromOffset(0, 14),
@@ -2157,7 +2171,7 @@ local pingValue = new("TextLabel", {
     Text = "--",
     Font = FONTB,
     TextSize = 15,
-    TextColor3 = COL.gold,
+    TextColor3 = COL.pink2,
 }, pingRing)
 local pingCaption = new("TextLabel", {
     Size = UDim2.new(1, 0, 0, 12),
@@ -2298,7 +2312,7 @@ local hotkeyBadge = new("TextLabel", {
     Text = "",
     Font = FONTM,
     TextSize = 11,
-    TextColor3 = COL.gold,
+    TextColor3 = COL.pink2,
 }, hotkeyRow)
 corner(hotkeyBadge, 7)
 
