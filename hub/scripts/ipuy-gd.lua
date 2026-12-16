@@ -1469,18 +1469,22 @@ local function waveStep()
 
     local tooWeak = load ~= nil and dpsSum < load.need
     local tooManyFails = (CFG.MaxWaveFails or 0) > 0 and tries.fails >= (CFG.MaxWaveFails or 0)
-    local blocked
-    if load then
-        -- DPS sudah cukup: riwayat gagal tidak relevan lagi, wave boleh jalan.
-        blocked = tooWeak
-        if not blocked then
-            tries.fails = 0
+    -- MaxWaveFails = 0 mematikan penahan sepenuhnya: wave jalan seperti versi
+    -- lama. Ini tombol pelepas kalau penahan terasa salah.
+    local blocked = false
+    if (CFG.MaxWaveFails or 0) > 0 then
+        if load then
+            -- DPS sudah cukup: riwayat gagal tidak relevan lagi, wave boleh jalan.
+            blocked = tooWeak
+        else
+            blocked = tooManyFails
         end
-    else
-        blocked = tooManyFails
     end
 
     S.waveBlock = blocked
+    if not blocked and load then
+        tries.fails = 0
+    end
     if blocked then
         S.status = string.format("wave %d ditahan: dps %d / butuh %d", target, math.floor(dpsSum),
             math.floor(load and load.need or 0))
@@ -2909,6 +2913,9 @@ genv.__GDSet = function(key, value)
     end
     return false
 end
+
+-- Meja penyetel untuk debugging: getgenv().__GDCfg.MaxWaveFails = 0
+genv.__GDCfg = CFG
 
 log("v" .. CFG.Version .. " aktif")
 
