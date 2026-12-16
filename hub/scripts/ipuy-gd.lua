@@ -62,10 +62,13 @@ local CFG = {
 
     -- Logo IPUY HUB. Dua cara, dipakai berurutan:
     -- 1. LogoFile  = file PNG di folder Workspace executor (tanpa upload).
+    --    Kalau belum ada, diunduh sekali dari hub lalu disimpan.
     -- 2. LogoAsset = id Decal Roblox, kalau PNG-nya sudah di-upload.
     -- Kalau dua-duanya kosong/gagal, panel pakai wordmark teks.
-    LogoFile = "IPUY/ipuy-hub-logo.png",        -- versi persegi
-    LogoFileWide = "IPUY/ipuy-hub-wide.png",    -- versi lebar untuk kartu Main
+    LogoFile = "IPUY/ipuy-hub-mark.png",         -- mark persegi, untuk brand bar sidebar
+    LogoFileWide = "IPUY/ipuy-hub-banner.png",   -- banner 3:1 (cadangan)
+    HeroWide = "IPUY/ipuy-hero-wide.png",        -- latar kartu hero desktop
+    HeroPhone = "IPUY/ipuy-hero-phone.png",      -- latar kartu hero layar sempit
     LogoAsset = 0,
 
     -- Semua modul default OFF. User yang menyalakan sendiri dari panel.
@@ -1657,21 +1660,22 @@ local function logoSource(file)
     return nil
 end
 
--- kartu putih untuk logo asli (PNG-nya punya latar putih), ukuran dijaga rasio
-local function logoCard(parent, x, y, w, h, src)
+-- Bingkai gambar logo. Gambarnya sudah punya latar sendiri, jadi full-bleed
+-- dengan sudut membulat — bukan kartu putih dengan padding.
+local function logoCard(parent, x, y, w, h, src, scale)
     local card = new("Frame", {
         Size = UDim2.fromOffset(w, h),
         Position = UDim2.fromOffset(x, y),
-        BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+        BackgroundColor3 = COL.card,
         BorderSizePixel = 0,
+        ClipsDescendants = true,
     }, parent)
-    corner(card, math.max(6, math.floor(h * 0.28)))
+    corner(card, math.max(4, math.floor(math.min(w, h) * 0.18)))
     local img = new("ImageLabel", {
-        Size = UDim2.new(1, -8, 1, -8),
-        Position = UDim2.fromOffset(4, 4),
+        Size = UDim2.fromScale(1, 1),
         BackgroundTransparency = 1,
         Image = src,
-        ScaleType = Enum.ScaleType.Fit,
+        ScaleType = scale or Enum.ScaleType.Fit,
     }, card)
     img.Name = "LogoImage"
     return card
@@ -1836,11 +1840,18 @@ local brandRow = new("Frame", {
 }, side)
 
 local BRAND_SIZE = narrow and 14 or 16
--- versi lebar dipakai di dua tempat: bentuknya 3:1, pas untuk brand bar
--- dan kartu hero. File persegi cuma cadangan.
-local LOGO = logoSource(CFG.LogoFileWide) or logoSource(CFG.LogoFile)
+-- Sidebar sempit, jadi pakai susunan Ronix: mark kecil + nama hub di kanannya.
+local LOGO = logoSource(CFG.LogoFile)
 if LOGO then
-    logoCard(brandRow, 12, narrow and 2 or 5, narrow and 108 or 120, narrow and 36 or 40, LOGO)
+    local m = narrow and 22 or 26
+    local mh = math.floor(m * 691 / 780)
+    local mx = narrow and 14 or 13
+    local my = narrow and 9 or math.floor((52 - mh) / 2)
+    logoCard(brandRow, mx, my, m, mh, LOGO, Enum.ScaleType.Fit)
+    local bw = wordmark(brandRow, mx + m + 7, narrow and 8 or 13, SIDE_W - (mx + m + 12), narrow and 24 or 26, narrow and 12 or 13, WORDMARK, Enum.TextXAlignment.Left)
+    if bw then
+        bw.TextXAlignment = Enum.TextXAlignment.Left
+    end
 else
     wordmark(brandRow, 12, narrow and 2 or 5, 128, narrow and 22 or 26, BRAND_SIZE, WORDMARK)
     sparkle(brandRow, 16 + wordmarkWidth(BRAND_SIZE) + 9, narrow and 12 or 17, narrow and 9 or 10, COL.gold)
@@ -2246,46 +2257,48 @@ end
 
 local mainPage = pageFrame("main", 1)
 
-local HERO_H = narrow and 88 or 92
+local HERO_H = narrow and 96 or 104
 
 local hero = new("Frame", {
     Size = UDim2.new(1, 0, 0, HERO_H),
     BackgroundColor3 = COL.card2,
     BorderSizePixel = 0,
+    ClipsDescendants = true,
     LayoutOrder = 1,
 }, mainPage)
 corner(hero, 10)
 stroke(hero, COL.line, 1)
 
-local HERO_SIZE = narrow and 21 or 27
--- Gambar asli menempel di sisi kiri kartu; teksnya pindah ke kanan gambar,
--- bukan menimpa, supaya logo tetap terbaca utuh.
-local LOGO_WIDE = logoSource(CFG.LogoFileWide) or LOGO
-local textX, textW = 15, -110
-
-if LOGO_WIDE then
-    local iw = narrow and 132 or 196
-    local ih = iw / 3
-    logoCard(hero, 12, math.floor((HERO_H - ih) / 2), iw, ih, LOGO_WIDE)
-    textX = 12 + iw + 14
-    textW = -(textX + 24)
-else
-    wordmark(hero, 14, narrow and 2 or 4, narrow and 210 or 310, narrow and 36 or 42, HERO_SIZE, WORDMARK)
-    local wm = wordmarkWidth(HERO_SIZE)
-    sparkle(hero, 14 + wm + (narrow and 14 or 20), narrow and 22 or 28, narrow and 15 or 21, COL.gold)
-    sparkle(hero, 14 + wm + (narrow and 30 or 40), narrow and 44 or 52, narrow and 9 or 12, COL.pink2)
-    sparkle(hero, 14 + wm - (narrow and 4 or 2), narrow and 8 or 15, narrow and 7 or 9, COL.gold2)
+-- artwork jadi latar kartu, teks menimpanya di kiri
+local HERO_BG = logoSource(narrow and CFG.HeroPhone or CFG.HeroWide)
+if HERO_BG then
+    local bg = new("ImageLabel", {
+        Size = UDim2.fromScale(1, 1),
+        BackgroundTransparency = 1,
+        Image = HERO_BG,
+        ScaleType = Enum.ScaleType.Crop,
+        ZIndex = 1,
+    }, hero)
+    bg.Name = "HeroBackground"
 end
 
-local heroSub = label(hero, "Grow & Defend  |  v" .. CFG.Version, 10, COL.dim, FONT)
-heroSub.Position = UDim2.fromOffset(textX, narrow and 22 or 30)
+local HERO_SIZE = narrow and 20 or 24
+local textX = 16
+local textW = -(textX + 28)
+
+wordmark(hero, textX, narrow and 8 or 10, narrow and 200 or 260, narrow and 30 or 36, HERO_SIZE, WORDMARK)
+local wmW = wordmarkWidth(HERO_SIZE)
+sparkle(hero, textX + wmW + (narrow and 10 or 12), narrow and 10 or 12, narrow and 10 or 12, COL.gold)
+    .ZIndex = 2
+local heroSub = label(hero, "Grow & Defend  |  v" .. CFG.Version, 10, COL.sub, FONT)
+heroSub.Position = UDim2.fromOffset(textX, narrow and 42 or 48)
 heroSub.Size = UDim2.new(1, textW, 0, 14)
-heroSub.TextTruncate = Enum.TextTruncate.AtEnd
+heroSub.ZIndex = 2
 
 local heroHint = label(hero, "semua fitur mati - nyalakan sendiri", 10, COL.pink2, FONT)
-heroHint.Position = UDim2.fromOffset(textX, narrow and 42 or 50)
+heroHint.Position = UDim2.fromOffset(textX, narrow and 60 or 68)
 heroHint.Size = UDim2.new(1, textW, 0, 14)
-heroHint.TextTruncate = Enum.TextTruncate.AtEnd
+heroHint.ZIndex = 2
 
 -- kartu hero tidak lagi punya cincin ping di kanan
 
