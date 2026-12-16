@@ -1,7 +1,7 @@
 --!nocheck
 --[[
     ============================================================
-    IPUY GD - Grow & Defend  v2.6.0
+    IPUY GD - Grow & Defend  v2.8.0
     Target: Fedora + Clockworks (Wave 200)
     Single file, Supabase-ready, no external library.
     ============================================================
@@ -58,7 +58,7 @@ end
 -- ============================================================
 
 local CFG = {
-    Version = "2.6.0",
+    Version = "2.8.0",
 
     -- Semua modul default OFF. User yang menyalakan sendiri dari panel.
     Farm = false,
@@ -1477,6 +1477,8 @@ local COL = {
     line = Color3.fromRGB(31, 42, 68),
     text = Color3.fromRGB(232, 238, 250),
     dim = Color3.fromRGB(124, 138, 166),
+    sub = Color3.fromRGB(150, 163, 188),
+    tabOff = Color3.fromRGB(170, 182, 203),
     gold = Color3.fromRGB(229, 180, 84),
     gold2 = Color3.fromRGB(247, 207, 128),
     off = Color3.fromRGB(42, 55, 86),
@@ -1546,7 +1548,8 @@ local gui = new("ScreenGui", {
     ResetOnSpawn = false,
     ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
     IgnoreGuiInset = true,
-    DisplayOrder = 999,
+    -- di atas GUI game: panel tidak boleh ketutup popup menang/kalah
+    DisplayOrder = 1000000,
 }, LP:WaitForChild("PlayerGui"))
 
 local frame = new("Frame", {
@@ -1743,6 +1746,12 @@ else
         Padding = UDim.new(0, 4),
         SortOrder = Enum.SortOrder.LayoutOrder,
     }, sideList)
+    -- tab tidak menempel ke tepi sidebar
+    new("UIPadding", {
+        PaddingLeft = UDim.new(0, 8),
+        PaddingRight = UDim.new(0, 8),
+        PaddingTop = UDim.new(0, 4),
+    }, sideList)
 end
 
 -- ============================================================
@@ -1763,7 +1772,7 @@ new("TextLabel", {
     Size = UDim2.new(1, -120, 1, 0),
     Position = UDim2.fromOffset(16, 0),
     BackgroundTransparency = 1,
-    Text = "DASHBOARD   -   geser header untuk pindah",
+    Text = "DASHBOARD",
     Font = FONTB,
     TextSize = 10,
     TextColor3 = COL.dim,
@@ -1796,21 +1805,24 @@ local function pageFrame(id, order)
     -- ketutup panel status di layar pendek
     local p = new("ScrollingFrame", {
         Name = id,
-        Size = UDim2.new(1, -24, 1, -(headBar.Size.Y.Offset + 34 + 52)),
+        -- bawah: 50 px footer + 8 px jarak, tidak ada pita kosong di atas footer
+        Size = UDim2.new(1, -32, 1, -(headBar.Size.Y.Offset + 62)),
         Position = UDim2.fromOffset(16, headBar.Size.Y.Offset),
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
-        ScrollBarThickness = 3,
-        ScrollBarImageColor3 = COL.line,
+        -- scrollbar disembunyikan: gulir tetap jalan lewat wheel/touch,
+        -- tapi tidak ada garis tipis yang nongol di tepi kanan
+        ScrollBarThickness = 0,
         CanvasSize = UDim2.new(0, 0, 0, 0),
         AutomaticCanvasSize = Enum.AutomaticSize.Y,
         Visible = false,
     }, content)
     new("UIListLayout", {
-        Padding = UDim.new(0, 6),
+        Padding = UDim.new(0, 8),
         SortOrder = Enum.SortOrder.LayoutOrder,
     }, p)
     new("UIPadding", {
+        PaddingTop = UDim.new(0, 4),
         PaddingBottom = UDim.new(0, 12),
     }, p)
     pages[id] = p
@@ -1824,14 +1836,14 @@ local function selectTab(id)
     for tid, btn in pairs(tabs) do
         local on = tid == id
         btn.BackgroundColor3 = on and COL.card2 or COL.side
-        local t = btn:FindFirstChildOfClass("TextLabel")
+        local t = btn:FindFirstChild("Caption")
         if t then
-            t.TextColor3 = on and COL.gold or COL.dim
+            t.TextColor3 = on and COL.gold or COL.tabOff
+            t.Font = on and FONTB or FONTM
         end
-        local st = btn:FindFirstChildOfClass("UIStroke")
-        if st then
-            st.Color = on and COL.gold or COL.line
-            st.Transparency = on and 0.55 or 1
+        local acc = btn:FindFirstChild("Accent")
+        if acc then
+            acc.Visible = on
         end
     end
     activeTab = id
@@ -1839,25 +1851,52 @@ end
 
 local function addTab(id, text, order)
     local btn = new("TextButton", {
-        Size = narrow and UDim2.fromOffset(74, 34) or UDim2.new(1, -16, 0, 32),
-        Position = narrow and UDim2.fromOffset(0, 0) or UDim2.fromOffset(8, 0),
+        Size = narrow and UDim2.fromOffset(78, 34) or UDim2.new(1, 0, 0, 34),
+        Position = UDim2.fromOffset(0, 0),
         BackgroundColor3 = COL.side,
         BorderSizePixel = 0,
         AutoButtonColor = false,
         Text = "",
         LayoutOrder = order,
+        ClipsDescendants = true,
     }, sideList)
     corner(btn, 8)
-    stroke(btn, COL.line, 1)
+
     local t = new("TextLabel", {
         Size = UDim2.fromScale(1, 1),
         BackgroundTransparency = 1,
         Text = text,
         Font = FONTM,
         TextSize = narrow and 11 or 12,
-        TextColor3 = COL.dim,
+        TextColor3 = COL.tabOff,
+        TextXAlignment = Enum.TextXAlignment.Center,
     }, btn)
     t.Name = "Caption"
+
+    -- penanda tab aktif: garis tipis di kiri (desktop) / bawah (mobile).
+    -- Tidak pakai UIStroke, stroke bikin bar terlihat tebal dan berantakan.
+    local acc
+    if narrow then
+        acc = new("Frame", {
+            Name = "Accent",
+            Size = UDim2.fromOffset(26, 2),
+            Position = UDim2.new(0.5, -13, 1, -5),
+            BackgroundColor3 = COL.gold,
+            BorderSizePixel = 0,
+            Visible = false,
+        }, btn)
+    else
+        acc = new("Frame", {
+            Name = "Accent",
+            Size = UDim2.fromOffset(3, 16),
+            Position = UDim2.new(0, 0, 0.5, -8),
+            BackgroundColor3 = COL.gold,
+            BorderSizePixel = 0,
+            Visible = false,
+        }, btn)
+    end
+    corner(acc, 2)
+
     btn.MouseButton1Click:Connect(function()
         selectTab(id)
     end)
@@ -1949,7 +1988,7 @@ local function rowCard(parent, order, title, sub, key, onChanged)
     t.Size = UDim2.new(1, -78, 0, 16)
     t.Position = UDim2.fromOffset(12, narrow and 9 or 7)
 
-    local s = label(row, sub or "", 10, COL.dim, FONT)
+    local s = label(row, sub or "", 10, COL.sub, FONT)
     s.Name = "Sub"
     s.Size = UDim2.new(1, -78, 0, 14)
     s.Position = UDim2.fromOffset(12, narrow and 28 or 25)
@@ -1995,6 +2034,7 @@ local function section(parent, order, text)
         TextSize = 10,
         TextColor3 = COL.dim,
         TextXAlignment = Enum.TextXAlignment.Left,
+        TextYAlignment = Enum.TextYAlignment.Center,
         LayoutOrder = order,
     }, parent)
     return l
@@ -2083,26 +2123,6 @@ local hero = new("Frame", {
 corner(hero, 10)
 stroke(hero, COL.line, 1)
 
--- garis emas diagonal, pengganti gambar logo
-local streak1 = new("Frame", {
-    Size = UDim2.fromOffset(190, 3),
-    Position = UDim2.fromOffset(96, 52),
-    Rotation = -18,
-    BackgroundColor3 = COL.gold,
-    BackgroundTransparency = 0.25,
-    BorderSizePixel = 0,
-}, hero)
-corner(streak1, 2)
-local streak2 = new("Frame", {
-    Size = UDim2.fromOffset(120, 2),
-    Position = UDim2.fromOffset(130, 40),
-    Rotation = 24,
-    BackgroundColor3 = COL.gold2,
-    BackgroundTransparency = 0.45,
-    BorderSizePixel = 0,
-}, hero)
-corner(streak2, 2)
-
 local heroTitle = label(hero, "IPUY Hub", 15, COL.text, FONTB)
 heroTitle.Position = UDim2.fromOffset(14, narrow and 14 or 18)
 heroTitle.Size = UDim2.new(1, -110, 0, 20)
@@ -2162,7 +2182,7 @@ stroke(masterRow, COL.line, 1)
 local masterTitle = label(masterRow, "Aktifkan Semua", 12, COL.text, FONTB)
 masterTitle.Size = UDim2.new(1, -78, 0, 16)
 masterTitle.Position = UDim2.fromOffset(12, narrow and 9 or 7)
-local masterSub = label(masterRow, "farm + turret + wave + klaim UGC", 10, COL.dim, FONT)
+local masterSub = label(masterRow, "farm + turret + wave + klaim UGC", 10, COL.sub, FONT)
 masterSub.Size = UDim2.new(1, -78, 0, 14)
 masterSub.Position = UDim2.fromOffset(12, narrow and 28 or 25)
 
@@ -2259,7 +2279,7 @@ corner(hotkeyRow, 9)
 local hotkeyTitle = label(hotkeyRow, "Hotkey panel", 12, COL.text, FONTM)
 hotkeyTitle.Size = UDim2.new(1, -110, 0, 16)
 hotkeyTitle.Position = UDim2.fromOffset(12, narrow and 9 or 7)
-local hotkeySub = label(hotkeyRow, "", 10, COL.dim, FONT)
+local hotkeySub = label(hotkeyRow, "", 10, COL.sub, FONT)
 hotkeySub.Name = "Sub"
 hotkeySub.Size = UDim2.new(1, -110, 0, 14)
 hotkeySub.Position = UDim2.fromOffset(12, narrow and 28 or 25)
@@ -2317,7 +2337,7 @@ local hideBtn = new("TextButton", {
 local hideTitle = label(hideRow, "Sembunyikan panel", 12, COL.text, FONTM)
 hideTitle.Size = UDim2.new(1, -100, 0, 16)
 hideTitle.Position = UDim2.fromOffset(12, narrow and 9 or 7)
-local hideSub = label(hideRow, "buka lagi lewat tombol IP atau hotkey", 10, COL.dim, FONT)
+local hideSub = label(hideRow, "buka lagi lewat tombol IP atau hotkey", 10, COL.sub, FONT)
 hideSub.Size = UDim2.new(1, -100, 0, 14)
 hideSub.Position = UDim2.fromOffset(12, narrow and 28 or 25)
 hideBtn.MouseButton1Click:Connect(function()
@@ -2339,7 +2359,7 @@ local stopBtn = new("TextButton", {
 local stopTitle = label(stopRow, "Matikan script", 12, COL.bad, FONTM)
 stopTitle.Size = UDim2.new(1, -100, 0, 16)
 stopTitle.Position = UDim2.fromOffset(12, narrow and 9 or 7)
-local stopSub = label(stopRow, "hapus GUI dan hentikan semua loop", 10, COL.dim, FONT)
+local stopSub = label(stopRow, "hapus GUI dan hentikan semua loop", 10, COL.sub, FONT)
 stopSub.Size = UDim2.new(1, -100, 0, 14)
 stopSub.Position = UDim2.fromOffset(12, narrow and 28 or 25)
 stopBtn.MouseButton1Click:Connect(function()
@@ -2368,8 +2388,8 @@ infoLabel.TextWrapped = true
 -- ============================================================
 
 local footer = new("Frame", {
-    Size = UDim2.new(1, -24, 0, 40),
-    Position = UDim2.new(0, 16, 1, -46),
+    Size = UDim2.new(1, -32, 0, 48),
+    Position = UDim2.new(0, 16, 1, -54),
     BackgroundColor3 = COL.card,
     BorderSizePixel = 0,
 }, content)
@@ -2377,12 +2397,12 @@ corner(footer, 9)
 
 local footMain = label(footer, "menunggu state...", 10, COL.text, FONTM)
 footMain.Size = UDim2.new(1, -20, 0, 16)
-footMain.Position = UDim2.fromOffset(10, 4)
+footMain.Position = UDim2.fromOffset(10, 7)
 footMain.TextTruncate = Enum.TextTruncate.AtEnd
 
-local footLog = label(footer, "", 9, COL.dim, FONT)
+local footLog = label(footer, "", 9, COL.sub, FONT)
 footLog.Size = UDim2.new(1, -20, 0, 14)
-footLog.Position = UDim2.fromOffset(10, 20)
+footLog.Position = UDim2.fromOffset(10, 26)
 footLog.TextTruncate = Enum.TextTruncate.AtEnd
 
 local lastStatus = ""
