@@ -1839,25 +1839,32 @@ local brandRow = new("Frame", {
     BackgroundTransparency = 1,
 }, side)
 
-local BRAND_SIZE = narrow and 14 or 16
--- Sidebar sempit, jadi pakai susunan Ronix: mark kecil + nama hub di kanannya.
+local BRAND_SIZE = narrow and 13 or 14
+-- Sidebar sempit: mark kecil + nama hub sebagai teks biasa, tanpa efek garis.
 local LOGO = logoSource(CFG.LogoFile)
+local brandName = new("TextLabel", {
+    Size = UDim2.new(1, 0, 0, narrow and 24 or 30),
+    BackgroundTransparency = 1,
+    Text = "IPUY HUB",
+    Font = Enum.Font.GothamBold,
+    TextSize = BRAND_SIZE,
+    TextColor3 = Color3.fromRGB(255, 255, 255),
+    TextXAlignment = Enum.TextXAlignment.Left,
+}, brandRow)
+
 if LOGO then
-    local m = narrow and 24 or 30
+    local m = narrow and 24 or 28
     local mh = math.floor(m * 691 / 780)
     local mx = narrow and 14 or 12
     local my = narrow and 9 or math.floor((52 - mh) / 2)
     logoCard(brandRow, mx, my, m, mh, LOGO, Enum.ScaleType.Fit)
-    local bw = narrow and 13 or 15
-    local box = SIDE_W - (mx + m + 10)
-    wordmark(brandRow, mx + m + 6, narrow and 8 or math.floor((52 - bw) / 2) - 1, box, narrow and 24 or bw + 6, bw, WORDMARK, Enum.TextXAlignment.Left)
+    brandName.Position = UDim2.fromOffset(mx + m + 8, narrow and 8 or math.floor(52 / 2) - 15)
+    brandName.Size = UDim2.new(1, -(mx + m + 16), 0, narrow and 24 or 30)
 else
-    wordmark(brandRow, 12, narrow and 2 or 5, 128, narrow and 22 or 26, BRAND_SIZE, WORDMARK)
-    sparkle(brandRow, 16 + wordmarkWidth(BRAND_SIZE) + 9, narrow and 12 or 17, narrow and 9 or 10, COL.gold)
-    local brandSub3 = label(brandRow, "Grow & Defend", 10, COL.dim, FONT)
-    brandSub3.Position = UDim2.fromOffset(13, narrow and 24 or 34)
-    brandSub3.Size = UDim2.new(1, -24, 0, 14)
+    brandName.Position = UDim2.fromOffset(14, narrow and 8 or 11)
+    brandName.Size = UDim2.new(1, -28, 0, narrow and 24 or 30)
 end
+brandName.TextYAlignment = Enum.TextYAlignment.Center
 
 local sideList
 if narrow then
@@ -2301,12 +2308,12 @@ local heroTitle = new("TextLabel", {
 local titleStroke = stroke(heroTitle, Color3.fromRGB(74, 6, 40), 2)
 titleStroke.LineJoinMode = Enum.LineJoinMode.Round
 
-local heroSub = label(hero, "Grow & Defend  |  v" .. CFG.Version, 10, COL.sub, FONT)
+local heroSub = label(hero, "Grow & Defend  |  v" .. CFG.Version, 10, Color3.fromRGB(255, 216, 236), FONT)
 heroSub.Position = UDim2.fromOffset(textX, narrow and 42 or 50)
 heroSub.Size = UDim2.new(1, textW, 0, 14)
 heroSub.ZIndex = 3
 
-local heroHint = label(hero, "semua fitur mati - nyalakan sendiri", 10, Color3.fromRGB(255, 214, 233), FONT)
+local heroHint = label(hero, "semua fitur mati - nyalakan sendiri", 10, Color3.fromRGB(255, 240, 248), FONT)
 heroHint.Position = UDim2.fromOffset(textX, narrow and 60 or 70)
 heroHint.Size = UDim2.new(1, textW, 0, 14)
 heroHint.ZIndex = 3
