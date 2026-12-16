@@ -1617,9 +1617,33 @@ local function sparkle(parent, cx, cy, size, color)
     return wrap
 end
 
+-- Logo diambil dari file lokal. Kalau belum ada, diunduh sekali dari hub
+-- lalu disimpan, jadi user lain ikut dapat gambar yang sama tanpa upload Decal.
+local LOGO_BASE = "https://raw.githubusercontent.com/phangpuyphing/my-web/main/hub/assets/"
+
+local function ensureLogoFile(path, url)
+    if typeof(isfile) == "function" and isfile(path) then
+        return true
+    end
+    if typeof(writefile) ~= "function" or typeof(isfile) ~= "function" then
+        return false
+    end
+    local ok, body = pcall(function()
+        return game:HttpGet(url, true)
+    end)
+    if not ok or type(body) ~= "string" or #body < 512 then
+        return false
+    end
+    local wrote = pcall(function()
+        writefile(path, body)
+    end)
+    return wrote and isfile(path)
+end
+
 -- Sumber gambar logo: file lokal dulu (tanpa upload), lalu Decal Roblox.
 local function logoSource(file)
     if file and file ~= "" and typeof(getcustomasset) == "function" then
+        ensureLogoFile(file, LOGO_BASE .. file:match("[^/]+$"))
         local ok, id = pcall(function()
             return getcustomasset(file)
         end)
@@ -2244,7 +2268,7 @@ if LOGO_WIDE then
     local ih = iw / 3
     logoCard(hero, 12, math.floor((HERO_H - ih) / 2), iw, ih, LOGO_WIDE)
     textX = 12 + iw + 14
-    textW = -(textX + 92)
+    textW = -(textX + 24)
 else
     wordmark(hero, 14, narrow and 2 or 4, narrow and 210 or 310, narrow and 36 or 42, HERO_SIZE, WORDMARK)
     local wm = wordmarkWidth(HERO_SIZE)
@@ -2263,39 +2287,7 @@ heroHint.Position = UDim2.fromOffset(textX, narrow and 42 or 50)
 heroHint.Size = UDim2.new(1, textW, 0, 14)
 heroHint.TextTruncate = Enum.TextTruncate.AtEnd
 
--- cincin ping
-local pingWrap = new("Frame", {
-    Size = UDim2.fromOffset(66, 66),
-    AnchorPoint = Vector2.new(1, 0.5),
-    Position = UDim2.new(1, -12, 0.5, 0),
-    BackgroundTransparency = 1,
-}, hero)
-local pingRing = new("Frame", {
-    Size = UDim2.fromScale(1, 1),
-    BackgroundColor3 = COL.bg,
-    BackgroundTransparency = 0.35,
-    BorderSizePixel = 0,
-}, pingWrap)
-corner(pingRing, 33)
-local pingStroke = stroke(pingRing, COL.pink, 2)
-local pingValue = new("TextLabel", {
-    Size = UDim2.new(1, 0, 0, 22),
-    Position = UDim2.fromOffset(0, 14),
-    BackgroundTransparency = 1,
-    Text = "--",
-    Font = FONTB,
-    TextSize = 15,
-    TextColor3 = COL.pink2,
-}, pingRing)
-local pingCaption = new("TextLabel", {
-    Size = UDim2.new(1, 0, 0, 12),
-    Position = UDim2.fromOffset(0, 36),
-    BackgroundTransparency = 1,
-    Text = "Ping",
-    Font = FONT,
-    TextSize = 9,
-    TextColor3 = COL.dim,
-}, pingRing)
+-- kartu hero tidak lagi punya cincin ping di kanan
 
 section(mainPage, 2, "QUICK ACTIONS")
 
@@ -2575,14 +2567,6 @@ local function renderStatus()
     end
 
     footLog.Text = S.log[1] and S.log[1]:gsub("%[", ""):gsub("%]", "") or S.status
-
-    local okPing, ping = pcall(function()
-        return StatsNet.Network.ServerStatsItem["Data Ping"]:GetValue()
-    end)
-    if okPing and type(ping) == "number" then
-        pingValue.Text = tostring(math.floor(ping))
-        pingStroke.Color = ping < 80 and COL.ok or (ping < 160 and COL.gold or COL.bad)
-    end
 end
 
 -- ============================================================
