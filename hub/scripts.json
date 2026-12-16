@@ -200,7 +200,7 @@
                         "game":  "Grow \u0026 Defend",
                         "gameUrl":  "https://www.roblox.com/games/105892064900695/Grow-Defend",
                         "category":  "Utility",
-                        "version":  "2.8.0",
+                        "version":  "2.9.0",
                         "updated":  "2026-12-16",
                         "description":  "Grow \u0026 Defend: GUI dashboard 5 tab, semua fitur DEFAULT OFF dan dinyalakan sendiri, layout aman di mobile (tab strip, target sentuh besar, drag pakai touch). Auto farm 8 bed presisi, auto jual per crop, auto upgrade/ganti turret, auto path, auto wave, auto klaim UGC Blue/Orange/Fedora.",
                         "image":  "https://tr.rbxcdn.com/180DAY-a78ad552573df83000fda54176172ca8/512/512/Image/Png/noFilter",
@@ -221,6 +221,7 @@
                         "type":  "ugc",
                         "features":  [
                                          "GUI dashboard 5 tab (Main / Farm / Shop / Player / Settings), semua fitur DEFAULT OFF",
+                                         "Tema baru dari logo IPUY HUB: latar maroon tua, aksen magenta dan kuning, wordmark IPUY HUB bergaya stiker",
                                          "Tampilan dirapikan: tanpa garis hiasan, scrollbar disembunyikan, jarak kartu dan footer konsisten 8 px, panel tampil di atas GUI game",
                                          "Panel bisa digeser: tarik dari header, brand bar, atau strip tab. Posisi di-clamp supaya tidak hilang keluar layar",
                                          "Bubble bulat mengambang: muncul hanya saat panel disembunyikan, bisa digeser bebas, sekali tap buka panel. Aman untuk HP",
