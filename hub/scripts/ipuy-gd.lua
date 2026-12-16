@@ -1,9 +1,11 @@
 --!nocheck
 --[[
     ============================================================
-    IPUY GD - Grow & Defend  v2.2.0
+    IPUY GD - Grow & Defend  v2.3.0
     Target: Fedora + Clockworks (Wave 200)
     Single file, Supabase-ready, no external library.
+    ============================================================
+    GUI: dashboard tab, semua fitur default OFF, layout aman di mobile
     ============================================================
     Modul:
       1. AUTO FARM    - beli seed, tanam 8 bed, panen (jalan + prompt)
@@ -56,28 +58,31 @@ end
 -- ============================================================
 
 local CFG = {
-    Version = "2.2.0",
+    Version = "2.3.0",
 
-    Farm = true,
-    Sell = true,
-    Turret = true,
-    Wave = true,
-    Ugc = true,
-    Stock = true,
+    -- Semua modul default OFF. User yang menyalakan sendiri dari panel.
+    Farm = false,
+    Sell = false,
+    Turret = false,
+    Wave = false,
+    Ugc = false,
+    Stock = false,
+    AntiAfk = false,            -- reset idle Roblox (VirtualUser), aman di mobile & PC
+    AutoBoost = false,          -- pakai BoostTurret gratis 300 detik
 
     CropMode = "auto",          -- "auto" = pilih ROI terbaik, atau nama crop manual
     MaxSeedPrice = 300,         -- jangan beli seed di atas harga ini (naikkan kalau modal sudah besar)
     SeedBuyAmount = 8,          -- seed per pembelian
     KeepCoins = 500,            -- sisakan coins, jangan habis untuk seed
-    ProtectRare = true,         -- proteksi crop rarity Rare+ dari SellAll
+    ProtectRare = false,        -- proteksi crop rarity Rare+ dari SellAll
 
     FeedTarget = 400,           -- simpan sebanyak ini crop bahan upgrade; sisanya dijual jadi coins
-    AutoNext = true,            -- pakai toggle AUTO NEXT bawaan game (SetSetting), bukan spam StartWave
+    AutoNext = false,           -- pakai toggle AUTO NEXT bawaan game (SetSetting), bukan spam StartWave
     BuildWindow = 25,           -- detik maksimal wave ditahan untuk upgrade/ganti turret
     PreferredPath = 4,          -- layout awal sebelum auto-path memilih yang lebih panjang
-    AutoPath = true,            -- beli/pilih layout dengan skor panjang/HP terbaik
+    AutoPath = false,           -- beli/pilih layout dengan skor panjang/HP terbaik
     PathReserve = 25000,        -- coins yang tidak boleh dipakai beli layout
-    TargetStrongest = true,     -- set semua turret ke targeting Strongest (bos tidak bocor)
+    TargetStrongest = false,    -- set semua turret ke targeting Strongest (bos tidak bocor)
     SwapFactor = 3.0,           -- turret pengganti harus >= 3x DPS turret terlemah
     MinTurretsBeforeWave = 1,   -- wave jalan setelah minimal sekian turret terpasang
     StopWaveAt = 200,           -- berhenti start wave setelah HighestWave ini
@@ -1255,6 +1260,9 @@ end
 -- BoostTurret itu hadiah gratis dari game (Premium.BoostAvailable), 300 detik
 -- damage 2x untuk satu turret. Dipakai ke turret DPS tertinggi begitu tersedia.
 local function boostStep(state)
+    if not CFG.AutoBoost then
+        return false
+    end
     if not (state.Premium and state.Premium.BoostAvailable) then
         return false
     end
@@ -1429,245 +1437,907 @@ local function stockStep(force)
 end
 
 -- ============================================================
--- ANTI AFK
+-- ANTI AFK (default OFF, dinyalakan dari tab Player)
 -- ============================================================
 
 task.spawn(function()
     while alive() do
         task.wait(110)
-        if alive() then
+        if alive() and CFG.AntiAfk then
             pcall(function()
-                -- VirtualUser reset idle Roblox; tidak menggerakkan karakter,
+                -- CaptureController reset idle Roblox tanpa menggerakkan karakter,
                 -- jadi tidak memicu AntiCheat speed/teleport game.
                 local vu = game:GetService("VirtualUser")
                 vu:CaptureController()
                 vu:ClickButton2(Vector2.new())
             end)
-            pcall(function()
-                local char = LP.Character
-                local hum = char and char:FindFirstChildOfClass("Humanoid")
-                if hum then
-                    hum.Jump = true
-                end
-            end)
         end
     end
 end)
 
 -- ============================================================
--- GUI
+-- GUI  (gaya dashboard: sidebar tab, kartu, switch pill)
+-- Semua fitur default OFF. Hanya jalan setelah user menyalakan sendiri.
+-- Aman di mobile: layout sempit otomatis, tab jadi strip di atas,
+-- target sentuh 54 px, drag pakai touch, tanpa keyboard.
 -- ============================================================
 
+local TweenService = game:GetService("TweenService")
+local StatsNet = game:GetService("Stats")
+
 local COL = {
-    bg = Color3.fromRGB(16, 17, 22),
-    panel = Color3.fromRGB(24, 26, 33),
-    line = Color3.fromRGB(40, 43, 54),
-    text = Color3.fromRGB(232, 236, 245),
-    dim = Color3.fromRGB(140, 148, 165),
-    on = Color3.fromRGB(58, 190, 110),
-    off = Color3.fromRGB(120, 78, 78),
-    accent = Color3.fromRGB(122, 92, 230),
+    bg = Color3.fromRGB(8, 12, 22),
+    side = Color3.fromRGB(10, 15, 26),
+    card = Color3.fromRGB(17, 24, 42),
+    card2 = Color3.fromRGB(22, 31, 54),
+    line = Color3.fromRGB(31, 42, 68),
+    text = Color3.fromRGB(232, 238, 250),
+    dim = Color3.fromRGB(124, 138, 166),
+    gold = Color3.fromRGB(229, 180, 84),
+    gold2 = Color3.fromRGB(247, 207, 128),
+    off = Color3.fromRGB(42, 55, 86),
+    ok = Color3.fromRGB(74, 222, 128),
+    bad = Color3.fromRGB(248, 113, 113),
 }
 
-local gui = Instance.new("ScreenGui")
-gui.Name = "IPUY_GD"
-gui.ResetOnSpawn = false
-gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-gui.IgnoreGuiInset = true
-gui.DisplayOrder = 999
-gui.Parent = LP:WaitForChild("PlayerGui")
+local FONT = Enum.Font.Gotham
+local FONTB = Enum.Font.GothamBold
+local FONTM = Enum.Font.GothamMedium
 
-local frame = Instance.new("Frame")
-frame.Size = UDim2.fromOffset(292, 396)
-frame.Position = UDim2.new(0, 16, 0, 130)
-frame.BackgroundColor3 = COL.bg
-frame.BorderSizePixel = 0
-frame.Active = true
-frame.Draggable = true
-frame.Parent = gui
+local viewportSize = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280, 720)
+local isMobile = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+local narrow = viewportSize.X < 720
 
-local corner = Instance.new("UICorner")
-corner.CornerRadius = UDim.new(0, 8)
-corner.Parent = frame
+local WIN_W = math.clamp(viewportSize.X - 20, 330, 640)
+local WIN_H = narrow and math.clamp(viewportSize.Y - 70, 440, 580) or math.clamp(viewportSize.Y - 120, 382, 430)
+local SIDE_W = narrow and 0 or 148
+local ROW_H = narrow and 54 or 48
 
-local stroke = Instance.new("UIStroke")
-stroke.Color = COL.line
-stroke.Parent = frame
+local function new(class, props, parent)
+    local o = Instance.new(class)
+    for k, v in pairs(props) do
+        o[k] = v
+    end
+    if parent then
+        o.Parent = parent
+    end
+    return o
+end
 
-local header = Instance.new("Frame")
-header.Size = UDim2.new(1, 0, 0, 34)
-header.BackgroundColor3 = COL.panel
-header.BorderSizePixel = 0
-header.Parent = frame
+local function corner(o, r)
+    local c = Instance.new("UICorner")
+    c.CornerRadius = UDim.new(0, r)
+    c.Parent = o
+    return c
+end
 
-local headCorner = Instance.new("UICorner")
-headCorner.CornerRadius = UDim.new(0, 8)
-headCorner.Parent = header
+local function stroke(o, color, th)
+    local s = Instance.new("UIStroke")
+    s.Color = color
+    s.Thickness = th or 1
+    s.Parent = o
+    return s
+end
 
-local title = Instance.new("TextLabel")
-title.Size = UDim2.new(1, -40, 1, 0)
-title.Position = UDim2.new(0, 12, 0, 0)
-title.BackgroundTransparency = 1
-title.Font = Enum.Font.GothamBold
-title.TextSize = 13
-title.TextColor3 = COL.text
-title.TextXAlignment = Enum.TextXAlignment.Left
-title.Text = "IPUY GD  v" .. CFG.Version .. "  |  Grow & Defend"
-title.Parent = header
+local function label(parent, text, size, color, font, xAlign)
+    return new("TextLabel", {
+        Size = UDim2.fromScale(1, 1),
+        BackgroundTransparency = 1,
+        Text = text,
+        TextSize = size,
+        TextColor3 = color,
+        Font = font or FONT,
+        TextXAlignment = xAlign or Enum.TextXAlignment.Left,
+        TextYAlignment = Enum.TextYAlignment.Center,
+    }, parent)
+end
 
-local close = Instance.new("TextButton")
-close.Size = UDim2.fromOffset(22, 22)
-close.Position = UDim2.new(1, -30, 0, 6)
-close.BackgroundColor3 = COL.line
-close.BorderSizePixel = 0
-close.AutoButtonColor = true
-close.Font = Enum.Font.GothamBold
-close.TextSize = 13
-close.TextColor3 = COL.text
-close.Text = "X"
-close.Parent = header
+local oldGui = LP:FindFirstChild("PlayerGui") and LP.PlayerGui:FindFirstChild("IPUY_GD")
+if oldGui then
+    oldGui:Destroy()
+end
 
-local closeCorner = Instance.new("UICorner")
-closeCorner.CornerRadius = UDim.new(0, 5)
-closeCorner.Parent = close
+local gui = new("ScreenGui", {
+    Name = "IPUY_GD",
+    ResetOnSpawn = false,
+    ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+    IgnoreGuiInset = true,
+    DisplayOrder = 999,
+}, LP:WaitForChild("PlayerGui"))
 
-close.MouseButton1Click:Connect(function()
+local frame = new("Frame", {
+    Name = "Window",
+    Size = UDim2.fromOffset(WIN_W, WIN_H),
+    Position = narrow and UDim2.fromOffset(10, 40) or UDim2.fromOffset(24, 90),
+    BackgroundColor3 = COL.bg,
+    BorderSizePixel = 0,
+    Active = true,
+}, gui)
+corner(frame, 12)
+stroke(frame, COL.line, 1)
+
+-- tombol kecil untuk buka/tutup, tetap ada walau window disembunyikan
+local fab = new("TextButton", {
+    Size = UDim2.fromOffset(42, 42),
+    Position = UDim2.fromOffset(10, 10),
+    BackgroundColor3 = COL.card2,
+    BorderSizePixel = 0,
+    AutoButtonColor = false,
+    Text = "IP",
+    Font = FONTB,
+    TextSize = 13,
+    TextColor3 = COL.gold,
+    ZIndex = 20,
+}, gui)
+corner(fab, 10)
+stroke(fab, COL.gold, 1)
+fab.MouseButton1Click:Connect(function()
     frame.Visible = not frame.Visible
+    fab.Position = frame.Visible and UDim2.fromOffset(10, 10) or UDim2.fromOffset(10, 10)
 end)
 
-local list = Instance.new("Frame")
-list.Size = UDim2.new(1, -16, 0, 190)
-list.Position = UDim2.new(0, 8, 0, 42)
-list.BackgroundTransparency = 1
-list.Parent = frame
+-- ============================================================
+-- SIDEBAR / TAB STRIP
+-- ============================================================
 
-local layout = Instance.new("UIListLayout")
-layout.Padding = UDim.new(0, 4)
-layout.SortOrder = Enum.SortOrder.LayoutOrder
-layout.Parent = list
+local side = new("Frame", {
+    Size = narrow and UDim2.new(1, 0, 0, 88) or UDim2.new(0, SIDE_W, 1, 0),
+    BackgroundColor3 = COL.side,
+    BorderSizePixel = 0,
+}, frame)
+if narrow then
+    corner(side, 12)
+else
+    local c = corner(side, 12)
+    local maskTop = new("Frame", {
+        Size = UDim2.new(0, 12, 1, 0),
+        Position = UDim2.new(1, -6, 0, 0),
+        BackgroundColor3 = COL.side,
+        BorderSizePixel = 0,
+    }, frame)
+    maskTop.ZIndex = 2
+    c.Parent = side
+end
 
-local toggles = {}
+local brandRow = new("Frame", {
+    Size = narrow and UDim2.new(1, 0, 0, 40) or UDim2.new(1, 0, 0, 52),
+    BackgroundTransparency = 1,
+}, side)
 
-local function makeToggle(order, key, label)
-    local btn = Instance.new("TextButton")
-    btn.Size = UDim2.new(1, 0, 0, 26)
-    btn.BackgroundColor3 = CFG[key] and COL.on or COL.off
-    btn.BorderSizePixel = 0
-    btn.AutoButtonColor = false
-    btn.Font = Enum.Font.GothamMedium
-    btn.TextSize = 12
-    btn.TextColor3 = COL.text
-    btn.TextXAlignment = Enum.TextXAlignment.Left
-    btn.Text = "  " .. label .. (CFG[key] and "   [ON]" or "   [OFF]")
-    btn.LayoutOrder = order
-    btn.Parent = list
+local logoBox = new("Frame", {
+    Size = UDim2.fromOffset(24, 24),
+    Position = UDim2.fromOffset(14, narrow and 8 or 14),
+    BackgroundColor3 = COL.gold,
+    BorderSizePixel = 0,
+}, brandRow)
+corner(logoBox, 7)
+local logoMark = new("TextLabel", {
+    Size = UDim2.fromScale(1, 1),
+    BackgroundTransparency = 1,
+    Text = "GD",
+    Font = FONTB,
+    TextSize = 10,
+    TextColor3 = COL.bg,
+}, logoBox)
 
-    local c = Instance.new("UICorner")
-    c.CornerRadius = UDim.new(0, 5)
-    c.Parent = btn
+local brandName = label(brandRow, "IPUY HUB", 13, COL.text, FONTB)
+brandName.Position = UDim2.fromOffset(46, narrow and 7 or 14)
+brandName.Size = UDim2.new(1, -56, 0, 18)
+local brandSub = label(brandRow, "Grow & Defend", 10, COL.dim, FONT)
+brandSub.Position = UDim2.fromOffset(46, narrow and 23 or 30)
+brandSub.Size = UDim2.new(1, -56, 0, 14)
 
+local sideList
+if narrow then
+    sideList = new("ScrollingFrame", {
+        Size = UDim2.new(1, -16, 0, 42),
+        Position = UDim2.fromOffset(8, 44),
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        ScrollBarThickness = 0,
+        ScrollingDirection = Enum.ScrollingDirection.X,
+        CanvasSize = UDim2.new(0, 0, 0, 0),
+        AutomaticCanvasSize = Enum.AutomaticSize.X,
+    }, side)
+    local h = new("UIListLayout", {
+        FillDirection = Enum.FillDirection.Horizontal,
+        Padding = UDim.new(0, 6),
+        SortOrder = Enum.SortOrder.LayoutOrder,
+        VerticalAlignment = Enum.VerticalAlignment.Center,
+    }, sideList)
+    h.Parent = sideList
+else
+    sideList = new("Frame", {
+        Size = UDim2.new(1, 0, 1, -110),
+        Position = UDim2.fromOffset(0, 56),
+        BackgroundTransparency = 1,
+    }, side)
+    new("UIListLayout", {
+        Padding = UDim.new(0, 4),
+        SortOrder = Enum.SortOrder.LayoutOrder,
+    }, sideList)
+end
+
+-- ============================================================
+-- CONTENT AREA
+-- ============================================================
+
+local content = new("Frame", {
+    Size = narrow and UDim2.new(1, 0, 1, -92) or UDim2.new(1, -SIDE_W, 1, 0),
+    Position = narrow and UDim2.fromOffset(0, 88) or UDim2.fromOffset(SIDE_W, 0),
+    BackgroundTransparency = 1,
+}, frame)
+
+local headBar = new("Frame", {
+    Size = UDim2.new(1, 0, 0, narrow and 40 or 46),
+    BackgroundTransparency = 1,
+}, content)
+new("TextLabel", {
+    Size = UDim2.new(1, -120, 1, 0),
+    Position = UDim2.fromOffset(16, 0),
+    BackgroundTransparency = 1,
+    Text = "DASHBOARD",
+    Font = FONTB,
+    TextSize = 10,
+    TextColor3 = COL.dim,
+    TextXAlignment = Enum.TextXAlignment.Left,
+}, headBar)
+
+local closeBtn = new("TextButton", {
+    Size = UDim2.fromOffset(26, 26),
+    Position = UDim2.new(1, -34, 0.5, -13),
+    BackgroundColor3 = COL.card2,
+    BorderSizePixel = 0,
+    AutoButtonColor = false,
+    Text = "X",
+    Font = FONTB,
+    TextSize = 11,
+    TextColor3 = COL.dim,
+}, headBar)
+corner(closeBtn, 7)
+closeBtn.MouseButton1Click:Connect(function()
+    frame.Visible = false
+end)
+
+local pages = {}
+local pageOrder = {}
+local tabs = {}
+local activeTab = nil
+
+local function pageFrame(id, order)
+    -- sisakan ruang footer (40) + jarak (12) supaya kartu terakhir tidak
+    -- ketutup panel status di layar pendek
+    local p = new("ScrollingFrame", {
+        Name = id,
+        Size = UDim2.new(1, -24, 1, -(headBar.Size.Y.Offset + 34 + 52)),
+        Position = UDim2.fromOffset(16, headBar.Size.Y.Offset),
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        ScrollBarThickness = 3,
+        ScrollBarImageColor3 = COL.line,
+        CanvasSize = UDim2.new(0, 0, 0, 0),
+        AutomaticCanvasSize = Enum.AutomaticSize.Y,
+        Visible = false,
+    }, content)
+    new("UIListLayout", {
+        Padding = UDim.new(0, 6),
+        SortOrder = Enum.SortOrder.LayoutOrder,
+    }, p)
+    new("UIPadding", {
+        PaddingBottom = UDim.new(0, 12),
+    }, p)
+    pages[id] = p
+    return p
+end
+
+local function selectTab(id)
+    for tid, p in pairs(pages) do
+        p.Visible = (tid == id)
+    end
+    for tid, btn in pairs(tabs) do
+        local on = tid == id
+        btn.BackgroundColor3 = on and COL.card2 or COL.side
+        local t = btn:FindFirstChildOfClass("TextLabel")
+        if t then
+            t.TextColor3 = on and COL.gold or COL.dim
+        end
+        local st = btn:FindFirstChildOfClass("UIStroke")
+        if st then
+            st.Color = on and COL.gold or COL.line
+            st.Transparency = on and 0.55 or 1
+        end
+    end
+    activeTab = id
+end
+
+local function addTab(id, text, order)
+    local btn = new("TextButton", {
+        Size = narrow and UDim2.fromOffset(74, 34) or UDim2.new(1, -16, 0, 32),
+        Position = narrow and UDim2.fromOffset(0, 0) or UDim2.fromOffset(8, 0),
+        BackgroundColor3 = COL.side,
+        BorderSizePixel = 0,
+        AutoButtonColor = false,
+        Text = "",
+        LayoutOrder = order,
+    }, sideList)
+    corner(btn, 8)
+    stroke(btn, COL.line, 1)
+    local t = new("TextLabel", {
+        Size = UDim2.fromScale(1, 1),
+        BackgroundTransparency = 1,
+        Text = text,
+        Font = FONTM,
+        TextSize = narrow and 11 or 12,
+        TextColor3 = COL.dim,
+    }, btn)
+    t.Name = "Caption"
     btn.MouseButton1Click:Connect(function()
-        CFG[key] = not CFG[key]
-        btn.BackgroundColor3 = CFG[key] and COL.on or COL.off
-        btn.Text = "  " .. label .. (CFG[key] and "   [ON]" or "   [OFF]")
+        selectTab(id)
     end)
-
-    toggles[key] = btn
+    tabs[id] = btn
     return btn
 end
 
-makeToggle(1, "Farm", "Auto Farm (tanam + panen)")
-makeToggle(2, "Sell", "Auto Sell")
-makeToggle(3, "Turret", "Auto Turret (craft + upgrade)")
-makeToggle(4, "Wave", "Auto Wave")
-makeToggle(5, "Ugc", "Auto Claim UGC")
-makeToggle(6, "Stock", "Stock Watch UGC")
+-- ============================================================
+-- KOMPONEN
+-- ============================================================
 
-local statusBox = Instance.new("Frame")
-statusBox.Size = UDim2.new(1, -16, 0, 86)
-statusBox.Position = UDim2.new(0, 8, 0, 238)
-statusBox.BackgroundColor3 = COL.panel
-statusBox.BorderSizePixel = 0
-statusBox.Parent = frame
+local switches = {}
 
-local sbCorner = Instance.new("UICorner")
-sbCorner.CornerRadius = UDim.new(0, 6)
-sbCorner.Parent = statusBox
+local function makeSwitch(parent, initial, onChanged)
+    local track = new("Frame", {
+        Size = UDim2.fromOffset(narrow and 44 or 40, 22),
+        AnchorPoint = Vector2.new(1, 0.5),
+        Position = UDim2.new(1, -12, 0.5, 0),
+        BackgroundColor3 = initial and COL.gold or COL.off,
+        BorderSizePixel = 0,
+    }, parent)
+    corner(track, 11)
 
-local statusLabel = Instance.new("TextLabel")
-statusLabel.Size = UDim2.new(1, -16, 1, -8)
-statusLabel.Position = UDim2.new(0, 8, 0, 4)
-statusLabel.BackgroundTransparency = 1
-statusLabel.Font = Enum.Font.Code
-statusLabel.TextSize = 11
-statusLabel.TextColor3 = COL.dim
-statusLabel.TextXAlignment = Enum.TextXAlignment.Left
-statusLabel.TextYAlignment = Enum.TextYAlignment.Top
-statusLabel.TextWrapped = true
-statusLabel.Text = "siap"
-statusLabel.Parent = statusBox
+    local knob = new("Frame", {
+        Size = UDim2.fromOffset(16, 16),
+        Position = UDim2.fromOffset(initial and 25 or 3, 3),
+        BackgroundColor3 = initial and COL.bg or COL.text,
+        BorderSizePixel = 0,
+    }, track)
+    corner(knob, 8)
 
-local refresh = Instance.new("TextButton")
-refresh.Size = UDim2.new(1, -16, 0, 26)
-refresh.Position = UDim2.new(0, 8, 1, -34)
-refresh.BackgroundColor3 = COL.accent
-refresh.BorderSizePixel = 0
-refresh.Font = Enum.Font.GothamBold
-refresh.TextSize = 12
-refresh.TextColor3 = COL.text
-refresh.Text = "REFRESH STATUS"
-refresh.Parent = frame
+    local hit = new("TextButton", {
+        Size = UDim2.fromScale(1, 1),
+        BackgroundTransparency = 1,
+        Text = "",
+    }, track)
 
-local rCorner = Instance.new("UICorner")
-rCorner.CornerRadius = UDim.new(0, 5)
-rCorner.Parent = refresh
+    local state = initial and true or false
+
+    local apply
+
+    local function fire()
+        state = not state
+        apply(true)
+        if onChanged then
+            onChanged(state)
+        end
+    end
+
+    function apply(animate)
+        local info = TweenInfo.new(0.14)
+        if animate then
+            TweenService:Create(track, info, { BackgroundColor3 = state and COL.gold or COL.off }):Play()
+            TweenService:Create(knob, info, {
+                Position = UDim2.fromOffset(state and (track.Size.X.Offset - 19) or 3, 3),
+                BackgroundColor3 = state and COL.bg or COL.text,
+            }):Play()
+        else
+            track.BackgroundColor3 = state and COL.gold or COL.off
+            knob.Position = UDim2.fromOffset(state and (track.Size.X.Offset - 19) or 3, 3)
+            knob.BackgroundColor3 = state and COL.bg or COL.text
+        end
+    end
+
+    apply(false)
+
+    hit.MouseButton1Click:Connect(fire)
+
+    return {
+        get = function() return state end,
+        toggle = fire,
+        set = function(v)
+            state = v and true or false
+            apply(true)
+        end,
+    }
+end
+
+local function rowCard(parent, order, title, sub, key, onChanged)
+    local row = new("Frame", {
+        Size = UDim2.new(1, 0, 0, ROW_H),
+        BackgroundColor3 = COL.card,
+        BorderSizePixel = 0,
+        LayoutOrder = order,
+    }, parent)
+    corner(row, 9)
+
+    local t = label(row, title, 12, COL.text, FONTM)
+    t.Size = UDim2.new(1, -78, 0, 16)
+    t.Position = UDim2.fromOffset(12, narrow and 9 or 7)
+
+    local s = label(row, sub or "", 10, COL.dim, FONT)
+    s.Name = "Sub"
+    s.Size = UDim2.new(1, -78, 0, 14)
+    s.Position = UDim2.fromOffset(12, narrow and 28 or 25)
+    s.TextTruncate = Enum.TextTruncate.AtEnd
+
+    local sw = makeSwitch(row, key and CFG[key] and true or false, function(v)
+        if key then
+            CFG[key] = v
+        end
+        if onChanged then
+            onChanged(v)
+        end
+    end)
+    if key then
+        switches[key] = sw
+    end
+
+    -- target sentuh penuh selebar kartu: di mobile 22 px terlalu kecil untuk jempol
+    local rowHit = new("TextButton", {
+        Size = UDim2.fromScale(1, 1),
+        BackgroundTransparency = 1,
+        Text = "",
+        ZIndex = 0,
+    }, row)
+    rowHit.MouseButton1Click:Connect(function()
+        sw.toggle()
+    end)
+    rowHit.ZIndex = 0
+    for _, c in ipairs(row:GetChildren()) do
+        if c ~= rowHit and c:IsA("GuiObject") then
+            c.ZIndex = 2
+        end
+    end
+    return row, sw
+end
+
+local function section(parent, order, text)
+    local l = new("TextLabel", {
+        Size = UDim2.new(1, 0, 0, 22),
+        BackgroundTransparency = 1,
+        Text = text,
+        Font = FONTB,
+        TextSize = 10,
+        TextColor3 = COL.dim,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        LayoutOrder = order,
+    }, parent)
+    return l
+end
+
+-- kartu stepper: nilai di tengah, tombol - dan + besar supaya nyaman di layar sentuh
+local function stepCard(parent, order, title, get, set, step, minV, maxV, fmt)
+    local row = new("Frame", {
+        Size = UDim2.new(1, 0, 0, narrow and 56 or 50),
+        BackgroundColor3 = COL.card,
+        BorderSizePixel = 0,
+        LayoutOrder = order,
+    }, parent)
+    corner(row, 9)
+
+    local t = label(row, title, 11, COL.text, FONTM)
+    t.Size = UDim2.new(1, -150, 1, 0)
+    t.Position = UDim2.fromOffset(12, 0)
+
+    local box = new("Frame", {
+        Size = UDim2.fromOffset(124, 30),
+        AnchorPoint = Vector2.new(1, 0.5),
+        Position = UDim2.new(1, -10, 0.5, 0),
+        BackgroundColor3 = COL.card2,
+        BorderSizePixel = 0,
+    }, row)
+    corner(box, 8)
+
+    local minus = new("TextButton", {
+        Size = UDim2.fromOffset(34, 30),
+        BackgroundTransparency = 1,
+        Text = "-",
+        Font = FONTB,
+        TextSize = 16,
+        TextColor3 = COL.gold,
+    }, box)
+    local plus = new("TextButton", {
+        Size = UDim2.fromOffset(34, 30),
+        Position = UDim2.fromOffset(90, 0),
+        BackgroundTransparency = 1,
+        Text = "+",
+        Font = FONTB,
+        TextSize = 16,
+        TextColor3 = COL.gold,
+    }, box)
+
+    local value = new("TextLabel", {
+        Size = UDim2.fromOffset(56, 30),
+        Position = UDim2.fromOffset(34, 0),
+        BackgroundTransparency = 1,
+        Text = "",
+        Font = FONTM,
+        TextSize = 11,
+        TextColor3 = COL.text,
+    }, box)
+
+    local function render()
+        value.Text = fmt(get())
+    end
+
+    minus.MouseButton1Click:Connect(function()
+        set(math.max(minV, get() - step))
+        render()
+    end)
+    plus.MouseButton1Click:Connect(function()
+        set(math.min(maxV, get() + step))
+        render()
+    end)
+
+    render()
+    return row, render
+end
+
+-- ============================================================
+-- TAB: MAIN
+-- ============================================================
+
+local mainPage = pageFrame("main", 1)
+
+local hero = new("Frame", {
+    Size = UDim2.new(1, 0, 0, narrow and 92 or 96),
+    BackgroundColor3 = COL.card2,
+    BorderSizePixel = 0,
+    LayoutOrder = 1,
+}, mainPage)
+corner(hero, 10)
+stroke(hero, COL.line, 1)
+
+-- garis emas diagonal, pengganti gambar logo
+local streak1 = new("Frame", {
+    Size = UDim2.fromOffset(190, 3),
+    Position = UDim2.fromOffset(96, 52),
+    Rotation = -18,
+    BackgroundColor3 = COL.gold,
+    BackgroundTransparency = 0.25,
+    BorderSizePixel = 0,
+}, hero)
+corner(streak1, 2)
+local streak2 = new("Frame", {
+    Size = UDim2.fromOffset(120, 2),
+    Position = UDim2.fromOffset(130, 40),
+    Rotation = 24,
+    BackgroundColor3 = COL.gold2,
+    BackgroundTransparency = 0.45,
+    BorderSizePixel = 0,
+}, hero)
+corner(streak2, 2)
+
+local heroTitle = label(hero, "IPUY Hub", 15, COL.text, FONTB)
+heroTitle.Position = UDim2.fromOffset(14, narrow and 14 or 18)
+heroTitle.Size = UDim2.new(1, -110, 0, 20)
+
+local heroSub = label(hero, "Grow & Defend  |  v" .. CFG.Version, 10, COL.dim, FONT)
+heroSub.Position = UDim2.fromOffset(14, narrow and 34 or 38)
+heroSub.Size = UDim2.new(1, -110, 0, 14)
+
+local heroHint = label(hero, "semua fitur mati - nyalakan sendiri", 10, COL.gold, FONT)
+heroHint.Position = UDim2.fromOffset(14, narrow and 62 or 62)
+heroHint.Size = UDim2.new(1, -110, 0, 14)
+
+-- cincin ping
+local pingWrap = new("Frame", {
+    Size = UDim2.fromOffset(66, 66),
+    AnchorPoint = Vector2.new(1, 0.5),
+    Position = UDim2.new(1, -12, 0.5, 0),
+    BackgroundTransparency = 1,
+}, hero)
+local pingRing = new("Frame", {
+    Size = UDim2.fromScale(1, 1),
+    BackgroundColor3 = COL.bg,
+    BackgroundTransparency = 0.35,
+    BorderSizePixel = 0,
+}, pingWrap)
+corner(pingRing, 33)
+local pingStroke = stroke(pingRing, COL.gold, 2)
+local pingValue = new("TextLabel", {
+    Size = UDim2.new(1, 0, 0, 22),
+    Position = UDim2.fromOffset(0, 14),
+    BackgroundTransparency = 1,
+    Text = "--",
+    Font = FONTB,
+    TextSize = 15,
+    TextColor3 = COL.gold,
+}, pingRing)
+local pingCaption = new("TextLabel", {
+    Size = UDim2.new(1, 0, 0, 12),
+    Position = UDim2.fromOffset(0, 36),
+    BackgroundTransparency = 1,
+    Text = "Ping",
+    Font = FONT,
+    TextSize = 9,
+    TextColor3 = COL.dim,
+}, pingRing)
+
+section(mainPage, 2, "QUICK ACTIONS")
+
+local masterRow = new("Frame", {
+    Size = UDim2.new(1, 0, 0, ROW_H),
+    BackgroundColor3 = COL.card2,
+    BorderSizePixel = 0,
+    LayoutOrder = 3,
+}, mainPage)
+corner(masterRow, 9)
+stroke(masterRow, COL.line, 1)
+local masterTitle = label(masterRow, "Aktifkan Semua", 12, COL.text, FONTB)
+masterTitle.Size = UDim2.new(1, -78, 0, 16)
+masterTitle.Position = UDim2.fromOffset(12, narrow and 9 or 7)
+local masterSub = label(masterRow, "farm + turret + wave + klaim UGC", 10, COL.dim, FONT)
+masterSub.Size = UDim2.new(1, -78, 0, 14)
+masterSub.Position = UDim2.fromOffset(12, narrow and 28 or 25)
+
+local masterSwitch
+masterSwitch = makeSwitch(masterRow, false, function(v)
+    for _, k in ipairs({ "Farm", "Sell", "Turret", "Wave", "Ugc" }) do
+        CFG[k] = v
+        local sw = switches[k]
+        if sw then
+            sw.set(v)
+        end
+    end
+    S.status = v and "semua fitur menyala" or "semua fitur mati"
+end)
+
+rowCard(mainPage, 4, "Auto Farm", "beli seed, tanam 8 bed, panen", "Farm")
+rowCard(mainPage, 5, "Auto Sell", "jual hasil panen, bahan upgrade disisakan", "Sell")
+rowCard(mainPage, 6, "Auto Turret", "craft, upgrade, dan ganti turret", "Turret")
+rowCard(mainPage, 7, "Auto Wave", "AUTO NEXT game + milestone", "Wave")
+rowCard(mainPage, 8, "Auto Claim UGC", "klaim begitu gate wave lolos", "Ugc")
+
+-- ============================================================
+-- TAB: FARM
+-- ============================================================
+
+local farmPage = pageFrame("farm", 2)
+section(farmPage, 1, "FARM")
+rowCard(farmPage, 2, "Auto Farm", "tanam + panen berjalan kaki", "Farm")
+rowCard(farmPage, 3, "Auto Sell", "jual per nama crop", "Sell")
+rowCard(farmPage, 4, "Proteksi Crop Langka", "rarity Rare ke atas tidak dijual", "ProtectRare")
+section(farmPage, 5, "TUNING")
+stepCard(farmPage, 6, "Sisa crop untuk upgrade", function() return CFG.FeedTarget end, function(v) CFG.FeedTarget = v end, 50, 0, 5000, function(v)
+    return tostring(v)
+end)
+stepCard(farmPage, 7, "Beli seed per putaran", function() return CFG.SeedBuyAmount end, function(v) CFG.SeedBuyAmount = v end, 1, 1, 20, function(v)
+    return tostring(v)
+end)
+
+-- ============================================================
+-- TAB: SHOP
+-- ============================================================
+
+local shopPage = pageFrame("shop", 3)
+section(shopPage, 1, "SHOP")
+stepCard(shopPage, 2, "Harga seed maksimal", function() return CFG.MaxSeedPrice end, function(v) CFG.MaxSeedPrice = v end, 50, 50, 3000, function(v)
+    return tostring(v)
+end)
+stepCard(shopPage, 3, "Simpan coins minimal", function() return CFG.KeepCoins end, function(v) CFG.KeepCoins = v end, 500, 0, 100000, function(v)
+    return v >= 1000 and string.format("%.0fk", v / 1000) or tostring(v)
+end)
+stepCard(shopPage, 4, "Stock watch interval", function() return CFG.StockPollSeconds end, function(v) CFG.StockPollSeconds = v end, 60, 60, 900, function(v)
+    return tostring(v) .. "s"
+end)
+section(shopPage, 5, "UGC")
+rowCard(shopPage, 6, "Stock Watch UGC", "pantau sisa stok tiap interval", "Stock")
+
+-- ============================================================
+-- TAB: PLAYER
+-- ============================================================
+
+local playerPage = pageFrame("player", 4)
+section(playerPage, 1, "PLAYER")
+rowCard(playerPage, 2, "Anti AFK", "reset idle tanpa gerak", "AntiAfk")
+rowCard(playerPage, 3, "Targeting Strongest", "bos dan tanky dibunuh dulu", "TargetStrongest")
+rowCard(playerPage, 4, "Auto Boost", "pakai boost gratis 300 detik", "AutoBoost")
+section(playerPage, 5, "TURRET")
+stepCard(playerPage, 6, "Ambang tukar turret", function() return math.floor(CFG.SwapFactor * 10) end, function(v) CFG.SwapFactor = v / 10 end, 5, 10, 80, function(v)
+    return string.format("%.1fx", v / 10)
+end)
+stepCard(playerPage, 7, "Jeda upgrade wave", function() return CFG.BuildWindow end, function(v) CFG.BuildWindow = v end, 5, 5, 60, function(v)
+    return tostring(v) .. "s"
+end)
+
+-- ============================================================
+-- TAB: PERFORMANCE / SETTINGS
+-- ============================================================
+
+local cfgPage = pageFrame("cfg", 5)
+section(cfgPage, 1, "LAINNYA")
+rowCard(cfgPage, 2, "Auto Path", "beli layout lane terbaik", "AutoPath")
+rowCard(cfgPage, 3, "Anti Next Otomatis", "pakai toggle AUTO NEXT game", "AutoNext")
+rowCard(cfgPage, 4, "Debug Log", "log detail farm ke console", "Debug")
+section(cfgPage, 5, "PANEL")
+local hideRow = new("Frame", {
+    Size = UDim2.new(1, 0, 0, ROW_H),
+    BackgroundColor3 = COL.card,
+    BorderSizePixel = 0,
+    LayoutOrder = 6,
+}, cfgPage)
+corner(hideRow, 9)
+local hideBtn = new("TextButton", {
+    Size = UDim2.new(1, 0, 1, 0),
+    BackgroundTransparency = 1,
+    Text = "",
+}, hideRow)
+local hideTitle = label(hideRow, "Sembunyikan panel", 12, COL.text, FONTM)
+hideTitle.Size = UDim2.new(1, -100, 0, 16)
+hideTitle.Position = UDim2.fromOffset(12, narrow and 9 or 7)
+local hideSub = label(hideRow, "buka lagi lewat tombol IP", 10, COL.dim, FONT)
+hideSub.Size = UDim2.new(1, -100, 0, 14)
+hideSub.Position = UDim2.fromOffset(12, narrow and 28 or 25)
+hideBtn.MouseButton1Click:Connect(function()
+    frame.Visible = false
+end)
+
+local stopRow = new("Frame", {
+    Size = UDim2.new(1, 0, 0, ROW_H),
+    BackgroundColor3 = COL.card,
+    BorderSizePixel = 0,
+    LayoutOrder = 7,
+}, cfgPage)
+corner(stopRow, 9)
+local stopBtn = new("TextButton", {
+    Size = UDim2.new(1, 0, 1, 0),
+    BackgroundTransparency = 1,
+    Text = "",
+}, stopRow)
+local stopTitle = label(stopRow, "Matikan script", 12, COL.bad, FONTM)
+stopTitle.Size = UDim2.new(1, -100, 0, 16)
+stopTitle.Position = UDim2.fromOffset(12, narrow and 9 or 7)
+local stopSub = label(stopRow, "hapus GUI dan hentikan semua loop", 10, COL.dim, FONT)
+stopSub.Size = UDim2.new(1, -100, 0, 14)
+stopSub.Position = UDim2.fromOffset(12, narrow and 28 or 25)
+stopBtn.MouseButton1Click:Connect(function()
+    S.running = false
+    if gui and gui.Parent then
+        gui.Parent = nil
+    end
+    print("[IPUY GD] stopped")
+end)
+
+section(cfgPage, 8, "INFO")
+local infoCard = new("Frame", {
+    Size = UDim2.new(1, 0, 0, 44),
+    BackgroundColor3 = COL.card,
+    BorderSizePixel = 0,
+    LayoutOrder = 9,
+}, cfgPage)
+corner(infoCard, 9)
+local infoLabel = label(infoCard, "v" .. CFG.Version .. "  |  semua toggle default OFF", 10, COL.dim, FONT)
+infoLabel.Position = UDim2.fromOffset(12, 0)
+infoLabel.Size = UDim2.new(1, -24, 1, 0)
+infoLabel.TextWrapped = true
+
+-- ============================================================
+-- FOOTER STATUS
+-- ============================================================
+
+local footer = new("Frame", {
+    Size = UDim2.new(1, -24, 0, 40),
+    Position = UDim2.new(0, 16, 1, -46),
+    BackgroundColor3 = COL.card,
+    BorderSizePixel = 0,
+}, content)
+corner(footer, 9)
+
+local footMain = label(footer, "menunggu state...", 10, COL.text, FONTM)
+footMain.Size = UDim2.new(1, -20, 0, 16)
+footMain.Position = UDim2.fromOffset(10, 4)
+footMain.TextTruncate = Enum.TextTruncate.AtEnd
+
+local footLog = label(footer, "", 9, COL.dim, FONT)
+footLog.Size = UDim2.new(1, -20, 0, 14)
+footLog.Position = UDim2.fromOffset(10, 20)
+footLog.TextTruncate = Enum.TextTruncate.AtEnd
 
 local lastStatus = ""
 local function renderStatus()
     local state = S.state
     if not state then
-        statusLabel.Text = "menunggu state..."
+        footMain.Text = "menunggu state..."
         return
     end
-    local best = state.HighestWave or 0
+
     local owned, total = 0, #UgcCfg.Slots
-    local stockParts = {}
-    for i, slot in ipairs(UgcCfg.Slots) do
+    for i = 1, total do
         if S.owned[i] then
             owned = owned + 1
         end
-        local left = S.stock[slot.AssetId]
-        if left ~= nil then
-            stockParts[#stockParts + 1] = slot.RequiredWave..":"..tostring(left)
-        end
     end
 
-    local lines = {
-        "wave   best " .. tostring(best) .. " / next " .. tostring(state.NextWave),
-        "coins  " .. tostring(state.Coins),
-        "turret " .. turretCount(state) .. " / " .. tostring(TurretsCfg.MaxPlaced) .. "  lv" .. tostring(S.avgLevel or 1) .. "  dps " .. tostring(S.totalDps or 0),
-        "ugc    " .. owned .. "/" .. total .. " dimiliki" .. (#stockParts > 0 and ("  stok " .. table.concat(stockParts, " ")) or ""),
-        "status " .. S.status,
-    }
-    if S.log[1] then
-        lines[#lines + 1] = ""
-        for i = 1, math.min(3, #S.log) do
-            lines[#lines + 1] = S.log[i]
-        end
+    -- hitung sendiri, jangan bergantung pada turretStep: panel harus tetap
+    -- menampilkan angka walau modul Turret dimatikan
+    local dps, lvlSum, n = 0, 0, 0
+    for _, t in pairs(state.Turrets or {}) do
+        n = n + 1
+        lvlSum = lvlSum + (t.Level or 1)
+        dps = dps + turretDps(t.TurretId, t.Level or 1)
     end
-    local text = table.concat(lines, "\n")
+    S.totalDps = math.floor(dps + 0.5)
+    S.avgLevel = n > 0 and string.format("%.1f", lvlSum / n) or "0"
+
+    local text = string.format(
+        "wave %s  |  coins %s  |  turret %d  lv%s  dps %s  |  ugc %d/%d",
+        tostring(state.HighestWave or 0),
+        tostring(state.Coins or 0),
+        turretCount(state),
+        tostring(S.avgLevel or "1"),
+        tostring(S.totalDps or 0),
+        owned,
+        total
+    )
     if text ~= lastStatus then
         lastStatus = text
-        statusLabel.Text = text
+        footMain.Text = text
+    end
+
+    footLog.Text = S.log[1] and S.log[1]:gsub("%[", ""):gsub("%]", "") or S.status
+
+    local okPing, ping = pcall(function()
+        return StatsNet.Network.ServerStatsItem["Data Ping"]:GetValue()
+    end)
+    if okPing and type(ping) == "number" then
+        pingValue.Text = tostring(math.floor(ping))
+        pingStroke.Color = ping < 80 and COL.ok or (ping < 160 and COL.gold or COL.bad)
     end
 end
 
-refresh.MouseButton1Click:Connect(function()
-    fetchState(true)
-    stockStep(true)
-    renderStatus()
+-- ============================================================
+-- TAB BUILD + DRAG
+-- ============================================================
+
+addTab("main", "Main", 1)
+addTab("farm", "Farm", 2)
+addTab("shop", "Shop", 3)
+addTab("player", "Player", 4)
+addTab("cfg", "Settings", 5)
+
+selectTab("main")
+
+local dragging = false
+local dragStart = nil
+local startPos = nil
+
+brandRow.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = frame.Position
+    end
 end)
 
+UserInputService.InputChanged:Connect(function(input)
+    if not dragging then
+        return
+    end
+    if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+        local dx = input.Position.X - dragStart.X
+        local dy = input.Position.Y - dragStart.Y
+        frame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + dx, startPos.Y.Scale, startPos.Y.Offset + dy)
+    end
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = false
+    end
+end)
+
+genv.__GDGui = function()
+    frame.Visible = not frame.Visible
+end
 -- ============================================================
 -- MAIN LOOP
 -- ============================================================
@@ -1725,5 +2395,14 @@ loop(2, function()
         ugcStep()
     end
     stockStep(false)
+    -- GetState cuma baca, tidak mengubah apa pun; panel tetap bisa menampilkan
+    -- wave/coins walau semua modul mati.
+    fetchState()
+    renderStatus()
+end)
+
+-- sekali di awal supaya footer tidak kosong sebelum modul dinyalakan
+task.spawn(function()
+    fetchState(true)
     renderStatus()
 end)
