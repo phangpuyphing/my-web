@@ -196,13 +196,13 @@
                     },
                     {
                         "id":  "ipuy-gd",
-                        "name":  "Grow \u0026 Defend - Fedora + Clockworks",
+                        "name":  "Grow \u0026 Defend - Auto Climb UGC",
                         "game":  "Grow \u0026 Defend",
                         "gameUrl":  "https://www.roblox.com/games/105892064900695/Grow-Defend",
                         "category":  "Utility",
-                        "version":  "1.6.6",
-                        "updated":  "2026-12-13",
-                        "description":  "Grow \u0026 Defend: script misi UGC Fedora + Clockworks (Wave 200). Auto tanam/panen/jual, turret Carrot + hybrid Blueberry/Corn/Pumpkin, upgrade, wave gate aman, tracker 3 UGC, auto klaim + auto-confirm.",
+                        "version":  "2.0.0",
+                        "updated":  "2026-12-16",
+                        "description":  "Grow \u0026 Defend: auto farm 8 bed, auto jual, auto craft \u0026 upgrade turret, auto start wave tanpa jeda, auto klaim UGC Blue/Orange/Fedora. Panel draggable, satu file, tanpa library eksternal.",
                         "image":  "https://tr.rbxcdn.com/180DAY-a78ad552573df83000fda54176172ca8/512/512/Image/Png/noFilter",
                         "paid":  true,
                         "price":  5000,
@@ -214,41 +214,30 @@
                                      "limited ugc",
                                      "wave 200",
                                      "auto farm",
+                                     "auto wave",
                                      "ugc",
                                      "gd"
                                  ],
                         "type":  "ugc",
                         "features":  [
-                                         "Tidak menghapus tanaman existing; hanya menanam di bed kosong dan menjaga crop langka",
-                                         "Tracker 3 UGC GD: Blue (100), Orange (150), Fedora (200) + thumbnail, stock snapshot, status owned",
-                                         "Copy ID \u0026 Copy Link UGC langsung dari panel",
-                                         "Auto tanam 8 bed, panen pintar (prompt aktif + terdekat dulu), jual hasil; fallback crop murah untung saat seed Carrot habis",
-                                         "Auto craft \u0026 pasang turret: Carrot sampai 24, lalu hybrid Blueberry/Corn/Pumpkin",
-                                         "Auto upgrade turret Lv2-Lv5 dari surplus crop (prioritas level terendah)",
-                                         "Auto start wave dengan wave gate DPS aman + auto klaim milestone",
-                                         "Auto klaim UGC wave 100/150/200 + auto-confirm prompt 0 Robux",
-                                         "Anti-AFK tanpa keyboard/mouse + watchdog auto-restart farm",
-                                         "Panel mobile auto-scale, isi bisa di-scroll, tombol besar",
-                                         "Upgrade turret hanya di jeda antar-wave (server menolak upgrade saat wave aktif)",
-                                         "Emergency boost otomatis saat base \u003c 60% (20 crop = +20% damage 5 menit)",
-                                         "Slot turret dinaikkan ke 40 (maksimal game)",
-                                         "Mode rare turret: pakai crop rare yang sudah ada untuk turret DPS tinggi (default ON, tidak beli seed rare)",
-                                         "Toggle \u0027Pakai crop rare untuk turret\u0027 di panel",
-                                         "Opsi ganti Carrot L1 dengan rare turret (default OFF, hanya saat idle, satu per satu)",
-                                         "Panel Bantuan / Cara Pakai di GUI (penjelasan tiap fitur)",
-                                         "Tombol \u0027Coba Wave\u0027 untuk memaksa wave berikutnya saat gate terlalu ketat",
-                                         "Auto coba wave saat DPS dekat gate (deteksi otomatis, default ON)",
-                                         "Notifikasi menang/kalah wave di panel",
-                                         "Panen/tanam mendekat dari sisi terdekat (mengurangi muter-muter)"
+                                         "Auto Farm: beli seed dari stok toko, tanam ke 8 bed, panen lewat ProximityPrompt asli (jalan kaki, bukan teleport)",
+                                         "Auto Sell: jual panen, crop bahan upgrade turret dan crop rarity tinggi diproteksi",
+                                         "Auto Turret: craft turret, pasang di zona defense, deposit sampai level 5, ganti turret terlemah saat slot penuh",
+                                         "Auto Wave: start wave tanpa jeda + klaim milestone otomatis",
+                                         "Auto UGC: klaim Blue/Orange/Fedora begitu HighestWave lolos gate 100/150/200",
+                                         "Stock Watch: pantau sisa stok UGC tiap 5 menit dan catat penurunan stok",
+                                         "Panel draggable: 6 toggle + status live (wave, coins, turret, level rata-rata, UGC dimiliki, sisa stok)",
+                                         "Anti-AFK: VirtualUser click, tidak menggerakkan karakter jadi tidak memicu AntiCheat speed/teleport",
+                                         "Guard: bed yang ditolak server 3x di-skip 10 menit, remote error beruntun bikin jeda 20 detik"
                                      ],
                         "notes":  [
-                                      "Script berbayar dan hanya untuk akun yang sudah membeli. Dilarang membagikan link/script ke orang lain — mohon hargai admin.",
-                                      "Klik Payment untuk membeli via WhatsApp; admin akan memberi akses ke akunmu.",
-                                      "Login dulu supaya tombol Salin muncul setelah akses diberikan.",
-                                      "Auto farm tidak menyala otomatis; nyalakan manual di panel.",
-                                      "Target UGC Fedora + Clockworks = Wave 200. Stock limited hanya 5 — bisa habis sebelum tercapai.",
-                                      "Auto-confirm prompt 0 Robux aktif; kalau prompt tetap muncul, klik Get manual sekali.",
-                                      "Sejak v1.5.7 script TIDAK menghapus tanaman yang sudah ada. Tanaman langka tidak dijual otomatis; hanya crop fallback murah yang bot tanam sendiri yang dijual."
+                                      "Script berbayar dan hanya untuk akun yang sudah membeli. Dilarang membagikan link/script ke orang lain - mohon hargai admin.",
+                                      "HighestWave milik server. Gate UGC tidak bisa ditembus dari client: yang bisa dipercepat hanya nol jeda antar wave dan DPS yang cukup supaya wave tidak gagal dan tidak ngulang.",
+                                      "Harvest dan tanam divalidasi jarak oleh server, jadi script berjalan ke bed/plant dulu, tidak teleport, karena AntiCheat game memantau speed/teleport/fly.",
+                                      "Semua remote sudah diuji dan menolak manipulasi: SellCrop, BuySeed (negatif/NaN), CraftTurret, DepositTurret, PlaceTurret di luar zona, SellTurret, UnlockPath, ClaimMilestone di atas HighestWave.",
+                                      "Climb 44 ke 200 butuh sekitar 2,6 jam karena lantai durasi spawn per wave (~60 detik di wave tinggi). DPS besar tidak memotong waktu spawn.",
+                                      "Stok UGC terbatas (27 / 6 / 5 saat diaudit). Blue crown wave 100 target paling realistis karena stocknya paling banyak.",
+                                      "MaxSeedPrice default 300 di CONFIG: naikkan kalau modal coins sudah besar supaya bisa pakai seed mahal."
                                   ]
                     },
                     {
@@ -526,46 +515,6 @@
                         "paid":  true,
                         "price":  5000,
                         "file":  "ipuy-cutafruit.lua"
-                    },
-                    {
-                        "id":  "ipuy-gd",
-                        "name":  "Grow \u0026 Defend - Auto Climb UGC",
-                        "game":  "Grow \u0026 Defend",
-                        "gameUrl":  "https://www.roblox.com/games/105892064900695",
-                        "category":  "Utility",
-                        "version":  "2.0.0",
-                        "updated":  "2026-12-16",
-                        "description":  "Grow \u0026 Defend: auto farm 8 bed, auto jual, auto craft \u0026 upgrade turret, auto start wave tanpa jeda, auto klaim UGC Blue/Orange/Fedora. Panel draggable, satu file, tanpa library eksternal.",
-                        "image":  "https://tr.rbxcdn.com/180DAY-a78ad552573df83000fda54176172ca8/512/512/Image/Png/noFilter",
-                        "paid":  false,
-                        "tags":  [
-                                     "grow and defend",
-                                     "grow \u0026 defend",
-                                     "auto farm",
-                                     "auto wave",
-                                     "ugc",
-                                     "tower defense",
-                                     "ipuy"
-                                 ],
-                        "type":  "ugc",
-                        "features":  [
-                                         "Auto Farm: beli seed dari stok toko, tanam ke 8 bed, panen lewat ProximityPrompt asli (jalan kaki, bukan teleport)",
-                                         "Auto Sell: jual panen, crop bahan upgrade turret dan crop rarity tinggi diproteksi",
-                                         "Auto Turret: craft turret, pasang di zona defense, deposit sampai level 5, ganti turret terlemah saat slot penuh",
-                                         "Auto Wave: start wave tanpa jeda + klaim milestone otomatis",
-                                         "Auto UGC: klaim Blue/Orange/Fedora begitu HighestWave lolos gate 100/150/200",
-                                         "Stock Watch: pantau sisa stok UGC tiap 5 menit, catat penurunan stok",
-                                         "Panel draggable: 7 toggle + status live (wave, coins, turret, level rata-rata, UGC dimiliki, sisa stok)"
-                                     ],
-                        "notes":  [
-                                      "HighestWave milik server. Gate UGC tidak bisa ditembus dari client: yang bisa dipercepat hanya nol jeda antar wave dan DPS yang cukup supaya wave tidak gagal dan tidak ngulang.",
-                                      "Harvest dan tanam divalidasi jarak oleh server, jadi script berjalan ke bed/plant dulu, tidak teleport, karena AntiCheat game memantau speed/teleport/fly.",
-                                      "Semua remote sudah diuji dan menolak manipulasi: SellCrop, BuySeed (negatif/NaN), CraftTurret, DepositTurret, PlaceTurret di luar zona, SellTurret, UnlockPath, ClaimMilestone lebih tinggi dari HighestWave.",
-                                      "Climb 44 ke 200 butuh sekitar 2,6 jam karena lantai durasi spawn per wave (~60 detik di wave tinggi). DPS besar tidak memotong waktu spawn.",
-                                      "Stok UGC terbatas (27 / 6 / 5 saat diaudit). Blue crown wave 100 adalah target paling realistis karena stocknya paling banyak.",
-                                      "MaxSeedPrice default 300 di CONFIG: naikkan kalau modal coins sudah besar supaya bisa pakai seed mahal."
-                                  ],
-                        "file":  "ipuy-gd.lua"
                     }
                 ]
 }
