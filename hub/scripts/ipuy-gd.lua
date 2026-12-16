@@ -1,15 +1,15 @@
 --!nocheck
 --[[
     ============================================================
-    IPUY GD - Grow & Defend  v2.0.0
+    IPUY GD - Grow & Defend  v2.2.0
     Target: Fedora + Clockworks (Wave 200)
     Single file, Supabase-ready, no external library.
     ============================================================
     Modul:
       1. AUTO FARM    - beli seed, tanam 8 bed, panen (jalan + prompt)
-      2. AUTO SELL    - jual hasil panen, crop langka diproteksi
-      3. AUTO TURRET  - craft turret terbaik, pasang di slot kosong, deposit level
-      4. AUTO WAVE    - start wave tanpa jeda, klaim milestone
+      2. AUTO SELL    - jual per nama crop, bahan upgrade tidak ikut terjual
+      3. AUTO TURRET  - craft/ganti/upgrade turret, semua diarahkan Strongest
+      4. AUTO WAVE    - layout path terbaik, AUTO NEXT game, klaim milestone
       5. AUTO UGC     - klaim Blue/Orange/Fedora begitu gate wave lolos
       6. STOCK WATCH  - pantau stok UGC tiap 5 menit
     ============================================================
@@ -17,7 +17,12 @@
       - HighestWave milik server, tidak bisa ditulis client
       - Claim UGC divalidasi server: HighestWave >= RequiredWave
       - Harvest lewat ProximityPrompt, butuh karakter dekat (<12 stud)
-      - SellAll / SellCrop / BuySeed / Craft / Deposit semuanya divalidasi
+      - DepositTurret / SellTurret / SelectPath ditolak selama wave Active
+      - PlantSeed butuh koordinat relatif PlotOrigin, bukan world
+      - Kunci map state.Turrets bukan id turret: remote butuh t.Id
+      - Layout path mengubah HP monster: Horseshoe 0.95x, reward 1.3x
+      - BoostTurret gratis 300 detik (Premium.BoostAvailable)
+      - SetTurretTargeting(Id, "Strongest") biar bos tidak bocor ke base
     ============================================================
 ]]
 
@@ -38,6 +43,7 @@ local CropsCfg = require(Config.Crops)
 local TurretsCfg = require(Config.Turrets)
 local MilestonesCfg = require(Config.Milestones)
 local UgcCfg = require(Config.UgcReward)
+local PathsCfg = require(Config.Paths)
 local TurretMath = require(Shared.TurretMath)
 
 local genv = (type(getgenv) == "function" and getgenv()) or _G
@@ -50,7 +56,7 @@ end
 -- ============================================================
 
 local CFG = {
-    Version = "2.0.0",
+    Version = "2.2.0",
 
     Farm = true,
     Sell = true,
@@ -65,7 +71,14 @@ local CFG = {
     KeepCoins = 500,            -- sisakan coins, jangan habis untuk seed
     ProtectRare = true,         -- proteksi crop rarity Rare+ dari SellAll
 
-    FeedTarget = 1200,          -- simpan sebanyak ini crop bahan upgrade sebelum balik cari untung
+    FeedTarget = 400,           -- simpan sebanyak ini crop bahan upgrade; sisanya dijual jadi coins
+    AutoNext = true,            -- pakai toggle AUTO NEXT bawaan game (SetSetting), bukan spam StartWave
+    BuildWindow = 25,           -- detik maksimal wave ditahan untuk upgrade/ganti turret
+    PreferredPath = 4,          -- layout awal sebelum auto-path memilih yang lebih panjang
+    AutoPath = true,            -- beli/pilih layout dengan skor panjang/HP terbaik
+    PathReserve = 25000,        -- coins yang tidak boleh dipakai beli layout
+    TargetStrongest = true,     -- set semua turret ke targeting Strongest (bos tidak bocor)
+    SwapFactor = 3.0,           -- turret pengganti harus >= 3x DPS turret terlemah
     MinTurretsBeforeWave = 1,   -- wave jalan setelah minimal sekian turret terpasang
     StopWaveAt = 200,           -- berhenti start wave setelah HighestWave ini
     PreferHigherTurrets = true, -- auto ganti turret rendah level ke turret lebih kuat
@@ -102,6 +115,13 @@ local S = {
     bedFails = {},
     bedBlacklist = {},
     digCooldown = 0,
+    swapCooldown = 0,
+    autoNextCooldown = 0,
+    buildUntil = nil,
+    buildHold = false,
+    pathCooldown = 0,
+    boostCooldown = 0,
+    targetCooldown = 0,
     lastRemote = 0,
     feedCrop = nil,   -- crop milik turret terbanyak: bahan upgrade, jangan dijual
     feedFull = false, -- true kalau semua turret sudah level maksimal
@@ -208,12 +228,15 @@ local function beds()
     end
 
     local list = {}
+    local origin = plot:FindFirstChild("PlotOrigin")
     for _, bed in ipairs(group:GetChildren()) do
         local bedId = bed:GetAttribute("BedId")
         -- Soil adalah pusat bed; Border* bergeser sampai 23 stud dan bikin server tolak tanam
         local part = bed:FindFirstChild("Soil") or bed:FindFirstChildWhichIsA("BasePart")
         if bedId and part then
-            table.insert(list, { id = bedId, pos = part.Position })
+            -- PlantSeed butuh koordinat relatif PlotOrigin, bukan world.
+            local rel = origin and origin.CFrame:PointToObjectSpace(part.Position) or part.Position
+            table.insert(list, { id = bedId, pos = part.Position, relX = rel.X, relZ = rel.Z })
         end
     end
     table.sort(list, function(a, b)
@@ -597,7 +620,7 @@ local function farmStep()
             continue
         end
 
-        local ok = remote("PlantSeed", crop.name, b.id, b.pos.X, b.pos.Z)
+        local ok = remote("PlantSeed", crop.name, b.id, b.relX, b.relZ)
         if ok then
             state.Seeds[crop.name] = (state.Seeds[crop.name] or 0) - 1
             planted = planted + 1
@@ -677,6 +700,8 @@ local function protectRare()
     end
 end
 
+-- Jual per nama crop, bukan SellAll: SellAll ikut menjual bahan upgrade yang
+-- baru saja dipanen, dan itu bikin DepositTurret tidak pernah punya bahan.
 local function sellStep()
     local state = fetchState()
     if not state then
@@ -685,33 +710,50 @@ local function sellStep()
 
     protectRare()
 
-    -- crop yang dipakai turret terbanyak = bahan upgrade, jangan dijual
-    local keep = nil
-    if S.feedCrop and not S.feedFull and (state.Crops[S.feedCrop] or 0) < CFG.FeedTarget then
-        keep = S.feedCrop
+    -- feedCrop dihitung juga di sini: kalau sellStep jalan sebelum turretStep,
+    -- tanpa ini seluruh panen pertama ikut terjual dan upgrade turret mandek.
+    if not S.feedCrop then
+        local tally = {}
+        for _, t in pairs(state.Turrets or {}) do
+            local item = TurretsCfg.Items[t.TurretId]
+            if item and item.Crop then
+                tally[item.Crop] = (tally[item.Crop] or 0) + 1
+            end
+        end
+        local bestCropName, bestCount = nil, 0
+        for cropName, n in pairs(tally) do
+            if n > bestCount then
+                bestCropName, bestCount = cropName, n
+            end
+        end
+        S.feedCrop = bestCropName
     end
 
-    -- kalau masih ada slot turret kosong, sisakan crop untuk craft berikutnya
-    local craftKeep = nil
-    if CFG.Turret and turretCount(state) < (TurretsCfg.MaxPlaced or 40) then
-        craftKeep = pickTurretCrop(state)
-    end
+    local keepCrop = S.feedCrop
+    local keepAmount = CFG.FeedTarget or 0
 
-    local sellable = 0
+    local soldNames, soldTotal = 0, 0
     for name, amount in pairs(state.Crops or {}) do
         if type(amount) == "number" and amount > 0 then
             local isProtected = state.Protected and state.Protected[name]
-            if not isProtected and name ~= keep and name ~= craftKeep then
-                sellable = sellable + amount
+            if not isProtected then
+                local sellAmount = amount
+                if name == keepCrop then
+                    sellAmount = amount - keepAmount
+                end
+                if sellAmount > 0 then
+                    local ok = remote("SellCrop", name, math.floor(sellAmount))
+                    if ok then
+                        soldNames = soldNames + 1
+                        soldTotal = soldTotal + sellAmount
+                    end
+                end
             end
         end
     end
 
-    if sellable >= 10 then
-        local ok = remote("SellAll")
-        if ok then
-            log("jual " .. sellable .. " crop")
-        end
+    if soldTotal >= 10 then
+        log("jual " .. soldTotal .. " crop (" .. soldNames .. " jenis)")
     end
 end
 
@@ -748,9 +790,27 @@ local function buildTurretRank()
         end
     end
     table.sort(turretRank, function(a, b)
-        return a.dpsPerCrop > b.dpsPerCrop
+        return a.dps > b.dps
     end)
     return turretRank
+end
+
+-- DPS turret pada level tertentu; dipakai untuk memutuskan ganti turret.
+local dpsCache = {}
+local function turretDps(id, level)
+    local key = tostring(id) .. ":" .. tostring(level or 1)
+    if dpsCache[key] then
+        return dpsCache[key]
+    end
+    local ok, stats = pcall(function()
+        return TurretMath.Stats(id, level or 1)
+    end)
+    local dps = 0
+    if ok and type(stats) == "table" and stats.Damage and stats.Cooldown and stats.Cooldown > 0 then
+        dps = stats.Damage / stats.Cooldown
+    end
+    dpsCache[key] = dps
+    return dps
 end
 
 function pickTurretCrop(state)
@@ -907,28 +967,46 @@ local function placeBest(state)
     return false
 end
 
+-- Turret yang bisa dibuat sekarang, diurut dari DPS paling besar.
+-- Urut DPS absolut, bukan rasio DPS/crop: turret terkuat menang walau bahannya mahal,
+-- selama bahannya ada di tas.
+local function craftableNow(state)
+    local list = {}
+    for _, t in ipairs(buildTurretRank()) do
+        if (state.Crops[t.crop] or 0) >= t.cost then
+            table.insert(list, t)
+        end
+    end
+    return list
+end
+
+-- Hasil uji di game: CraftTurret("X") langsung menaruh turret di plot kalau masih
+-- ada slot kosong. PlaceTurret cuma dipakai sebagai cadangan.
 local function craftStep(state)
-    if turretCount(state) >= (TurretsCfg.MaxPlaced or 40) then
-        return false
-    end
-    local totalCrafted = 0
-    for _, v in pairs(state.Crafted or {}) do
-        totalCrafted = totalCrafted + v
-    end
-    if totalCrafted > 0 then
+    local cap = TurretsCfg.MaxPlaced or 40
+    local placed = turretCount(state)
+    if placed >= cap then
         return false
     end
 
-    local rank = buildTurretRank()
-    for _, t in ipairs(rank) do
-        local have = state.Crops[t.crop] or 0
-        if have >= t.cost then
-            local ok = remote("CraftTurret", t.id)
-            if ok then
-                log("craft " .. t.id .. " (" .. t.cost .. " " .. t.crop .. ")")
-                return true
-            end
-            return false
+    local list = craftableNow(state)
+    if #list == 0 then
+        return false
+    end
+
+    local pick = list[1]
+    local ok = remote("CraftTurret", pick.id)
+    if ok then
+        task.wait(0.3)
+        local after = fetchState(true)
+        if after and turretCount(after) > placed then
+            log("craft " .. pick.id .. " (" .. pick.cost .. " " .. pick.crop .. ", " .. string.format("%.0f", pick.dps) .. " dps)")
+            return true
+        end
+        local spot = findFreeSpot(after or state)
+        if spot and remote("PlaceTurret", pick.id, spot.X, spot.Z, 0) then
+            log("pasang " .. pick.id)
+            return true
         end
     end
     return false
@@ -946,21 +1024,28 @@ local function nextLevelCost(turretId, level)
     return costs[level]
 end
 
+-- Upgrade dipilih dari kenaikan DPS per crop, bukan dari harga termurah:
+-- Blueberry L1->L5 naik 70 dps untuk 2450 crop, Carrot L1->L2 cuma 5 dps.
+-- Kunci map di state.Turrets adalah indeks lama, bukan id turret; remote hanya
+-- menerima t.Id (diuji: DepositTurret dengan kunci map selalu ditolak).
 local function upgradeStep(state)
-    if (TurretsCfg.MaxLevel or 5) <= 1 then
+    local maxLevel = TurretsCfg.MaxLevel or 5
+    if maxLevel <= 1 then
         return false
     end
 
     local best = nil
-    for uid, t in pairs(state.Turrets or {}) do
+    for _, t in pairs(state.Turrets or {}) do
         local level = t.Level or 1
-        if level < (TurretsCfg.MaxLevel or 5) then
+        if level < maxLevel and t.Id then
             local cost = nextLevelCost(t.TurretId, level)
             local item = TurretsCfg.Items[t.TurretId]
             local crop = item and item.Crop
             if cost and crop and (state.Crops[crop] or 0) >= cost then
-                if not best or cost < best.cost then
-                    best = { uid = uid, cost = cost, crop = crop, turretId = t.TurretId, level = level }
+                local gain = turretDps(t.TurretId, level + 1) - turretDps(t.TurretId, level)
+                local score = cost > 0 and gain / cost or 0
+                if not best or score > best.score then
+                    best = { id = t.Id, cost = cost, crop = crop, turretId = t.TurretId, level = level, score = score, gain = gain }
                 end
             end
         end
@@ -971,12 +1056,73 @@ local function upgradeStep(state)
     end
 
     local amount = math.min(best.cost, TurretsCfg.MaxDeposit or 100000)
-    local ok = remote("DepositTurret", best.uid, amount)
+    local ok = remote("DepositTurret", best.id, amount)
     if ok then
-        log("upgrade turret " .. best.uid .. " -> L" .. (best.level + 1))
+        log("upgrade " .. best.turretId .. " #" .. best.id .. " L" .. best.level .. "->L" .. (best.level + 1)
+            .. " (+" .. string.format("%.0f", best.gain) .. " dps)")
         return true
     end
     return false
+end
+
+-- Turret terlemah menurut DPS sebenarnya, bukan menurut level saja.
+local function weakestByDps(state)
+    local worst = nil
+    for _, t in pairs(state.Turrets or {}) do
+        local dps = turretDps(t.TurretId, t.Level or 1)
+        if t.Id and (not worst or dps < worst.dps) then
+            worst = { id = t.Id, dps = dps, turretId = t.TurretId, level = t.Level or 1 }
+        end
+    end
+    return worst
+end
+
+-- Ada pekerjaan bangun yang bisa dibayar sekarang? Dipakai untuk memutuskan
+-- perlu menahan AUTO NEXT sebentar atau tidak.
+local function hasEconomyWork(state)
+    local cap = TurretsCfg.MaxPlaced or 40
+    local list = craftableNow(state)
+    if turretCount(state) < cap then
+        if #list > 0 then
+            return true
+        end
+    else
+        local worst = weakestByDps(state)
+        if worst and #list > 0 and list[1].dps > worst.dps * 1.15 then
+            return true
+        end
+    end
+
+    local maxLevel = TurretsCfg.MaxLevel or 5
+    for _, t in pairs(state.Turrets or {}) do
+        local level = t.Level or 1
+        if level < maxLevel then
+            local cost = nextLevelCost(t.TurretId, level)
+            local item = TurretsCfg.Items[t.TurretId]
+            local crop = item and item.Crop
+            if cost and crop and (state.Crops[crop] or 0) >= cost then
+                return true
+            end
+        end
+    end
+    return false
+end
+
+-- Semua turret diarahkan ke Strongest: musuh tanky dibunuh duluan, jadi tidak
+-- ada kebocoran base dari bos. Diuji: SetTurretTargeting(Id, "Strongest").
+local function targetingStep(state)
+    if not CFG.TargetStrongest then
+        return
+    end
+    if os.clock() < (S.targetCooldown or 0) then
+        return
+    end
+    S.targetCooldown = os.clock() + 30
+    for _, t in pairs(state.Turrets or {}) do
+        if t.Id and t.Targeting ~= "Strongest" then
+            remote("SetTurretTargeting", t.Id, "Strongest")
+        end
+    end
 end
 
 local function turretStep()
@@ -995,36 +1141,49 @@ local function turretStep()
     end
     S.avgLevel = lvlN > 0 and string.format("%.1f", lvlSum / lvlN) or 1
 
+    local dpsSum = 0
+    for _, t in pairs(state.Turrets or {}) do
+        dpsSum = dpsSum + turretDps(t.TurretId, t.Level or 1)
+    end
+    S.totalDps = math.floor(dpsSum)
+
     local cap = TurretsCfg.MaxPlaced or 40
     local placed = turretCount(state)
 
-    -- slot masih ada: craft lalu pasang
+    targetingStep(state)
+
+    -- Server menolak DepositTurret dan SellTurret selama wave berjalan (diuji
+    -- langsung: res=false, crop tidak berkurang). Semua pekerjaan bangun
+    -- ditahan sampai fase Idle, dan waveStep yang menahan AUTO NEXT sebentar.
+    if (state.Wave and state.Wave.Phase) == "Active" then
+        return
+    end
+
     if placed < cap then
         if craftStep(state) then
-            state = fetchState(true) or state
-        end
-        if placeBest(state) then
             return
         end
-    else
-        -- slot penuh: kalau ada turret hasil craft yang belum terpasang,
-        -- ganti turret paling lemah supaya build terus naik
-        local pending = 0
-        for _, v in pairs(state.Crafted or {}) do
-            pending = pending + v
-        end
-        local phase = state.Wave and state.Wave.Phase
-        if pending > 0 and phase ~= "Active" then
-            local worst = weakestTurret(state)
-            if worst then
-                local ok = remote("SellTurret", worst.uid)
-                if ok then
-                    log("lepas turret " .. worst.uid .. " untuk slot baru")
-                    task.wait(0.4)
-                    state = fetchState(true) or state
-                    placeBest(state)
-                    return
-                end
+        upgradeStep(state)
+        return
+    end
+
+    -- Slot penuh: tukar turret terlemah dengan yang lebih kuat.
+    if os.clock() < (S.swapCooldown or 0) then
+        upgradeStep(state)
+        return
+    end
+
+    local worst = weakestByDps(state)
+    local list = craftableNow(state)
+    -- Tukar hanya kalau penggantinya jauh lebih kuat. Menukar Carrot L1 dengan
+    -- Blueberry L1 (19.4 vs 19.4 dps) cuma membuang crop: turret lama sudah
+    -- dibayar, turret baru masih harus di-upgrade dari nol.
+    if worst and #list > 0 and list[1].dps > worst.dps * CFG.SwapFactor then
+        if remote("SellTurret", worst.id) then
+            task.wait(0.4)
+            if craftStep(fetchState(true) or state) then
+                S.swapCooldown = os.clock() + 3
+                return
             end
         end
     end
@@ -1036,8 +1195,89 @@ end
 -- MODULE 4: WAVE + MILESTONE
 -- ============================================================
 
-local function milestoneStep(state)
-    local claimed = state.Milestones or {}
+-- Layout path: tiap layout punya MonsterHealth, Length dan RewardMult sendiri.
+-- Skor = panjang lane / HP monster * reward: makin lama monster di dalam
+-- jangkauan turret, makin banyak yang mati sebelum sampai base.
+-- Script membeli jalur termahal yang sudah terjangkau, jadi otomatis naik
+-- dari Straight (170) ke Horseshoe, Double Bend, Spiral, lalu Serpentine (640).
+local function pathScore(item)
+    local len = item.Length or 0
+    local hp = item.MonsterHealth or 1
+    local rw = item.RewardMult or 1
+    return len / hp * rw
+end
+
+local function bestPath(state)
+    local best, bestScore = nil, 0
+    for id, item in pairs(PathsCfg.Items or {}) do
+        local unlocked = state.Layouts and state.Layouts[id]
+        local affordable = (state.Coins or 0) >= (item.Price or 0) + CFG.PathReserve
+        if unlocked or affordable then
+            local score = pathScore(item)
+            if score > bestScore then
+                best, bestScore = id, score
+            end
+        end
+    end
+    return best
+end
+
+local function pathStep(state, idle)
+    if not CFG.AutoPath or not idle then
+        return false
+    end
+    local want = bestPath(state)
+    if not want or state.SelectedLayout == want then
+        return false
+    end
+    if os.clock() < (S.pathCooldown or 0) then
+        return false
+    end
+
+    local item = PathsCfg.Items[want]
+    local unlocked = state.Layouts and state.Layouts[want]
+
+    S.pathCooldown = os.clock() + 20
+    if not unlocked then
+        if not remote("UnlockPath", want) then
+            return false
+        end
+        task.wait(0.6)
+        log("beli layout " .. want .. " (" .. tostring(item.DisplayName) .. ", " .. tostring(item.Price) .. " coins)")
+    end
+    if remote("SelectPath", want) then
+        log("pindah layout " .. want .. " (" .. tostring(item and item.DisplayName) .. ")")
+        return true
+    end
+    return false
+end
+
+-- BoostTurret itu hadiah gratis dari game (Premium.BoostAvailable), 300 detik
+-- damage 2x untuk satu turret. Dipakai ke turret DPS tertinggi begitu tersedia.
+local function boostStep(state)
+    if not (state.Premium and state.Premium.BoostAvailable) then
+        return false
+    end
+    if os.clock() < (S.boostCooldown or 0) then
+        return false
+    end
+    S.boostCooldown = os.clock() + 30
+
+    local best, bestDps = nil, -1
+    for _, t in pairs(state.Turrets or {}) do
+        local dps = turretDps(t.TurretId, t.Level or 1)
+        if t.Id and dps > bestDps then
+            best, bestDps = t, dps
+        end
+    end
+    if best and remote("BoostTurret", best.Id) then
+        log("boost turret #" .. best.Id .. " (" .. best.TurretId .. " L" .. tostring(best.Level) .. ")")
+        return true
+    end
+    return false
+end
+
+local function milestoneStep(state)    local claimed = state.Milestones or {}
     for _, item in ipairs(MilestonesCfg.Items or {}) do
         if (state.HighestWave or 0) >= item.Wave and not claimed[item.Wave] then
             local ok = remote("ClaimMilestone", item.Wave)
@@ -1063,7 +1303,49 @@ local function waveStep()
     end
 
     local phase = state.Wave and state.Wave.Phase
-    if phase ~= "Active" then
+    local idle = phase ~= "Active"
+    local autoOn = state.Settings and state.Settings.AutoNextWave
+
+    boostStep(state)
+
+    if pathStep(state, idle) then
+        return
+    end
+
+    -- AUTO NEXT bikin jeda antar-wave cuma sekejap, padahal server hanya mau
+    -- menerima deposit/ganti turret saat idle. Jadi tiap jeda: matikan toggle,
+    -- kerjakan turret, lalu nyalakan lagi begitu tidak ada yang bisa dibayar.
+    -- Jendela dibatasi BuildWindow detik supaya panen yang terus masuk tidak
+    -- menahan wave selamanya.
+    local wantHold = CFG.AutoNext and idle and CFG.Turret and hasEconomyWork(state)
+    if wantHold then
+        S.buildUntil = S.buildUntil or (os.clock() + (CFG.BuildWindow or 25))
+    else
+        S.buildUntil = nil
+    end
+
+    if wantHold and os.clock() < (S.buildUntil or 0) then
+        S.buildHold = true
+        if autoOn and os.clock() >= (S.autoNextCooldown or 0) then
+            S.autoNextCooldown = os.clock() + 3
+            pcall(function()
+                Remotes.SetSetting:FireServer("AutoNextWave", false)
+            end)
+        end
+        S.status = "bangun turret (auto next ditahan)"
+        return
+    end
+
+    S.buildHold = false
+    S.buildUntil = nil
+    if CFG.AutoNext and not autoOn and os.clock() >= (S.autoNextCooldown or 0) then
+        S.autoNextCooldown = os.clock() + 3
+        pcall(function()
+            Remotes.SetSetting:FireServer("AutoNextWave", true)
+        end)
+    end
+
+    if idle then
         if turretCount(state) >= CFG.MinTurretsBeforeWave then
             local ok = remote("StartWave")
             if ok then
@@ -1363,7 +1645,8 @@ local function renderStatus()
     local lines = {
         "wave   best " .. tostring(best) .. " / next " .. tostring(state.NextWave),
         "coins  " .. tostring(state.Coins),
-        "turret " .. turretCount(state) .. " / " .. tostring(TurretsCfg.MaxPlaced) .. "  lv" .. tostring(S.avgLevel or 1),        "ugc    " .. owned .. "/" .. total .. " dimiliki" .. (#stockParts > 0 and ("  stok " .. table.concat(stockParts, " ")) or ""),
+        "turret " .. turretCount(state) .. " / " .. tostring(TurretsCfg.MaxPlaced) .. "  lv" .. tostring(S.avgLevel or 1) .. "  dps " .. tostring(S.totalDps or 0),
+        "ugc    " .. owned .. "/" .. total .. " dimiliki" .. (#stockParts > 0 and ("  stok " .. table.concat(stockParts, " ")) or ""),
         "status " .. S.status,
     }
     if S.log[1] then
