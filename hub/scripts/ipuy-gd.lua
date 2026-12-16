@@ -67,8 +67,8 @@ local CFG = {
     -- Kalau dua-duanya kosong/gagal, panel pakai wordmark teks.
     LogoFile = "IPUY/ipuy-hub-mark.png",         -- mark persegi, untuk brand bar sidebar
     LogoFileWide = "IPUY/ipuy-hub-banner.png",   -- banner 3:1 (cadangan)
-    HeroWide = "IPUY/ipuy-hero-wide.png",        -- latar kartu hero desktop
-    HeroPhone = "IPUY/ipuy-hero-phone.png",      -- latar kartu hero layar sempit
+    HeroWide = "IPUY/ipuy-hero-wide.jpg",        -- latar kartu hero desktop
+    HeroPhone = "IPUY/ipuy-hero-phone.jpg",      -- latar kartu hero layar sempit
     LogoAsset = 0,
 
     -- Semua modul default OFF. User yang menyalakan sendiri dari panel.
