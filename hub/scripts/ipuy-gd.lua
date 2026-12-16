@@ -2263,7 +2263,10 @@ end
 
 local mainPage = pageFrame("main", 1)
 
-local HERO_H = narrow and 96 or 104
+-- banner aslinya 3:1. Kartu dibuat 3:1 juga supaya gambarnya tampil utuh
+-- (logo di kanan tidak terpotong), bukan di-crop atau di-stretch.
+local HERO_W = WIN_W - SIDE_W - 32
+local HERO_H = math.floor(HERO_W / 3)
 
 local hero = new("Frame", {
     Size = UDim2.new(1, 0, 0, HERO_H),
@@ -2275,28 +2278,28 @@ local hero = new("Frame", {
 corner(hero, 10)
 stroke(hero, COL.line, 1)
 
--- artwork jadi latar kartu, teks menimpanya di kiri
 local HERO_BG = logoSource(narrow and CFG.HeroPhone or CFG.HeroWide)
 if HERO_BG then
     local bg = new("ImageLabel", {
         Size = UDim2.fromScale(1, 1),
         BackgroundTransparency = 1,
         Image = HERO_BG,
-        ScaleType = Enum.ScaleType.Crop,
+        ScaleType = Enum.ScaleType.Stretch,
         ZIndex = 1,
     }, hero)
     bg.Name = "HeroBackground"
 end
 
-local HERO_SIZE = narrow and 18 or 21
-local textX = 18
-local textW = -(textX + 30)
+local HERO_SIZE = narrow and 17 or 20
+local textX = 16
+local textW = -(textX + 24)
+local lineY = function(f) return math.floor(HERO_H * f) end
 
 -- teks polos di atas artwork, susunan seperti kartu Ronix: judul, subjudul,
 -- satu baris status. Wordmark bergaya di sini cuma bikin tabrakan warna.
 local heroTitle = new("TextLabel", {
-    Size = UDim2.new(1, textW, 0, narrow and 24 or 26),
-    Position = UDim2.fromOffset(textX, narrow and 14 or 20),
+    Size = UDim2.new(1, textW, 0, HERO_SIZE + 8),
+    Position = UDim2.fromOffset(textX, lineY(0.14)),
     BackgroundTransparency = 1,
     Text = "IPUY HUB",
     Font = Enum.Font.GothamBlack,
@@ -2308,15 +2311,19 @@ local heroTitle = new("TextLabel", {
 local titleStroke = stroke(heroTitle, Color3.fromRGB(74, 6, 40), 2)
 titleStroke.LineJoinMode = Enum.LineJoinMode.Round
 
-local heroSub = label(hero, "Grow & Defend  |  v" .. CFG.Version, 10, Color3.fromRGB(255, 216, 236), FONT)
-heroSub.Position = UDim2.fromOffset(textX, narrow and 42 or 50)
+local heroSub = label(hero, "Grow & Defend  |  v" .. CFG.Version, 10, Color3.fromRGB(255, 232, 245), FONT)
+heroSub.Position = UDim2.fromOffset(textX, lineY(0.44))
 heroSub.Size = UDim2.new(1, textW, 0, 14)
 heroSub.ZIndex = 3
+local subStroke = stroke(heroSub, Color3.fromRGB(56, 3, 30), 1)
+subStroke.LineJoinMode = Enum.LineJoinMode.Round
 
-local heroHint = label(hero, "semua fitur mati - nyalakan sendiri", 10, Color3.fromRGB(255, 240, 248), FONT)
-heroHint.Position = UDim2.fromOffset(textX, narrow and 60 or 70)
+local heroHint = label(hero, "semua fitur mati - nyalakan sendiri", 10, Color3.fromRGB(255, 255, 255), FONT)
+heroHint.Position = UDim2.fromOffset(textX, lineY(0.64))
 heroHint.Size = UDim2.new(1, textW, 0, 14)
 heroHint.ZIndex = 3
+local hintStroke = stroke(heroHint, Color3.fromRGB(56, 3, 30), 1)
+hintStroke.LineJoinMode = Enum.LineJoinMode.Round
 
 -- kartu hero tidak lagi punya cincin ping di kanan
 
