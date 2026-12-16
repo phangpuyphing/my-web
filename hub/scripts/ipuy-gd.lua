@@ -1,7 +1,7 @@
 --!nocheck
 --[[
     ============================================================
-    IPUY GD - Grow & Defend  v3.1.0
+    IPUY GD - Grow & Defend  v3.2.0
     Target: Fedora + Clockworks (Wave 200)
     Single file, Supabase-ready, no external library.
     ============================================================
@@ -58,7 +58,7 @@ end
 -- ============================================================
 
 local CFG = {
-    Version = "3.1.0",
+    Version = "3.2.0",
 
     -- Logo IPUY HUB. Dua cara, dipakai berurutan:
     -- 1. LogoFile  = file PNG di folder Workspace executor (tanpa upload).
@@ -1507,10 +1507,19 @@ local FONTM = Enum.Font.GothamMedium
 
 local viewportSize = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280, 720)
 local isMobile = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
-local narrow = viewportSize.X < 720
+-- Override buat uji layout: getgenv().IPUY_GD_FORCE_NARROW = true lalu reload,
+-- panel dipaksa pakai layout HP walaupun dibuka di PC. Hapus lagi setelah selesai.
+local forceNarrow = typeof(getgenv) == "function" and getgenv().IPUY_GD_FORCE_NARROW == true
+-- HP landscape punya viewport lebar (780 px) tapi tinggi cuma ~360 px, jadi
+-- cek lebar saja tidak cukup: sentuh tanpa keyboard juga dihitung sempit.
+local narrow = forceNarrow or viewportSize.X < 720 or isMobile
 
-local WIN_W = math.clamp(viewportSize.X - 20, 330, 640)
-local WIN_H = narrow and math.clamp(viewportSize.Y - 70, 440, 580) or math.clamp(viewportSize.Y - 120, 382, 430)
+-- Di HP landscape tinggi layar bisa cuma ~360 px. Batas bawah lama 440 bikin
+-- panel lebih tinggi dari layar, jadi footer dan tombol bawah terpotong.
+local WIN_W = math.clamp(viewportSize.X - 20, 300, 640)
+local WIN_H = narrow
+    and math.clamp(viewportSize.Y - 48, 300, 580)
+    or math.clamp(viewportSize.Y - 120, 300, 430)
 local SIDE_W = narrow and 0 or 148
 local ROW_H = narrow and 54 or 48
 
@@ -1700,7 +1709,7 @@ local gui = new("ScreenGui", {
 local frame = new("Frame", {
     Name = "Window",
     Size = UDim2.fromOffset(WIN_W, WIN_H),
-    Position = narrow and UDim2.fromOffset(10, 40) or UDim2.fromOffset(24, 90),
+    Position = narrow and UDim2.fromOffset(10, 74) or UDim2.fromOffset(24, 90),
     BackgroundColor3 = COL.bg,
     BorderSizePixel = 0,
     Active = true,
