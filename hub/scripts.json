@@ -200,9 +200,9 @@
                         "game":  "Grow \u0026 Defend",
                         "gameUrl":  "https://www.roblox.com/games/105892064900695/Grow-Defend",
                         "category":  "Utility",
-                        "version":  "2.0.0",
+                        "version":  "2.2.0",
                         "updated":  "2026-12-16",
-                        "description":  "Grow \u0026 Defend: auto farm 8 bed, auto jual, auto craft \u0026 upgrade turret, auto start wave tanpa jeda, auto klaim UGC Blue/Orange/Fedora. Panel draggable, satu file, tanpa library eksternal.",
+                        "description":  "Grow \u0026 Defend: auto farm 8 bed (tanam presisi), auto jual per crop, auto upgrade/ganti turret (Strongest targeting, boost gratis), auto pilih layout path terbaik, wave nol jeda lewat AUTO NEXT game, auto klaim UGC Blue/Orange/Fedora. Panel draggable, satu file.",
                         "image":  "https://tr.rbxcdn.com/180DAY-a78ad552573df83000fda54176172ca8/512/512/Image/Png/noFilter",
                         "paid":  true,
                         "price":  5000,
@@ -220,24 +220,27 @@
                                  ],
                         "type":  "ugc",
                         "features":  [
-                                         "Auto Farm: beli seed dari stok toko, tanam ke 8 bed, panen lewat ProximityPrompt asli (jalan kaki, bukan teleport)",
-                                         "Auto Sell: jual panen, crop bahan upgrade turret dan crop rarity tinggi diproteksi",
-                                         "Auto Turret: craft turret, pasang di zona defense, deposit sampai level 5, ganti turret terlemah saat slot penuh",
-                                         "Auto Wave: start wave tanpa jeda + klaim milestone otomatis",
+                                         "Auto Farm: beli seed dari stok toko, tanam ke 8 bed pakai koordinat relatif PlotOrigin (bed 4 yang dulu selalu ditolak sekarang kena), panen lewat ProximityPrompt asli",
+                                         "Auto Sell: jual per nama crop, bahan upgrade turret disisakan sesuai FeedTarget, crop rarity tinggi diproteksi",
+                                         "Auto Turret: craft turret DPS tertinggi, deposit level hanya saat wave idle, ganti turret cuma kalau penggantinya \u003e= 3x lebih kuat",
+                                         "Auto Targeting: semua turret di-set Strongest biar bos dan monster tanky mati dulu, bukan yang paling depan",
+                                         "Auto Path: beli dan pilih layout dengan skor panjang lane / HP monster terbaik (Horseshoe, Double Bend, Spiral, Serpentine)",
+                                         "Auto Boost: pakai BoostTurret gratis 300 detik begitu Premium.BoostAvailable menyala, ke turret DPS tertinggi",
+                                         "Auto Wave: AUTO NEXT bawaan game, ditahan sebentar tiap jeda supaya turret sempat di-upgrade, lalu dinyalakan lagi",
                                          "Auto UGC: klaim Blue/Orange/Fedora begitu HighestWave lolos gate 100/150/200",
-                                         "Stock Watch: pantau sisa stok UGC tiap 5 menit dan catat penurunan stok",
-                                         "Panel draggable: 6 toggle + status live (wave, coins, turret, level rata-rata, UGC dimiliki, sisa stok)",
-                                         "Anti-AFK: VirtualUser click, tidak menggerakkan karakter jadi tidak memicu AntiCheat speed/teleport",
-                                         "Guard: bed yang ditolak server 3x di-skip 10 menit, remote error beruntun bikin jeda 20 detik"
+                                         "Panel draggable: toggle per modul + status live (wave, coins, turret, level rata-rata, DPS total, UGC, sisa stok)"
                                      ],
                         "notes":  [
                                       "Script berbayar dan hanya untuk akun yang sudah membeli. Dilarang membagikan link/script ke orang lain - mohon hargai admin.",
-                                      "HighestWave milik server. Gate UGC tidak bisa ditembus dari client: yang bisa dipercepat hanya nol jeda antar wave dan DPS yang cukup supaya wave tidak gagal dan tidak ngulang.",
-                                      "Harvest dan tanam divalidasi jarak oleh server, jadi script berjalan ke bed/plant dulu, tidak teleport, karena AntiCheat game memantau speed/teleport/fly.",
-                                      "Semua remote sudah diuji dan menolak manipulasi: SellCrop, BuySeed (negatif/NaN), CraftTurret, DepositTurret, PlaceTurret di luar zona, SellTurret, UnlockPath, ClaimMilestone di atas HighestWave.",
-                                      "Climb 44 ke 200 butuh sekitar 2,6 jam karena lantai durasi spawn per wave (~60 detik di wave tinggi). DPS besar tidak memotong waktu spawn.",
+                                      "HighestWave milik server. Gate UGC tidak bisa ditembus dari client: yang bisa dipercepat cuma nol jeda antar wave dan DPS yang cukup supaya wave tidak gagal dan tidak ngulang.",
+                                      "Hasil uji server: DepositTurret, SellTurret, SelectPath, dan PlantSeed ditolak selama wave Active. Script menahan AUTO NEXT 25 detik tiap jeda supaya upgrade tetap jalan.",
+                                      "Kunci map state.Turrets bukan id turret. DepositTurret dan SellTurret harus dikirim t.Id, kalau pakai kunci map hasilnya selalu false.",
+                                      "PlantSeed butuh koordinat relatif PlotOrigin, bukan world. Ini penyebab bed 4 dulu selalu ditolak server.",
+                                      "Layout path mengubah HP monster: Horseshoe 0.95x (reward 1.3x), Spiral 2.05x, Serpentine 1.25x (reward 1.8x). Script membeli layout termahal yang terjangkau.",
+                                      "Turret di urutan teratas: SteamTitan 307 dps (wave 5), Golden Apple 265, Plasma Lance 263, Tesla Arc 230, Cornucopia 229. Yang bisa ditanam sekarang Blueberry 89 dps di L5.",
+                                      "8 bed Blueberry menghasilkan ~1,1 crop/detik, jadi upgrade L1 ke L5 (2450 crop) sekitar 37 menit per turret. Itu bottleneck sebenarnya, bukan wave.",
                                       "Stok UGC terbatas (27 / 6 / 5 saat diaudit). Blue crown wave 100 target paling realistis karena stocknya paling banyak.",
-                                      "MaxSeedPrice default 300 di CONFIG: naikkan kalau modal coins sudah besar supaya bisa pakai seed mahal."
+                                      "MaxSeedPrice, FeedTarget, BuildWindow, SwapFactor, PathReserve ada di CONFIG di atas file - ubah di situ kalau mau gaya main lain."
                                   ]
                     },
                     {
