@@ -419,9 +419,9 @@
                         "game":  "Find the Seasouls (Advent Calendar 2026)",
                         "gameUrl":  "https://www.roblox.com/games/97513590761401/Find-the-Seasouls",
                         "category":  "Utility",
-                        "version":  "1.11.9",
-                        "updated":  "2026-12-15",
-                        "description":  "IPUY Seasols: helper Advent Calendar Find the Seasouls — tracker UGC harian (thumbnail, stock, ID, copy), highlight ornament, auto fly/noclip, auto pasang, auto star, door GUI, auto claim.",
+                        "version":  "1.16.2",
+                        "updated":  "2026-12-17",
+                        "description":  "IPUY Seasols: helper Advent Calendar Find the Seasouls — tracker UGC harian (thumbnail, stock, ID, copy), highlight ornament anti-kedip, auto fly/noclip, auto pasang, auto star, auto SCUBA di Ocean, auto claim, door GUI, panel IPUY HUB.",
                         "image":  "https://tr.rbxcdn.com/180DAY-791385d468f8fef009b5b762c1a030fa/512/512/Image/Png/noFilter",
                         "paid":  true,
                         "price":  5000,
@@ -462,9 +462,15 @@
                                          "Map San Borondon: mode Assist (highlight ornament + jarak, jalan manual, tanpa fly/noclip)",
                                          "Tombol Assist: tunjuk ornament terdekat + arah (depan/kiri/kanan/atas) di map San Borondon",
                                          "Tombol Assist sekarang bisa klik berulang: menunjuk ornament berikutnya (urut jarak) dari semua ornament yang muncul",
-                                         "Default semua toggle OFF saat script pertama kali dijalankan"
+                                         "Default semua toggle OFF saat script pertama kali dijalankan",
+                                         "Auto SCUBA di Ocean: auto tekan PLAY kalau Spawn nil, lalu BridgeEquipVeh(Scuba) + BridgeScuba() sampai ScubaActive=true (v1.16.1)",
+                                         "ESP stabil: Highlight/BillboardGui di gethui/CoreGui (Adornee ke model/part) dan dipakai ulang per model, tidak hilang disapu game dan tidak kedip (v1.16.2)",
+                                         "Auto Fly mengejar target berapa pun jaraknya; kecepatan diturunkan ke 60 hanya saat sisa \u003c= 30 stud (v1.16.2)",
+                                         "Panel IPUY HUB v1.16: tab Main / Quest / UGC / Door / Settings, hero 3:1, toggle switch, bubble drag, hotkey Insert, low graphics toggle"
                                      ],
                         "notes":  [
+                                      "v1.16.1: SCUBA auto aktif saat Ocean — Scuba=true saja belum cukup, butuh ScubaActive=true; urutan BridgeEquipVeh(Scuba) lalu BridgeScuba, plus auto tekan PLAY saat Spawn nil.",
+                                      "v1.16.2: fix ESP hilang/kedip (game menyapu instance ESP di model; dipindah ke gethui + reuse per model) dan auto fly yang diam saat target \u003e150 stud.",
                                       "UGC Advent harian dan stock terbatas. Thumbnail/stock auto update saat UGC keluar.",
                                       "Ornament keluar satu per satu dari server (Intervalo 120 detik), tidak bisa dipercepat script.",
                                       "Kalau door SOLD/LOCKED, tidak ada ornament yang bisa diambil. Tunggu door berikutnya.",
@@ -557,9 +563,9 @@
                                          "Tap satu baris item untuk klaim item itu saja; drag lewat kartu hero/tombol aksi; tap hero dua kali untuk sembunyi ke bubble; hotkey Insert"
                                      ],
                         "notes":  [
-                                     "v1.1.0: tambah tap-per-item dan status klaim lebih jelas. Pool trivia per akun 385 coin (76 soal) - setelah RewardsExhausted tidak bisa dipanen lagi. Video quest +90 coin sekali per akun.",
-                                     "UGC tidak dipalsukan. Script menekan jalur resmi game secepat mungkin; server tetap yang menyerahkan item ke akun. Claim limit 1 per item, klaim ulang dibalas ALREADY_CLAIMED."
-                                 ],
+                                      "v1.1.0: tambah tap-per-item dan status klaim lebih jelas. Pool trivia per akun 385 coin (76 soal) - setelah RewardsExhausted tidak bisa dipanen lagi. Video quest +90 coin sekali per akun.",
+                                      "UGC tidak dipalsukan. Script menekan jalur resmi game secepat mungkin; server tetap yang menyerahkan item ke akun. Claim limit 1 per item, klaim ulang dibalas ALREADY_CLAIMED."
+                                  ],
                         "price":  5000,
                         "file":  "ipuy-fz.lua"
                     }
