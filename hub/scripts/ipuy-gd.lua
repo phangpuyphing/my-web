@@ -60,7 +60,7 @@ end
 -- ============================================================
 
 local CFG = {
-    Version = "3.3.0",
+    Version = "3.3.1",
 
     -- Logo IPUY HUB. Dua cara, dipakai berurutan:
     -- 1. LogoFile  = file PNG di folder Workspace executor (tanpa upload).
@@ -2146,8 +2146,45 @@ local function pageFrame(id, order)
         PaddingTop = UDim.new(0, 4),
         PaddingBottom = UDim.new(0, 12),
     }, p)
+    -- AutomaticCanvasSize tidak ikut menghitung PaddingBottom, jadi kartu
+    -- terakhir tidak bisa digeser penuh ke atas layar. Spacer ini yang memberi
+    -- ruang napas di ujung daftar.
+    new("Frame", {
+        Name = "Tail",
+        Size = UDim2.new(1, 0, 0, 14),
+        BackgroundTransparency = 1,
+        LayoutOrder = 999,
+    }, p)
     pages[id] = p
     return p
+end
+
+-- Tepi bawah daftar dibuat memudar, bukan terpotong tajam. Tanpa ini baris
+-- yang kena batas kelihatan seperti gagal render, padahal cuma perlu digeser.
+-- Gradien ditumpuk dari frame tipis; tidak perlu aset gambar.
+do
+    local FADE_H, STEPS = 18, 9
+    local fade = new("Frame", {
+        Name = "FadeEdge",
+        Size = UDim2.new(1, -32, 0, FADE_H),
+        Position = UDim2.new(0, 16, 1, -(62 + FADE_H)),
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        ZIndex = 6,
+    }, content)
+    for i = 0, STEPS - 1 do
+        local t = i / (STEPS - 1)
+        new("Frame", {
+            Size = UDim2.new(1, 0, 0, FADE_H / STEPS + 1),
+            Position = UDim2.fromOffset(0, math.floor(i * FADE_H / STEPS)),
+            BackgroundColor3 = COL.bg,
+            -- 0.86, bukan 0.98: baris terakhir masih terbaca samar, jadi tidak
+            -- terlihat seperti kartu yang gagal digambar.
+            BackgroundTransparency = 1 - t * 0.86,
+            BorderSizePixel = 0,
+            ZIndex = 6,
+        }, fade)
+    end
 end
 
 local function selectTab(id)
@@ -2477,33 +2514,44 @@ local lineY = function(f) return math.floor(HERO_H * f) end
 
 -- teks polos di atas artwork, susunan seperti kartu Ronix: judul, subjudul,
 -- satu baris status. Wordmark bergaya di sini cuma bikin tabrakan warna.
-local heroTitle = new("TextLabel", {
-    Size = UDim2.new(1, textW, 0, HERO_SIZE + 8),
-    Position = UDim2.fromOffset(textX, lineY(0.14)),
-    BackgroundTransparency = 1,
-    Text = "IPUY HUB",
-    Font = Enum.Font.GothamBlack,
-    TextSize = HERO_SIZE,
-    TextColor3 = Color3.fromRGB(255, 255, 255),
-    TextXAlignment = Enum.TextXAlignment.Left,
-    ZIndex = 3,
-}, hero)
-local titleStroke = stroke(heroTitle, Color3.fromRGB(74, 6, 40), 2)
-titleStroke.LineJoinMode = Enum.LineJoinMode.Round
+--
+-- UIStroke TIDAK dipakai di teks hero. Garis 1-2 px pada huruf 10-20 px lebih
+-- tebal dari batang hurufnya sendiri, jadi yang terlihat cuma outline gelap dan
+-- judul terbaca hitam di atas banner terang. Bayangan offset 2 px memberi
+-- kontras yang sama tanpa memakan isi huruf.
+local function heroText(text, size, yOffset, font, color, height)
+    local h = height or (size + 8)
+    new("TextLabel", {
+        Size = UDim2.new(1, textW, 0, h),
+        Position = UDim2.fromOffset(textX + 2, yOffset + 2),
+        BackgroundTransparency = 1,
+        Text = text,
+        Font = font,
+        TextSize = size,
+        TextColor3 = Color3.fromRGB(48, 5, 30),
+        TextTransparency = 0.22,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        ZIndex = 2,
+    }, hero)
+    return new("TextLabel", {
+        Size = UDim2.new(1, textW, 0, h),
+        Position = UDim2.fromOffset(textX, yOffset),
+        BackgroundTransparency = 1,
+        Text = text,
+        Font = font,
+        TextSize = size,
+        TextColor3 = color,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        ZIndex = 3,
+    }, hero)
+end
 
-local heroSub = label(hero, "Grow & Defend  |  v" .. CFG.Version, 10, Color3.fromRGB(255, 232, 245), FONT)
-heroSub.Position = UDim2.fromOffset(textX, lineY(0.44))
-heroSub.Size = UDim2.new(1, textW, 0, 14)
-heroSub.ZIndex = 3
-local subStroke = stroke(heroSub, Color3.fromRGB(56, 3, 30), 1)
-subStroke.LineJoinMode = Enum.LineJoinMode.Round
-
-local heroHint = label(hero, "semua fitur mati - nyalakan sendiri", 10, Color3.fromRGB(255, 255, 255), FONT)
-heroHint.Position = UDim2.fromOffset(textX, lineY(0.64))
-heroHint.Size = UDim2.new(1, textW, 0, 14)
-heroHint.ZIndex = 3
-local hintStroke = stroke(heroHint, Color3.fromRGB(56, 3, 30), 1)
-hintStroke.LineJoinMode = Enum.LineJoinMode.Round
+local heroTitle = heroText("IPUY HUB", HERO_SIZE, lineY(0.14), Enum.Font.GothamBlack,
+    Color3.fromRGB(255, 255, 255), HERO_SIZE + 8)
+local heroSub = heroText("Grow & Defend  |  v" .. CFG.Version, 10, lineY(0.44), FONT,
+    Color3.fromRGB(255, 238, 248), 14)
+local heroHint = heroText("semua fitur mati - nyalakan sendiri", 10, lineY(0.64), FONT,
+    Color3.fromRGB(255, 255, 255), 14)
 
 -- kartu hero tidak lagi punya cincin ping di kanan
 
