@@ -35,7 +35,7 @@
 ============================================================ ]]
 
 local PlaceId_FZ = 91329411318364
-local VERSION = "1.1.0"
+local VERSION = "1.2.0"
 local GAME_NAME = "Family Zone"
 
 -- ============================================================ services
@@ -221,6 +221,7 @@ local function bindRemotes()
 
     local badge, ugc, currency = svc("BadgeService"), svc("UGCClaimService"), svc("CurrencyService")
     local trivia, video, progression = svc("TriviaService"), svc("VideoQuestService"), svc("ProgressionEventService")
+    local quest = svc("QuestService")
     if not (badge and ugc and currency) then
         return nil
     end
@@ -232,6 +233,7 @@ local function bindRemotes()
         Trivia = trivia,
         Video = video,
         Progression = progression,
+        Quest = quest,
     }
     return remotes
 end
@@ -338,6 +340,75 @@ local function stageBadges()
         end
     end
 
+    return gained
+end
+
+-- ---------------------------------------------------------------- coin cascade
+-- Sumber coin yang tidak kelihatan dari UI:
+--   * CurrencyBadgeRewardConfig memberi coin tiap kali badge baru turun
+--     (mis. SafetyArchitect 116, TheSkylingsTheLimit 190, LibraryExpert 175).
+--   * Trigger ProgressionEventService yang CanInvokeOnClient = true:
+--     "ParentalControlsConditionsMet" (args true, true) -> SafetyArchitect
+--     "TriviaComplete" -> TheSkylingsTheLimit
+--   * QuestService.ResumeObjective("play_roblox_trivia") -> LibraryExpert
+--   * QuestService.CompleteObjective untuk semua ObjectiveEnum -> badge
+--     yang belum dipegang (BetterTogether dkk).
+local function stageQuestCoins()
+    local r = bindRemotes()
+    if not r then
+        return 0
+    end
+
+    local before = readCoins()
+
+    if r.Progression then
+        pcall(function()
+            return r.Progression.RF.FireEvent:InvokeServer("ParentalControlsConditionsMet", true, true)
+        end)
+        task.wait(0.8)
+        pcall(function()
+            return r.Progression.RF.FireEvent:InvokeServer("TriviaComplete")
+        end)
+        task.wait(0.8)
+    end
+
+    if r.Quest then
+        pcall(function()
+            return r.Quest.RF.ResumeObjective:InvokeServer("play_roblox_trivia")
+        end)
+        task.wait(0.8)
+
+        local okEnum, objectiveEnum = pcall(function()
+            local shared = ReplicatedStorage:FindFirstChild("Shared")
+            local enums = shared and shared:FindFirstChild("Enums")
+            local module = enums and enums:FindFirstChild("ObjectiveEnum")
+            if not module then
+                return nil
+            end
+            return require(module)
+        end)
+        if okEnum and type(objectiveEnum) == "table" then
+            local ids = {}
+            for _, value in pairs(objectiveEnum) do
+                if type(value) == "string" then
+                    ids[#ids + 1] = value
+                end
+            end
+            table.sort(ids)
+            for _, id in ipairs(ids) do
+                pcall(function()
+                    return r.Quest.RF.CompleteObjective:InvokeServer(id)
+                end)
+                task.wait(0.1)
+            end
+        else
+            log("ObjectiveEnum tidak terbaca")
+        end
+        task.wait(1.0)
+    end
+
+    local gained = readCoins() - before
+    log(string.format("coin cascade +%d", gained))
     return gained
 end
 
@@ -856,6 +927,13 @@ local function runAll()
     heroStatus.Text = "badge..."
     local gained = stageBadges()
     log(string.format("%d badge baru", gained))
+    S.coins = readCoins()
+    refreshStatus()
+
+    -- 1b. coin cascade: trigger progresi + ResumeObjective + CompleteObjective
+    log("tahap 1b: coin cascade")
+    heroStatus.Text = "coin cascade..."
+    stageQuestCoins()
     S.coins = readCoins()
     refreshStatus()
 
