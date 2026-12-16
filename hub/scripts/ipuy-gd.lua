@@ -46,6 +46,8 @@ local TurretsCfg = require(Config.Turrets)
 local MilestonesCfg = require(Config.Milestones)
 local UgcCfg = require(Config.UgcReward)
 local PathsCfg = require(Config.Paths)
+local WavesCfg = require(Config.Waves)
+local EnemiesCfg = require(Config.Enemies)
 local TurretMath = require(Shared.TurretMath)
 
 local genv = (type(getgenv) == "function" and getgenv()) or _G
@@ -58,7 +60,7 @@ end
 -- ============================================================
 
 local CFG = {
-    Version = "3.2.0",
+    Version = "3.3.0",
 
     -- Logo IPUY HUB. Dua cara, dipakai berurutan:
     -- 1. LogoFile  = file PNG di folder Workspace executor (tanpa upload).
@@ -97,6 +99,10 @@ local CFG = {
     SwapFactor = 3.0,           -- turret pengganti harus >= 3x DPS turret terlemah
     MinTurretsBeforeWave = 1,   -- wave jalan setelah minimal sekian turret terpasang
     StopWaveAt = 200,           -- berhenti start wave setelah HighestWave ini
+    -- Base hancur TIDAK menaikkan HighestWave, jadi wave yang sama bisa diulang
+    -- selamanya oleh AUTO NEXT game. Setelah segini kali gagal, wave ditahan
+    -- sampai DPS turret cukup. 0 = jangan pernah menahan.
+    MaxWaveFails = 2,
     PreferHigherTurrets = true, -- auto ganti turret rendah level ke turret lebih kuat
 
     UgcRetrySeconds = 6,
@@ -143,6 +149,7 @@ local S = {
     boostCooldown = 0,
     targetCooldown = 0,
     lastRemote = 0,
+    tpCooldown = 0,
     feedCrop = nil,   -- crop milik turret terbanyak: bahan upgrade, jangan dijual
     feedFull = false, -- true kalau semua turret sudah level maksimal
 }
@@ -403,6 +410,34 @@ end
 -- WALK + HARVEST
 -- ============================================================
 
+-- Remote game sendiri: tombol GARDEN di TopBar memanggil ini juga, jadi ini
+-- jalur resmi, bukan teleport paksa. Dipakai kalau karakter tertinggal di plaza
+-- atau nyangkut di emperan toko — MoveTo tidak bisa menembus bangunan.
+local function goGarden(timeout)
+    local char = LP.Character
+    local hrp = char and char:FindFirstChild("HumanoidRootPart")
+    if not hrp then
+        return false
+    end
+    local before = hrp.Position
+    pcall(function()
+        Remotes.Teleport:FireServer("Garden")
+    end)
+    local t0 = os.clock()
+    while os.clock() - t0 < (timeout or 4) do
+        task.wait(0.2)
+        char = LP.Character
+        hrp = char and char:FindFirstChild("HumanoidRootPart")
+        if not hrp then
+            return false
+        end
+        if (hrp.Position - before).Magnitude > 60 then
+            return true
+        end
+    end
+    return false
+end
+
 local function walkTo(pos, timeout)
     local char = LP.Character
     if not char then
@@ -412,6 +447,20 @@ local function walkTo(pos, timeout)
     local hrp = char:FindFirstChild("HumanoidRootPart")
     if not hum or not hrp then
         return false
+    end
+
+    -- Bed bisa 200+ studs dari plaza. Kalau jauh, lompat lewat tombol GARDEN
+    -- dulu; jalan kaki sejauh itu hampir selalu berakhir nyangkut.
+    if (hrp.Position - pos).Magnitude > 90 and os.clock() >= (S.tpCooldown or 0) then
+        S.tpCooldown = os.clock() + 10
+        if goGarden() then
+            char = LP.Character
+            hum = char and char:FindFirstChildOfClass("Humanoid")
+            hrp = char and char:FindFirstChild("HumanoidRootPart")
+            if not hum or not hrp then
+                return false
+            end
+        end
     end
 
     local t0 = os.clock()
@@ -439,8 +488,14 @@ local function walkTo(pos, timeout)
         if (hrp.Position - last).Magnitude > 0.6 then
             last = hrp.Position
             stuckSince = os.clock()
-        elseif os.clock() - stuckSince > 8 then
-            return false -- nyangkut; jangan teleport, anti-cheat jaga itu
+        elseif os.clock() - stuckSince > 2.5 then
+            -- nyangkut di undakan/emperan: lompat dulu sebelum menyerah
+            pcall(function()
+                hum.Jump = true
+            end)
+            if os.clock() - stuckSince > 8 then
+                return false -- jangan teleport paksa, anti-cheat jaga posisi
+            end
         end
         task.wait(0.18)
     end
@@ -831,6 +886,50 @@ local function turretDps(id, level)
     end
     dpsCache[key] = dps
     return dps
+end
+
+-- Berat satu wave: total HP semua monster x pengali layout, lalu dibagi waktu
+-- monster berjalan menyusuri lane. Hasilnya perkiraan DPS yang harus ada di
+-- lane supaya wave itu tidak bocor. Dipakai untuk menahan wave yang mustahil.
+local function waveLoad(state, waveIndex)
+    local ok, plan = pcall(function()
+        return WavesCfg.Build(waveIndex)
+    end)
+    if not ok or type(plan) ~= "table" or type(plan.Spawns) ~= "table" then
+        return nil
+    end
+
+    local scale = plan.HealthScale or 1
+    local total = 0
+    for _, spawn in ipairs(plan.Spawns) do
+        local id = spawn.Type or spawn.Enemy or spawn.Id or spawn.Name
+        local enemy = EnemiesCfg.Items and EnemiesCfg.Items[id]
+        local hp = enemy and (enemy.Health or enemy.HP) or 0
+        total = total + hp * scale * (spawn.Count or 1)
+    end
+    if total <= 0 then
+        return nil
+    end
+
+    -- layout aktif mengubah HP monster; lane-nya menentukan lama monster di jalur
+    local layoutId = state.SelectedLayout
+    local healthMult, length = 1, 170
+    for _, p in pairs(PathsCfg.Items or {}) do
+        if p.Id == layoutId or p.DisplayName == layoutId then
+            healthMult = p.MonsterHealth or 1
+            length = p.Length or length
+            break
+        end
+    end
+
+    total = total * healthMult
+    -- kecepatan monster 4..14, rata-rata ~6; lane 604 butuh ~100 detik
+    local travel = math.max(length / 6, 12)
+    return {
+        hp = total,
+        travel = travel,
+        need = total * 1.6 / travel,
+    }
 end
 
 function pickTurretCrop(state)
@@ -1332,6 +1431,66 @@ local function waveStep()
     boostStep(state)
 
     if pathStep(state, idle) then
+        return
+    end
+
+    -- ============================================================
+    -- DETEKSI WAVE GAGAL
+    -- Base hancur tidak menaikkan HighestWave, jadi AUTO NEXT game akan
+    -- mengulang wave yang sama terus-menerus tanpa kemajuan. Hitung berapa kali
+    -- wave ini dicoba, dan tahan kalau DPS yang terpasang masih jauh di bawah
+    -- kebutuhan wave itu.
+    -- ============================================================
+    local target = state.NextWave or 0
+    S.waveTries = S.waveTries or {}
+    local tries = S.waveTries[target] or { starts = 0, fails = 0 }
+
+    if phase == "Active" then
+        if not tries.wasActive then
+            tries.wasActive = true
+            tries.starts = tries.starts + 1
+        end
+    elseif tries.wasActive then
+        tries.wasActive = false
+        if (best or 0) < target then
+            tries.fails = tries.fails + 1
+            log(string.format("wave %d gagal (%d/%d)", target, tries.fails, CFG.MaxWaveFails or 0))
+        end
+    end
+    S.waveTries[target] = tries
+
+    local load = waveLoad(state, target)
+    S.waveLoad = load
+
+    local dpsSum = 0
+    for _, t in pairs(state.Turrets or {}) do
+        dpsSum = dpsSum + turretDps(t.TurretId, t.Level or 1)
+    end
+
+    local tooWeak = load ~= nil and dpsSum < load.need
+    local tooManyFails = (CFG.MaxWaveFails or 0) > 0 and tries.fails >= (CFG.MaxWaveFails or 0)
+    local blocked
+    if load then
+        -- DPS sudah cukup: riwayat gagal tidak relevan lagi, wave boleh jalan.
+        blocked = tooWeak
+        if not blocked then
+            tries.fails = 0
+        end
+    else
+        blocked = tooManyFails
+    end
+
+    S.waveBlock = blocked
+    if blocked then
+        S.status = string.format("wave %d ditahan: dps %d / butuh %d", target, math.floor(dpsSum),
+            math.floor(load and load.need or 0))
+        -- matikan AUTO NEXT game, kalau tidak wave yang sama langsung diulang
+        if autoOn and os.clock() >= (S.autoNextCooldown or 0) then
+            S.autoNextCooldown = os.clock() + 3
+            pcall(function()
+                Remotes.SetSetting:FireServer("AutoNextWave", false)
+            end)
+        end
         return
     end
 
@@ -2067,6 +2226,7 @@ end
 -- ============================================================
 
 local switches = {}
+local switchSet = {}
 
 local function makeSwitch(parent, initial, onChanged)
     local track = new("Frame", {
@@ -2152,16 +2312,23 @@ local function rowCard(parent, order, title, sub, key, onChanged)
     s.Position = UDim2.fromOffset(12, narrow and 28 or 25)
     s.TextTruncate = Enum.TextTruncate.AtEnd
 
-    local sw = makeSwitch(row, key and CFG[key] and true or false, function(v)
+    local apply = function(v)
         if key then
             CFG[key] = v
         end
         if onChanged then
             onChanged(v)
         end
-    end)
+    end
+
+    local sw = makeSwitch(row, key and CFG[key] and true or false, apply)
     if key then
         switches[key] = sw
+        -- dipakai __GDSet: ubah toggle dari luar tanpa harus klik
+        switchSet[key] = function(v)
+            sw.set(v)
+            apply(v and true or false)
+        end
     end
 
     -- target sentuh penuh selebar kartu: di mobile 22 px terlalu kecil untuk jempol
@@ -2432,6 +2599,9 @@ section(cfgPage, 1, "LAINNYA")
 rowCard(cfgPage, 2, "Auto Path", "beli layout lane terbaik", "AutoPath")
 rowCard(cfgPage, 3, "Anti Next Otomatis", "pakai toggle AUTO NEXT game", "AutoNext")
 rowCard(cfgPage, 4, "Debug Log", "log detail farm ke console", "Debug")
+stepCard(cfgPage, 5, "Batas wave gagal", function() return CFG.MaxWaveFails end, function(v) CFG.MaxWaveFails = v end, 1, 0, 9, function(v)
+    return v == 0 and "tanpa batas" or (tostring(v) .. "x")
+end)
 
 -- Hotkey panel: klik kartu untuk ganti tombol. Berlaku juga saat panel
 -- disembunyikan, jadi tidak perlu buka tab apa pun untuk memunculkannya.
@@ -2608,6 +2778,10 @@ local function renderStatus()
         owned,
         total
     )
+    -- saat wave ditahan, kebutuhan DPS ditampilkan: ini angka yang harus dikejar
+    if S.waveBlock and S.waveLoad then
+        text = text .. string.format("  |  butuh %d", math.floor(S.waveLoad.need))
+    end
     if text ~= lastStatus then
         lastStatus = text
         footMain.Text = text
@@ -2721,7 +2895,19 @@ genv.__GDStop = function()
         gui.Parent = nil
     end
     genv.__GDStop = nil
+    genv.__GDSet = nil
     print("[IPUY GD] stopped")
+end
+
+-- Ubah toggle dari luar: getgenv().__GDSet("Wave", true). Dipakai untuk
+-- menyalakan modul tanpa klik setelah reload.
+genv.__GDSet = function(key, value)
+    local setter = switchSet[key]
+    if setter then
+        setter(value and true or false)
+        return true
+    end
+    return false
 end
 
 log("v" .. CFG.Version .. " aktif")
