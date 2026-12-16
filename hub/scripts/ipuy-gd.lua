@@ -1,7 +1,7 @@
 --!nocheck
 --[[
     ============================================================
-    IPUY GD - Grow & Defend  v2.4.0
+    IPUY GD - Grow & Defend  v2.6.0
     Target: Fedora + Clockworks (Wave 200)
     Single file, Supabase-ready, no external library.
     ============================================================
@@ -58,7 +58,7 @@ end
 -- ============================================================
 
 local CFG = {
-    Version = "2.4.0",
+    Version = "2.6.0",
 
     -- Semua modul default OFF. User yang menyalakan sendiri dari panel.
     Farm = false,
@@ -1560,25 +1560,108 @@ local frame = new("Frame", {
 corner(frame, 12)
 stroke(frame, COL.line, 1)
 
--- tombol kecil untuk buka/tutup, tetap ada walau window disembunyikan
+-- ============================================================
+-- FLOATING BUBBLE (muncul cuma saat panel disembunyikan)
+-- Bisa digeser dengan jari/mouse, sekali tap = buka panel.
+-- Di PC tetap bisa pakai hotkey (default Insert, bisa diganti ke RightShift).
+-- ============================================================
+
+local FAB_SIZE = 46
+
+-- TextButton, bukan Frame: engine ini menelan InputBegan kalau objek paling atas
+-- cuma TextLabel pasif. TextButton di sini jadi satu-satunya permukaan sentuh.
 local fab = new("TextButton", {
-    Size = UDim2.fromOffset(42, 42),
-    Position = UDim2.fromOffset(10, 10),
+    Name = "Bubble",
+    Size = UDim2.fromOffset(FAB_SIZE, FAB_SIZE),
+    Position = UDim2.fromOffset(10, 120),
     BackgroundColor3 = COL.card2,
+    BackgroundTransparency = 0.08,
     BorderSizePixel = 0,
     AutoButtonColor = false,
+    Active = true,
     Text = "IP",
     Font = FONTB,
-    TextSize = 13,
+    TextSize = 12,
     TextColor3 = COL.gold,
-    ZIndex = 20,
+    ZIndex = 50,
+    Visible = false,
 }, gui)
-corner(fab, 10)
-stroke(fab, COL.gold, 1)
-fab.MouseButton1Click:Connect(function()
-    frame.Visible = not frame.Visible
-    fab.Position = frame.Visible and UDim2.fromOffset(10, 10) or UDim2.fromOffset(10, 10)
+corner(fab, FAB_SIZE / 2)
+local fabStroke = stroke(fab, COL.gold, 1)
+fabStroke.Transparency = 0.25
+
+-- drag state
+local fabDragging = false
+local fabMoved = false
+local fabTapOk = false
+local fabStartInput = nil
+local fabStartPos = nil
+
+local function clampFab(x, y)
+    local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280, 720)
+    local maxX = math.max(0, vp.X - FAB_SIZE)
+    local maxY = math.max(0, vp.Y - FAB_SIZE)
+    return math.clamp(x, 0, maxX), math.clamp(y, 0, maxY)
+end
+
+fab.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        fabDragging = true
+        fabMoved = false
+        fabTapOk = false
+        fabStartInput = Vector2.new(input.Position.X, input.Position.Y)
+        fabStartPos = Vector2.new(fab.Position.X.Offset, fab.Position.Y.Offset)
+    end
 end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if not fabDragging then
+        return
+    end
+    if input.UserInputType ~= Enum.UserInputType.MouseMovement and input.UserInputType ~= Enum.UserInputType.Touch then
+        return
+    end
+    local dx = input.Position.X - fabStartInput.X
+    local dy = input.Position.Y - fabStartInput.Y
+    if math.abs(dx) + math.abs(dy) > 8 then
+        fabMoved = true
+    end
+    local x, y = clampFab(fabStartPos.X + dx, fabStartPos.Y + dy)
+    fab.Position = UDim2.fromOffset(x, y)
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+    if not fabDragging then
+        return
+    end
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        fabDragging = false
+        -- jarak press->release, bukan flag lengket: kalau jari cuma goyang 1 px
+        -- tetap dihitung tap, kalau benar-benar diseret panel tidak ikut kebuka
+        local dist = 0
+        if fabStartInput then
+            dist = (Vector2.new(input.Position.X, input.Position.Y) - fabStartInput).Magnitude
+        end
+        fabTapOk = dist <= 8
+        if fabTapOk then
+            frame.Visible = true
+        end
+    end
+end)
+
+-- tap: MouseButton1Click paling andal, InputEnded dipakai untuk sentuhan
+fab.MouseButton1Click:Connect(function()
+    if not fabTapOk then
+        return
+    end
+    frame.Visible = true
+end)
+
+-- satu sumber kebenaran: siapa pun yang mengubah frame.Visible, bubble ikut
+frame:GetPropertyChangedSignal("Visible"):Connect(function()
+    fab.Visible = not frame.Visible
+end)
+fab.Visible = not frame.Visible
 
 -- ============================================================
 -- SIDEBAR / TAB STRIP
@@ -1680,7 +1763,7 @@ new("TextLabel", {
     Size = UDim2.new(1, -120, 1, 0),
     Position = UDim2.fromOffset(16, 0),
     BackgroundTransparency = 1,
-    Text = "DASHBOARD",
+    Text = "DASHBOARD   -   geser header untuk pindah",
     Font = FONTB,
     TextSize = 10,
     TextColor3 = COL.dim,
@@ -2165,7 +2248,7 @@ rowCard(cfgPage, 4, "Debug Log", "log detail farm ke console", "Debug")
 
 -- Hotkey panel: klik kartu untuk ganti tombol. Berlaku juga saat panel
 -- disembunyikan, jadi tidak perlu buka tab apa pun untuk memunculkannya.
-local keyOrder = { "Insert", "RightControl", "RightAlt", "F6", "F7", "F8", "Home", "PageUp" }
+local keyOrder = { "Insert", "RightShift", "RightControl", "RightAlt", "F6", "F7", "F8", "Home", "PageUp" }
 local hotkeyRow = new("Frame", {
     Size = UDim2.new(1, 0, 0, ROW_H),
     BackgroundColor3 = COL.card,
@@ -2187,7 +2270,7 @@ local hotkeyBtn = new("TextButton", {
     Text = "",
 }, hotkeyRow)
 local hotkeyBadge = new("TextLabel", {
-    Size = UDim2.fromOffset(74, 24),
+    Size = UDim2.fromOffset(86, 24),
     AnchorPoint = Vector2.new(1, 0.5),
     Position = UDim2.new(1, -12, 0.5, 0),
     BackgroundColor3 = COL.card2,
@@ -2370,13 +2453,38 @@ local dragging = false
 local dragStart = nil
 local startPos = nil
 
-brandRow.InputBegan:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-        dragging = true
-        dragStart = input.Position
-        startPos = frame.Position
+-- Panel boleh digeser dari header, brand bar, dan strip tab. Bukan dari area
+-- kartu, supaya toggle/stepper tetap bisa diklik tanpa ikut menyeret panel.
+local function clampPanel(x, y)
+    local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280, 720)
+    local w, h = frame.AbsoluteSize.X, frame.AbsoluteSize.Y
+    -- sisakan minimal 80 px panel di layar, jangan sampai hilang total
+    local minX = -w + 80
+    local maxX = math.max(0, vp.X - 80)
+    local minY = 0
+    local maxY = math.max(0, vp.Y - 48)
+    return math.clamp(x, minX, maxX), math.clamp(y, minY, maxY)
+end
+
+local function attachDrag(obj)
+    if not obj then
+        return
     end
-end)
+    -- Frame hanya menerima InputBegan kalau Active; ini yang bikin drag mati
+    -- di beberapa versi engine walaupun koneksinya ada.
+    obj.Active = true
+    obj.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+            dragStart = Vector2.new(input.Position.X, input.Position.Y)
+            startPos = Vector2.new(frame.Position.X.Offset, frame.Position.Y.Offset)
+        end
+    end)
+end
+
+attachDrag(brandRow)
+attachDrag(headBar)
+attachDrag(side)
 
 UserInputService.InputChanged:Connect(function(input)
     if not dragging then
@@ -2385,7 +2493,8 @@ UserInputService.InputChanged:Connect(function(input)
     if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
         local dx = input.Position.X - dragStart.X
         local dy = input.Position.Y - dragStart.Y
-        frame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + dx, startPos.Y.Scale, startPos.Y.Offset + dy)
+        local x, y = clampPanel(startPos.X + dx, startPos.Y + dy)
+        frame.Position = UDim2.fromOffset(x, y)
     end
 end)
 
@@ -2397,9 +2506,6 @@ end)
 
 local function togglePanel()
     frame.Visible = not frame.Visible
-    if frame.Visible then
-        fab.Position = UDim2.fromOffset(10, 10)
-    end
 end
 
 genv.__GDGui = togglePanel
