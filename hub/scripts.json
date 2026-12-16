@@ -532,7 +532,7 @@
                         "game":  "Family Zone",
                         "gameUrl":  "https://www.roblox.com/games/91329411318364/Family-Zone",
                         "category":  "Utility",
-                        "version":  "1.1.0",
+                        "version":  "1.2.0",
                         "updated":  "2026-12-16",
                         "description":  "Family Zone: panel satu tombol. Sapu badge yang tidak dijaga server, panen coin dari video quest dan trivia, lalu klaim enam UGC store - dua di antaranya masuk gratis lewat jalur badge.",
                         "image":  "https://tr.rbxcdn.com/180DAY-e029d60cfcdc78774cac0e726b184d25/512/512/Hat/Png/noFilter",
@@ -552,6 +552,7 @@
                                          "UGC gratis: ClaimUGC pada Antennae Headband (200) dan Skyling Wings (240) dibalas BADGE_AWARDED, harga tidak dipotong",
                                          "Coin dari video quest: tiga quest x 30 coin, sekali per akun",
                                          "Coin dari trivia: 76 soal dengan CorrectAnswerIndex dibaca langsung dari TriviaConfig client, 5 coin per jawaban benar",
+                                         "Coin cascade: CurrencyBadgeRewardConfig membayar coin per badge - FireEvent(\"ParentalControlsConditionsMet\", true, true) / \"TriviaComplete\" / ResumeObjective(\"play_roblox_trivia\") / CompleteObjective semua ObjectiveEnum",
                                          "Panel mengikuti standar IPUY HUB: kartu hero 3:1, palet maroon/magenta/kuning, default mati sampai tombol ditekan, aman di mobile",
                                          "Tap satu baris item untuk klaim item itu saja; drag lewat kartu hero/tombol aksi; tap hero dua kali untuk sembunyi ke bubble; hotkey Insert"
                                      ],
