@@ -65,7 +65,7 @@ local CFG = {
     KeepCoins = 500,            -- sisakan coins, jangan habis untuk seed
     ProtectRare = true,         -- proteksi crop rarity Rare+ dari SellAll
 
-    FeedTarget = 400,           -- simpan sebanyak ini crop bahan upgrade sebelum balik cari untung
+    FeedTarget = 1200,          -- simpan sebanyak ini crop bahan upgrade sebelum balik cari untung
     MinTurretsBeforeWave = 1,   -- wave jalan setelah minimal sekian turret terpasang
     StopWaveAt = 200,           -- berhenti start wave setelah HighestWave ini
     PreferHigherTurrets = true, -- auto ganti turret rendah level ke turret lebih kuat
@@ -101,6 +101,7 @@ local S = {
     spotBlacklist = {},
     bedFails = {},
     bedBlacklist = {},
+    digCooldown = 0,
     lastRemote = 0,
     feedCrop = nil,   -- crop milik turret terbanyak: bahan upgrade, jangan dijual
     feedFull = false, -- true kalau semua turret sudah level maksimal
@@ -237,6 +238,7 @@ local function plants()
             -- Hitbox adalah Part yang memegang HarvestPrompt; tanpa itu plant tidak bisa dipanen
             local hitbox = p:FindFirstChild("Hitbox")
             local prompt = hitbox and hitbox:FindFirstChild("HarvestPrompt") or nil
+            local removePrompt = hitbox and hitbox:FindFirstChild("RemovePrompt") or nil
             local pos = hitbox and hitbox.Position or nil
             if pos then
                 table.insert(list, {
@@ -247,6 +249,7 @@ local function plants()
                     nextFruitAt = p:GetAttribute("NextFruitAt") or 0,
                     pos = pos,
                     prompt = prompt,
+                    removePrompt = removePrompt,
                 })
             end
         end
@@ -432,6 +435,37 @@ local function harvestPlant(p)
     return ok
 end
 
+local function digPlant(p)
+    -- RemovePrompt: hold 1.5s, server cek jarak. Dipakai untuk mengganti isi bed
+    -- ke crop yang dibutuhkan turret yang sudah berdiri.
+    if not p.pos or not p.removePrompt then
+        return false
+    end
+    local char = LP.Character
+    local hrp = char and char:FindFirstChild("HumanoidRootPart")
+    if not hrp then
+        return false
+    end
+
+    if (hrp.Position - p.pos).Magnitude > 9 then
+        if not walkTo(p.pos) then
+            return false
+        end
+        char = LP.Character
+        hrp = char and char:FindFirstChild("HumanoidRootPart")
+        if not hrp or (hrp.Position - p.pos).Magnitude > 10 then
+            return false
+        end
+    end
+
+    local ok = pcall(function()
+        p.removePrompt:InputHoldBegin()
+        task.wait(1.7)
+        p.removePrompt:InputHoldEnd()
+    end)
+    return ok
+end
+
 -- ============================================================
 -- MODULE 1: FARM
 -- ============================================================
@@ -445,6 +479,7 @@ local function farmStep()
     -- bahan upgrade turret lebih berharga dari coins selama slot belum max level.
     -- feedCrop = crop milik mayoritas turret; tanpa itu DepositTurret tidak pernah jalan.
     local crop = nil
+    local isFeed = false
     if S.feedCrop and CFG.Turret and not S.feedFull then
         local stats = buildCropStats()
         local feed = stats[S.feedCrop]
@@ -453,6 +488,7 @@ local function farmStep()
         local stock = (state.Shop and state.Shop.Items and state.Shop.Items[S.feedCrop]) or 0
         if feed and have < CFG.FeedTarget and (seedInBag > 0 or stock > 0) then
             crop = feed
+            isFeed = true
         end
     end
 
@@ -480,6 +516,30 @@ local function farmStep()
             occ[#occ + 1] = k .. ":" .. v
         end
         log("debug: beds=" .. #bedList .. " kosong=" .. #empty .. " occ=" .. table.concat(occ, " "))
+    end
+
+    -- bed penuh tapi isinya bukan crop bahan upgrade: panen dulu, lalu bongkar satu.
+    -- Tanpa ini turret Carrot tidak pernah bisa di-deposit saat bed isi Blueberry.
+    if isFeed and #empty == 0 then
+        local list = plants()
+        local anyRipe = false
+        for _, p in ipairs(list) do
+            if (p.ripe or 0) > 0 then
+                anyRipe = true
+                break
+            end
+        end
+        if not anyRipe and os.clock() >= (S.digCooldown or 0) then
+            for _, p in ipairs(list) do
+                if p.crop and p.crop ~= crop.name then
+                    S.digCooldown = os.clock() + 20
+                    if digPlant(p) then
+                        log("bongkar " .. tostring(p.crop) .. " -> bed siap untuk " .. crop.name)
+                    end
+                    return
+                end
+            end
+        end
     end
 
     -- beli seed kalau perlu
