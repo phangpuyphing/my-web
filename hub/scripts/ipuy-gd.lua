@@ -1,7 +1,7 @@
 --!nocheck
 --[[
     ============================================================
-    IPUY GD - Grow & Defend  v2.3.0
+    IPUY GD - Grow & Defend  v2.4.0
     Target: Fedora + Clockworks (Wave 200)
     Single file, Supabase-ready, no external library.
     ============================================================
@@ -58,7 +58,7 @@ end
 -- ============================================================
 
 local CFG = {
-    Version = "2.3.0",
+    Version = "2.4.0",
 
     -- Semua modul default OFF. User yang menyalakan sendiri dari panel.
     Farm = false,
@@ -94,6 +94,10 @@ local CFG = {
     HarvestWalkTimeout = 22,
     RemoteCooldown = 0.35,      -- jeda minimum antar remote (ms pengaman SpamRefusals)
     Debug = false,              -- true = log detail farm/tanam ke console
+
+    -- Hotkey buka/tutup panel di PC dan mobile-keyboard. Dipilih dari tab
+    -- Settings; sengaja bukan RightShift karena sering ketabrak overlay lain.
+    ToggleKey = "Insert",
 }
 
 -- ============================================================
@@ -2158,12 +2162,68 @@ section(cfgPage, 1, "LAINNYA")
 rowCard(cfgPage, 2, "Auto Path", "beli layout lane terbaik", "AutoPath")
 rowCard(cfgPage, 3, "Anti Next Otomatis", "pakai toggle AUTO NEXT game", "AutoNext")
 rowCard(cfgPage, 4, "Debug Log", "log detail farm ke console", "Debug")
-section(cfgPage, 5, "PANEL")
+
+-- Hotkey panel: klik kartu untuk ganti tombol. Berlaku juga saat panel
+-- disembunyikan, jadi tidak perlu buka tab apa pun untuk memunculkannya.
+local keyOrder = { "Insert", "RightControl", "RightAlt", "F6", "F7", "F8", "Home", "PageUp" }
+local hotkeyRow = new("Frame", {
+    Size = UDim2.new(1, 0, 0, ROW_H),
+    BackgroundColor3 = COL.card,
+    BorderSizePixel = 0,
+    LayoutOrder = 9,
+}, cfgPage)
+corner(hotkeyRow, 9)
+local hotkeyTitle = label(hotkeyRow, "Hotkey panel", 12, COL.text, FONTM)
+hotkeyTitle.Size = UDim2.new(1, -110, 0, 16)
+hotkeyTitle.Position = UDim2.fromOffset(12, narrow and 9 or 7)
+local hotkeySub = label(hotkeyRow, "", 10, COL.dim, FONT)
+hotkeySub.Name = "Sub"
+hotkeySub.Size = UDim2.new(1, -110, 0, 14)
+hotkeySub.Position = UDim2.fromOffset(12, narrow and 28 or 25)
+hotkeySub.TextTruncate = Enum.TextTruncate.AtEnd
+local hotkeyBtn = new("TextButton", {
+    Size = UDim2.fromScale(1, 1),
+    BackgroundTransparency = 1,
+    Text = "",
+}, hotkeyRow)
+local hotkeyBadge = new("TextLabel", {
+    Size = UDim2.fromOffset(74, 24),
+    AnchorPoint = Vector2.new(1, 0.5),
+    Position = UDim2.new(1, -12, 0.5, 0),
+    BackgroundColor3 = COL.card2,
+    BorderSizePixel = 0,
+    Text = "",
+    Font = FONTM,
+    TextSize = 11,
+    TextColor3 = COL.gold,
+}, hotkeyRow)
+corner(hotkeyBadge, 7)
+
+local function renderHotkey()
+    hotkeyBadge.Text = CFG.ToggleKey
+    hotkeySub.Text = "tekan " .. CFG.ToggleKey .. " untuk buka/tutup"
+end
+renderHotkey()
+
+hotkeyBtn.MouseButton1Click:Connect(function()
+    local idx = 1
+    for i, k in ipairs(keyOrder) do
+        if k == CFG.ToggleKey then
+            idx = i
+            break
+        end
+    end
+    CFG.ToggleKey = keyOrder[(idx % #keyOrder) + 1]
+    renderHotkey()
+    S.status = "hotkey panel: " .. CFG.ToggleKey
+end)
+
+section(cfgPage, 10, "PANEL")
 local hideRow = new("Frame", {
     Size = UDim2.new(1, 0, 0, ROW_H),
     BackgroundColor3 = COL.card,
     BorderSizePixel = 0,
-    LayoutOrder = 6,
+    LayoutOrder = 11,
 }, cfgPage)
 corner(hideRow, 9)
 local hideBtn = new("TextButton", {
@@ -2174,7 +2234,7 @@ local hideBtn = new("TextButton", {
 local hideTitle = label(hideRow, "Sembunyikan panel", 12, COL.text, FONTM)
 hideTitle.Size = UDim2.new(1, -100, 0, 16)
 hideTitle.Position = UDim2.fromOffset(12, narrow and 9 or 7)
-local hideSub = label(hideRow, "buka lagi lewat tombol IP", 10, COL.dim, FONT)
+local hideSub = label(hideRow, "buka lagi lewat tombol IP atau hotkey", 10, COL.dim, FONT)
 hideSub.Size = UDim2.new(1, -100, 0, 14)
 hideSub.Position = UDim2.fromOffset(12, narrow and 28 or 25)
 hideBtn.MouseButton1Click:Connect(function()
@@ -2185,7 +2245,7 @@ local stopRow = new("Frame", {
     Size = UDim2.new(1, 0, 0, ROW_H),
     BackgroundColor3 = COL.card,
     BorderSizePixel = 0,
-    LayoutOrder = 7,
+    LayoutOrder = 12,
 }, cfgPage)
 corner(stopRow, 9)
 local stopBtn = new("TextButton", {
@@ -2207,12 +2267,12 @@ stopBtn.MouseButton1Click:Connect(function()
     print("[IPUY GD] stopped")
 end)
 
-section(cfgPage, 8, "INFO")
+section(cfgPage, 13, "INFO")
 local infoCard = new("Frame", {
     Size = UDim2.new(1, 0, 0, 44),
     BackgroundColor3 = COL.card,
     BorderSizePixel = 0,
-    LayoutOrder = 9,
+    LayoutOrder = 14,
 }, cfgPage)
 corner(infoCard, 9)
 local infoLabel = label(infoCard, "v" .. CFG.Version .. "  |  semua toggle default OFF", 10, COL.dim, FONT)
@@ -2335,9 +2395,37 @@ UserInputService.InputEnded:Connect(function(input)
     end
 end)
 
-genv.__GDGui = function()
+local function togglePanel()
     frame.Visible = not frame.Visible
+    if frame.Visible then
+        fab.Position = UDim2.fromOffset(10, 10)
+    end
 end
+
+genv.__GDGui = togglePanel
+
+-- Hotkey panel. Insert (default) dan pilihan lain di tab Settings.
+-- Dilewati kalau user sedang mengetik di chat/TextBox, dan kalau game
+-- menangkap tombolnya sendiri (CoreGui chat pakai KeyCode yang sama).
+UserInputService.InputBegan:Connect(function(input, processed)
+    if processed then
+        return
+    end
+    if input.UserInputType ~= Enum.UserInputType.Keyboard then
+        return
+    end
+    if CFG.ToggleKey == "none" then
+        return
+    end
+    if input.KeyCode.Name ~= CFG.ToggleKey then
+        return
+    end
+    local focused = UserInputService:GetFocusedTextBox()
+    if focused then
+        return
+    end
+    togglePanel()
+end)
 -- ============================================================
 -- MAIN LOOP
 -- ============================================================
