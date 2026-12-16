@@ -67,8 +67,8 @@ local CFG = {
     -- Kalau dua-duanya kosong/gagal, panel pakai wordmark teks.
     LogoFile = "IPUY/ipuy-hub-mark.png",         -- mark persegi, untuk brand bar sidebar
     LogoFileWide = "IPUY/ipuy-hub-banner.png",   -- banner 3:1 (cadangan)
-    HeroWide = "IPUY/ipuy-hero-wide-v2.jpg",        -- latar kartu hero desktop
-    HeroPhone = "IPUY/ipuy-hero-phone-v2.jpg",      -- latar kartu hero layar sempit
+    HeroWide = "IPUY/ipuy-hero-wide-v3.png",        -- latar kartu hero desktop
+    HeroPhone = "IPUY/ipuy-hero-phone-v3.png",      -- latar kartu hero layar sempit
     LogoAsset = 0,
 
     -- Semua modul default OFF. User yang menyalakan sendiri dari panel.
@@ -2275,7 +2275,7 @@ local hero = new("Frame", {
     ClipsDescendants = true,
     LayoutOrder = 1,
 }, mainPage)
-corner(hero, 10)
+corner(hero, 22)
 stroke(hero, COL.line, 1)
 
 local HERO_BG = logoSource(narrow and CFG.HeroPhone or CFG.HeroWide)
