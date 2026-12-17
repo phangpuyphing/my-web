@@ -1,13 +1,15 @@
 --!nocheck
 --[[
     ============================================================
-    IPUY PFA - Limited UGC & Utility  v1.0.0
+    IPUY PFA - Limited UGC & Utility  v2.1.0 TURBO
     Game: Punch For Animals!
     ============================================================
     Fitur:
       - Tracker Limited UGC (Top 100 harian): item, wins, rank, likes
       - Auto claim reward Limited UGC + hadiah harian
-      - Auto KO farm: lempar food, battle (punch), ultimate, taruh pet di base
+      - Auto KO farm TURBO: lempar food, battle (punch), ultimate, taruh pet tanpa jeda
+      - Peak-timing Hit: rush tier tiap pukulan (damage 7, ult 21) -> KO ~5-6 detik
+      - Mode Turbo bisa dimatikan (mode Aman = jeda lama v1) dari tab FARM
       - Auto jual pet kalau base penuh
       - Latihan Strength otomatis (pull-up)
       - Server hop ke server paling sepi + auto hop
@@ -25,17 +27,19 @@ local TeleportService = game:GetService("TeleportService")
 local LP = Players.LocalPlayer
 local RS = game:GetService("ReplicatedStorage")
 
-local VERSION = "1.0.6"
+local VERSION = "2.1.0"
 local CONFIG = {
     ToggleKey = Enum.KeyCode.RightShift,
     PollSeconds = 4,
     RewardsSeconds = 120,
     SettingsFile = "IPUY/IPUY_PFA_settings.json",
-    -- battle timing
+    -- battle timing: dipakai hanya saat mode Turbo OFF (mode Aman = perilaku v1)
     HitDelay = 0.33,
     MinBattleTime = 0.9,
     EndDelay = 0.2,
     BetweenBattles = 0.2,
+    -- batas polling tight wait saat Turbo (detik per putaran task.wait)
+    TurboPoll = 0.01,
 }
 
 local genv = (type(getgenv) == "function" and getgenv()) or _G
@@ -58,13 +62,14 @@ local C = {
 }
 
 local DEFAULTS = {
-    autoClaim = true,
-    autoConfirm = true,
-    autoRewards = true,
-    antiAfk = true,
+    autoClaim = false,
+    autoConfirm = false,
+    autoRewards = false,
+    antiAfk = false,
     autoFarm = false,
-    autoDropPet = true,
+    autoDropPet = false,
     autoHopAfterClaim = false,
+    turbo = false,
     farmZone = 1,
     farmSpeed = 60,
     hopMaxPlayers = 0,
@@ -1161,6 +1166,22 @@ local function findCastSpot()
     return best
 end
 
+-- Turbo: semua jeda lokal 0; ke server tetap sinkron karena InvokeServer blocking.
+local function isTurbo()
+    return S.turbo ~= false
+end
+
+local function bwait(sec)
+    if isTurbo() then
+        return
+    end
+    task.wait(sec)
+end
+
+local function bpoll(sec)
+    task.wait(isTurbo() and CONFIG.TurboPoll or sec)
+end
+
 local function throwOnce()
     local spot = findCastSpot()
     local hrp = getHRP()
@@ -1168,19 +1189,28 @@ local function throwOnce()
         return false, "throw pad tidak ada"
     end
     hrp.CFrame = CFrame.new(spot.Position + Vector3.new(0, 4, 0))
-    task.wait(0.25)
+    bwait(0.25)
     -- sesi aim harus di-reset tiap throw, kalau tidak server menolak Begin
     invoke("ThrowService", "SetAiming", false)
-    task.wait(0.3)
+    bwait(0.3)
     invoke("ThrowService", "SetAiming", true)
-    task.wait(0.3)
-    local ok, cast = invoke("ThrowService", "Begin", 1)
-    if not (ok and type(cast) == "table" and cast.CastId) then
+    bwait(0.3)
+    -- the teleport has to register server-side before Begin is accepted; retry a beat
+    local cast
+    for _ = 1, 3 do
+        local ok, res = invoke("ThrowService", "Begin", 1)
+        if ok and type(res) == "table" and res.CastId then
+            cast = res
+            break
+        end
+        task.wait(isTurbo() and 0.12 or 0.3)
+    end
+    if not cast then
         return false, "throw ditolak"
     end
-    task.wait(0.25)
+    bwait(0.25)
     invoke("ThrowService", "Tap", cast.CastId, 1)
-    task.wait(0.35)
+    bwait(0.35)
     local ok2, fin = invoke("ThrowService", "Finish", cast.CastId)
     if not (ok2 and type(fin) == "table" and fin.EncounterId) then
         return false, "encounter gagal"
@@ -1188,21 +1218,59 @@ local function throwOnce()
     return true, fin
 end
 
+-- Peak-hit timing (turbo): server scores Hit by arrival time against
+-- power = 1 - meterPos(t - (openedAt - phase)), cycle 1.09 s, triangle wave.
+-- power = 1 at base + k*1.09; power = 0 at base + (k+0.5)*1.09.
+-- Round trip is ~200 ms here, so send lead = forward latency measured live.
+local PEAK_CYCLE = 1.09
+local fwdLatency = 0.10
+
+local function noteRtt(sec)
+    local sample = math.clamp(sec * 0.5, 0.03, 0.30)
+    fwdLatency = fwdLatency * 0.5 + sample * 0.5
+end
+
+local function timedInvoke(service, name, ...)
+    local t0 = workspace:GetServerTimeNow()
+    local ok, res = invoke(service, name, ...)
+    noteRtt(workspace:GetServerTimeNow() - t0)
+    return ok, res
+end
+
+local function waitForPeak(win)
+    local open = tonumber(win.openedAt) or workspace:GetServerTimeNow()
+    local base = open - (tonumber(win.phase) or 0)
+    local now = workspace:GetServerTimeNow()
+    local fwd = math.clamp(fwdLatency, 0.03, 0.30)
+    local k = math.ceil((now + fwd - base) / PEAK_CYCLE)
+    local peak = base + k * PEAK_CYCLE
+    local sendAt = peak - fwd
+    if sendAt < now then
+        peak = base + (k + 1) * PEAK_CYCLE
+        sendAt = peak - fwd
+    end
+    local waitS = sendAt - workspace:GetServerTimeNow()
+    if waitS > 0 then
+        task.wait(waitS)
+    end
+end
+
 local function koBattle(encounterId)
     lastBattleInfo = nil
-    local ok, res = invoke("ThrowService", "StartEncounterBattle", encounterId)
+    local ok, res = timedInvoke("ThrowService", "StartEncounterBattle", encounterId)
     if not (ok and res) then
         return false, "battle ditolak"
     end
     local t0 = os.clock()
     while not lastBattleInfo and os.clock() - t0 < 6 and farmRunning do
-        task.wait(0.05)
+        bpoll(0.05)
     end
     if not lastBattleInfo then
         return false, "battle tidak mulai"
     end
     local bid = lastBattleInfo.BattleId
     local killed, lost = false, false
+    local turbo = isTurbo()
     local window = nil
     for _ = 1, 20 do
         if not farmRunning then
@@ -1212,59 +1280,72 @@ local function koBattle(encounterId)
         if not window then
             local tw = os.clock()
             while os.clock() - tw < 4 do
-                local okw, win = invoke("BattleService", "OpenStrikeWindow", bid)
+                local okw, win = timedInvoke("BattleService", "OpenStrikeWindow", bid)
                 if okw and type(win) == "table" and win.windowId then
                     window = win
                     break
                 end
-                task.wait(0.08)
+                bpoll(0.08)
             end
         end
         if not window then
             break
         end
-        task.wait(CONFIG.HitDelay)
-        local okh, h = invoke("BattleService", "Hit", bid, window.windowId, workspace:GetServerTimeNow())
+        if turbo then
+            waitForPeak(window)
+        else
+            bwait(CONFIG.HitDelay)
+        end
+        local okh, h = timedInvoke("BattleService", "Hit", bid, window.windowId, workspace:GetServerTimeNow())
         window = nil
         if not okh or type(h) ~= "table" then
             break
         end
         if h.ultPending then
             local tBase = tonumber(h.t0) or workspace:GetServerTimeNow()
+            local lead = turbo and math.clamp(fwdLatency, 0.03, 0.30) or CONFIG.HitDelay
             for i, win in ipairs(h.windows or {}) do
                 local at = tBase + (tonumber(win[1]) or 0)
-                local waitS = at - workspace:GetServerTimeNow()
+                local waitS = (at - lead) - workspace:GetServerTimeNow()
                 if waitS > 0 then
                     task.wait(waitS)
                 end
-                invoke("BattleService", "UltTap", bid, i)
+                timedInvoke("BattleService", "UltTap", bid, i)
             end
             local ult
             for _ = 1, 5 do
-                local oku, ru = invoke("BattleService", "UltFinish", bid)
+                local oku, ru = timedInvoke("BattleService", "UltFinish", bid)
                 if oku and type(ru) == "table" then
                     ult = ru
                     break
                 end
-                task.wait(0.15)
+                bpoll(0.15)
             end
             if ult and (ult.killed or (tonumber(ult.hp) or 1) <= 0) then
                 killed = true
+                break
+            elseif ult and (ult.lost or (tonumber(ult.playerHp) or 1) <= 0) then
+                lost = true
                 break
             end
         elseif h.killed or (tonumber(h.hp) or 1) <= 0 then
             killed = true
             break
-        elseif h.lost then
+        elseif h.lost or (tonumber(h.playerHp) or 1) <= 0 then
             lost = true
             break
         end
     end
-    task.wait(0.3)
+    bwait(0.3)
     invoke("BattleService", "CompleteEnd", bid)
-    task.wait(0.15)
+    bwait(0.15)
     invoke("BattleService", "ConfirmLanded")
     hideBattleGui()
+    -- let the server finish landing so the next cycle does not start InBattle
+    local tl = os.clock() + 2
+    while LP:GetAttribute("InBattle") == true and os.clock() < tl do
+        task.wait(0.03)
+    end
     if lost then
         return false, "kalah battle"
     end
@@ -1276,8 +1357,9 @@ end
 
 local function placeCaptured()
     local uid = LP:GetAttribute("SelectedInventoryPetUID")
-    if not uid then
-        task.wait(0.3)
+    local deadline = os.clock() + 2
+    while not uid and os.clock() < deadline do
+        bpoll(0.03)
         uid = LP:GetAttribute("SelectedInventoryPetUID")
     end
     if not uid then
@@ -1288,9 +1370,15 @@ local function placeCaptured()
     if not home or not hrp then
         return false, "base tidak ada"
     end
+    -- ConfirmLanded already put us on the plot; try placing right where we stand
+    -- (no teleport, no wait), fall back to the plot home position.
+    local ok, res = timedInvoke("PlotService", "PlacePet", uid, hrp.Position.X, hrp.Position.Z)
+    if ok and res then
+        return true
+    end
     hrp.CFrame = CFrame.new(home + Vector3.new(0, 5, 0))
-    task.wait(0.3)
-    local ok, res = invoke("PlotService", "PlacePet", uid, hrp.Position.X, hrp.Position.Z)
+    bwait(0.3)
+    ok, res = timedInvoke("PlotService", "PlacePet", uid, home.X, home.Z)
     if ok and res then
         return true
     end
@@ -1304,7 +1392,7 @@ local function placeCaptured()
                 invoke("PlotService", "SellPlacedPet", p.UID)
             end
         end
-        task.wait(0.5)
+        bwait(0.5)
         local ok2, res2 = invoke("PlotService", "PlacePet", uid, hrp.Position.X, hrp.Position.Z)
         if ok2 and res2 then
             return true
@@ -1341,7 +1429,7 @@ local function farmTick()
         sessionBattles += 1
         setFarmStatus("Sukses! Total sesi: " .. sessionWins .. " KO", C.ok)
         refreshUI()
-        task.wait(CONFIG.BetweenBattles)
+        bwait(CONFIG.BetweenBattles)
         return
     end
     koFails += 1
@@ -1355,7 +1443,7 @@ local function farmTick()
         setFarmStatus("Farm berhenti: " .. tostring(why), C.danger)
         return
     end
-    task.wait(0.8)
+    task.wait(isTurbo() and 0.35 or 0.8)
 end
 
 local function startFarm()
@@ -1369,7 +1457,7 @@ local function startFarm()
                 setFarmStatus("Farm error, coba lagi...", C.warn)
                 task.wait(1)
             end
-            task.wait(0.15)
+            bwait(0.15)
         end
         farmRunning = false
         if not S.autoFarm then
@@ -1806,6 +1894,16 @@ local function buildGUI()
         end
     end)
     ui.autoFarmSwitch(S.autoFarm)
+
+    local turboCard = card(farm, 42)
+    text(turboCard, "Mode Turbo (tanpa jeda)", C.text, 10).Position = UDim2.fromOffset(8, 5)
+    text(turboCard, "OFF = jeda versi lama yang aman", C.muted, 8).Position = UDim2.fromOffset(8, 22)
+    ui.turboSwitch = buildSwitch(turboCard, isTurbo(), function(on)
+        S.turbo = on
+        saveSettings()
+        notify(on and "Turbo ON - jeda lokal 0" or "Turbo OFF - jeda lama")
+    end)
+    ui.turboSwitch(isTurbo())
 
     local farmStat = card(farm, 40)
     ui.session = text(farmStat, "Sesi: 0 battle  •  0 win", C.text, 10)
@@ -2468,6 +2566,9 @@ genv.__BFA = {
     end,
     battleInfo = function()
         return lastBattleInfo, battleEndCount
+    end,
+    stats = function()
+        return sessionWins, sessionBattles, koFails, fwdLatency, farmRunning
     end,
     autoclick = autoclick,
 }
