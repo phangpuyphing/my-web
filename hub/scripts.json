@@ -163,39 +163,44 @@
             "paid": true,
             "price": 5000
         },
-        {
+                {
             "id": "ipuy-pfa",
             "name": "Punch For Animals - Limited UGC",
             "game": "Punch For Animals",
             "gameUrl": "https://www.roblox.com/games/120401631274570",
             "category": "Utility",
-            "version": "1.0.6",
-            "updated": "2026-12-12",
-            "description": "Punch For Animals: tracker Limited UGC (Top 100), auto farm (lempar food, jump, punch, ultimate, simpan pet), auto claim reward, dan server hop. GRATIS.",
+            "version": "2.1.0",
+            "updated": "2026-12-18",
+            "description": "Punch For Animals: tracker Limited UGC (Top 100), auto farm TURBO (KO ~5-6 detik, pukulan rush tiap hit, ultimate 21), auto claim reward, dan server hop.",
             "image": "https://tr.rbxcdn.com/180DAY-bc67984a4858bac9d91fed19cc92d8f4/512/512/Image/Png/noFilter",
-            "raw": "scripts/ipuy-pfa.lua",
+            "paid": true,
             "tags": [
                 "punch for animals",
                 "limited ugc",
                 "auto farm",
-                "free",
+                "turbo",
                 "ugc",
                 "pfa"
             ],
             "type": "ugc",
             "features": [
                 "Tracker Limited UGC: item, Asset ID, wins, rank, Top 100, likes",
-                "Auto farm: lempar food, battle punch, ultimate 3-tap, simpan pet ke base",
+                "Auto farm TURBO: lempar food, battle, taruh pet tanpa jeda (KO ~5-6 detik)",
+                "Peak-timing Hit: pukulan tepat di puncak meter = tier rush (damage 7, ultimate 21)",
+                "Mode Aman: jeda lama versi sebelumnya, bisa dipilih dari tab FARM",
                 "Auto jual pet kalau base penuh",
                 "Latihan Strength otomatis (pull-up)",
                 "Auto claim reward Limited UGC + hadiah harian",
                 "Server hop + anti AFK + setting tersimpan, panel PC & mobile"
             ],
             "notes": [
-                "GRATIS — tidak perlu payment, langsung Salin.",
-                "Auto farm tidak menyala otomatis; nyalakan manual di tab FARM.",
+                "BERBAYAR (5000) - tombol salin butuh akses dari admin.",
+                "Default saat pertama di-inject: semua fitur OFF. Nyalakan sendiri di panel (tab FARM untuk auto farm).",
+                "Turbo ON default: pukulan dikirim supaya tiba tepat di puncak meter (server time). Matikan Turbo di tab FARM untuk mode Aman.",
                 "Farm berjalan setelah tutorial game selesai (OnboardingStage = Done)."
-            ]
+            ],
+            "price": 5000,
+            "file": "ipuy-pfa.lua"
         },
         {
             "id": "ipuy-gd",
