@@ -47,18 +47,42 @@ if genv.__BFAStop then
     pcall(genv.__BFAStop)
 end
 
+-- Palet IPUY HUB (maroon tua, magenta, kuning) - acuan ipuy-gd.lua v3.2.0.
+local COL = {
+    bg = Color3.fromRGB(23, 3, 16),
+    side = Color3.fromRGB(30, 4, 21),
+    card = Color3.fromRGB(39, 7, 27),
+    card2 = Color3.fromRGB(52, 11, 35),
+    line = Color3.fromRGB(78, 18, 52),
+    text = Color3.fromRGB(255, 246, 250),
+    dim = Color3.fromRGB(192, 140, 168),
+    sub = Color3.fromRGB(214, 168, 192),
+    tabOff = Color3.fromRGB(226, 186, 208),
+    gold = Color3.fromRGB(255, 210, 63),
+    gold2 = Color3.fromRGB(255, 228, 128),
+    pink = Color3.fromRGB(255, 61, 154),
+    pink2 = Color3.fromRGB(255, 125, 186),
+    maroon = Color3.fromRGB(128, 13, 70),
+    off = Color3.fromRGB(85, 19, 47),
+    ok = Color3.fromRGB(74, 222, 128),
+    bad = Color3.fromRGB(255, 90, 122),
+}
+local FONT = Enum.Font.Gotham
+local FONTM = Enum.Font.GothamMedium
+local FONTB = Enum.Font.GothamBold
+-- Alias lama supaya refreshUI()/kode fitur yang sudah ada tetap jalan.
 local C = {
-    bg = Color3.fromRGB(16, 17, 22),
-    panel = Color3.fromRGB(27, 29, 37),
-    panel2 = Color3.fromRGB(23, 25, 32),
-    track = Color3.fromRGB(42, 45, 56),
-    accent = Color3.fromRGB(86, 132, 255),
-    accent2 = Color3.fromRGB(150, 92, 255),
-    text = Color3.fromRGB(240, 242, 250),
-    muted = Color3.fromRGB(148, 154, 172),
-    ok = Color3.fromRGB(74, 214, 132),
-    warn = Color3.fromRGB(255, 196, 92),
-    danger = Color3.fromRGB(255, 110, 110),
+    bg = COL.bg,
+    panel = COL.card,
+    panel2 = COL.card2,
+    track = COL.off,
+    accent = COL.pink,
+    accent2 = COL.pink2,
+    text = COL.text,
+    muted = COL.dim,
+    ok = COL.ok,
+    warn = COL.gold,
+    danger = COL.bad,
 }
 
 local DEFAULTS = {
@@ -1512,81 +1536,103 @@ local function stopFarm()
     S.autoFarm = false
 end
 
--- ============================================================
--- GUI
--- ============================================================
-local function buildSwitch(parent, state, onChange)
-    local sw = new("Frame", {
-        Size = UDim2.fromOffset(46, 24),
-        Position = UDim2.new(1, -46, 0.5, -12),
-        BackgroundColor3 = state and C.accent or C.track,
-        BorderSizePixel = 0,
-        ZIndex = 23,
-    }, parent)
-    corner(sw, 12)
-    local knob = new("Frame", {
-        Size = UDim2.fromOffset(18, 18),
-        AnchorPoint = Vector2.new(0, 0.5),
-        Position = state and UDim2.new(1, -21, 0.5, 0) or UDim2.new(0, 3, 0.5, 0),
-        BackgroundColor3 = Color3.new(1, 1, 1),
-        BorderSizePixel = 0,
-        ZIndex = 24,
-    }, sw)
-    corner(knob, 9)
-
-    local function apply(on, animate)
-        state = on
-        if animate then
-            local ti = TweenInfo.new(0.16, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
-            TweenService:Create(knob, ti, {
-                Position = on and UDim2.new(1, -21, 0.5, 0) or UDim2.new(0, 3, 0.5, 0),
-            }):Play()
-            TweenService:Create(sw, TweenInfo.new(0.16), {
-                BackgroundColor3 = on and C.accent or C.track,
-            }):Play()
-        else
-            knob.Position = on and UDim2.new(1, -21, 0.5, 0) or UDim2.new(0, 3, 0.5, 0)
-            sw.BackgroundColor3 = on and C.accent or C.track
-        end
-    end
-
-    local function set(on)
-        apply(on, true)
-        if onChange then
-            onChange(on)
-        end
-    end
-
-    local hit = new("TextButton", {
-        Size = UDim2.new(1, 0, 1, 0),
-        BackgroundTransparency = 1,
-        Text = "",
-        AutoButtonColor = false,
-        ZIndex = 25,
-    }, parent)
-    track(hit.MouseButton1Click:Connect(function()
-        state = not state
-        set(state)
-    end))
-
-    return apply
-end
-
 local function buildGUI()
-    local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280, 720)
-    local W = 330
+    local viewportSize = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280, 720)
+    local isMobile = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+    local narrow = viewportSize.X < 720 or isMobile
+    local WIN_W = math.clamp(viewportSize.X - 20, 300, 640)
+    local WIN_H = narrow
+        and math.clamp(viewportSize.Y - 48, 300, 580)
+        or math.clamp(viewportSize.Y - 120, 300, 430)
+    local SIDE_W = narrow and 0 or 148
+    local ROW_H = narrow and 54 or 48
 
-    local gui = Instance.new("ScreenGui")
-    gui.Name = "IPUYPFA"
-    gui.ResetOnSpawn = false
-    gui.IgnoreGuiInset = true
-    gui.DisplayOrder = 997
-    gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-    pcall(function()
-        if type(protect_gui) == "function" then
-            protect_gui(gui)
+    local function mk(class, props, parent)
+        local o = Instance.new(class)
+        for k, v in pairs(props or {}) do
+            o[k] = v
         end
-    end)
+        if parent then
+            o.Parent = parent
+        end
+        return o
+    end
+
+    local function outline(o, color, th)
+        local s = Instance.new("UIStroke")
+        s.Color = color
+        s.Thickness = th or 1
+        s.Parent = o
+        return s
+    end
+
+    local function label(p, text, size, color, font, xAlign)
+        return mk("TextLabel", {
+            Size = UDim2.fromScale(1, 1),
+            BackgroundTransparency = 1,
+            Text = text,
+            TextSize = size,
+            TextColor3 = color,
+            Font = font or FONT,
+            TextXAlignment = xAlign or Enum.TextXAlignment.Left,
+            TextYAlignment = Enum.TextYAlignment.Center,
+        }, p)
+    end
+
+    -- Aset IPUY HUB (mark, banner) - cache ke folder IPUY di workspace executor.
+    local LOGO_BASE = "https://raw.githubusercontent.com/phangpuyphing/my-web/main/hub/assets/"
+    local function ensureAsset(path, url)
+        if type(isfile) == "function" and isfile(path) then
+            return true
+        end
+        if type(writefile) ~= "function" then
+            return false
+        end
+        pcall(function()
+            if type(makefolder) == "function" then
+                makefolder("IPUY")
+            end
+        end)
+        local ok, body = pcall(function()
+            return game:HttpGet(url, true)
+        end)
+        if not ok or type(body) ~= "string" or #body < 200 then
+            return false
+        end
+        local ok2 = pcall(function()
+            writefile(path, body)
+        end)
+        return ok2 and type(isfile) == "function" and isfile(path)
+    end
+    local function logoSource(file)
+        if file and file ~= "" and type(getcustomasset) == "function" then
+            ensureAsset(file, LOGO_BASE .. file:match("[^/]+$"))
+            local ok, id = pcall(function()
+                return getcustomasset(file)
+            end)
+            if ok and type(id) == "string" and id ~= "" then
+                return id
+            end
+        end
+        return nil
+    end
+    local function logoCard(parent, x, y, w, h, src)
+        local card = mk("Frame", {
+            Size = UDim2.fromOffset(w, h),
+            Position = UDim2.fromOffset(x, y),
+            BackgroundColor3 = COL.card,
+            BorderSizePixel = 0,
+            ClipsDescendants = true,
+        }, parent)
+        corner(card, math.max(4, math.floor(math.min(w, h) * 0.18)))
+        mk("ImageLabel", {
+            Size = UDim2.fromScale(1, 1),
+            BackgroundTransparency = 1,
+            Image = src,
+            ScaleType = Enum.ScaleType.Fit,
+        }, card)
+        return card
+    end
 
     local parentGui
     do
@@ -1598,522 +1644,729 @@ local function buildGUI()
         end)
         parentGui = (ok and hui) or LP:WaitForChild("PlayerGui")
     end
+    for _, name in ipairs({ "IPUY_PFA", "IPUYPFA", "IPUYPFACh1", "IPUYBFA", "IPUYBFACh1" }) do
+        local old = parentGui:FindFirstChild(name)
+        if old then
+            pcall(function()
+                old:Destroy()
+            end)
+        end
+    end
+
+    local gui = Instance.new("ScreenGui")
+    gui.Name = "IPUY_PFA"
+    gui.ResetOnSpawn = false
+    gui.IgnoreGuiInset = true
+    gui.DisplayOrder = 1000000
+    gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+    pcall(function()
+        if type(syn) == "table" and type(syn.protect_gui) == "function" then
+            syn.protect_gui(gui)
+        end
+    end)
+    pcall(function()
+        if type(protect_gui) == "function" then
+            protect_gui(gui)
+        end
+    end)
     gui.Parent = parentGui
 
-    local fab = new("TextButton", {
-        Size = UDim2.fromOffset(44, 44),
-        Position = UDim2.new(1, -164, 0, 12),
-        BackgroundColor3 = C.accent,
-        Text = "B",
-        TextColor3 = Color3.new(1, 1, 1),
-        Font = Enum.Font.GothamBold,
-        TextSize = 18,
-        AutoButtonColor = false,
-        ZIndex = 50,
-    }, gui)
-    corner(fab, 22)
-
-    local panel = new("Frame", {
-        Name = "Panel",
-        AnchorPoint = Vector2.new(0.5, 0.5),
-        Position = UDim2.new(0.5, 0, 0.5, 0),
-        Size = UDim2.fromOffset(W, 540),
-        BackgroundColor3 = C.bg,
+    local frame = mk("Frame", {
+        Name = "Window",
+        Size = UDim2.fromOffset(WIN_W, WIN_H),
+        Position = narrow and UDim2.fromOffset(10, 60) or UDim2.fromOffset(24, 80),
+        BackgroundColor3 = COL.bg,
         BorderSizePixel = 0,
         Active = true,
-        ClipsDescendants = true,
-        ZIndex = 20,
     }, gui)
-    corner(panel, 12)
-    stroke(panel)
+    corner(frame, 12)
+    outline(frame, COL.line, 1)
 
-    -- skala panel mengikuti ukuran layar (HP tidak kegedean)
-    local uiScale = Instance.new("UIScale")
-    uiScale.Parent = panel
-    local function applyUiScale()
-        local cam = workspace.CurrentCamera
-        local size = cam and cam.ViewportSize or Vector2.new(1280, 720)
-        local s = math.min(size.X / 440, size.Y / 640, 1)
-        uiScale.Scale = math.clamp(s, 0.85, 1)
-    end
-    applyUiScale()
-    track(workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(applyUiScale))
-    if workspace.CurrentCamera then
-        track(workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(applyUiScale))
-    end
-
-    local header = new("Frame", {
-        Size = UDim2.new(1, 0, 0, 44),
-        BackgroundTransparency = 1,
+    -- bubble "IP" (bisa digeser)
+    local FAB = 46
+    local fab = mk("TextButton", {
+        Name = "Bubble",
+        Size = UDim2.fromOffset(FAB, FAB),
+        Position = UDim2.fromOffset(10, 120),
+        BackgroundColor3 = COL.card2,
+        BackgroundTransparency = 0.08,
+        BorderSizePixel = 0,
+        AutoButtonColor = false,
         Active = true,
-        ZIndex = 21,
-    }, panel)
-
-    new("TextLabel", {
-        Size = UDim2.new(1, -80, 0, 18),
-        Position = UDim2.fromOffset(12, 6),
-        BackgroundTransparency = 1,
-        Text = "IPUY PFA  v" .. VERSION,
-        TextColor3 = C.text,
-        Font = Enum.Font.GothamBold,
-        TextSize = 13,
-        TextXAlignment = Enum.TextXAlignment.Left,
-        ZIndex = 22,
-    }, header)
-
-    new("TextLabel", {
-        Size = UDim2.new(1, -80, 0, 14),
-        Position = UDim2.fromOffset(12, 24),
-        BackgroundTransparency = 1,
-        Text = "limited ugc • farm • server hop",
-        TextColor3 = C.muted,
-        Font = Enum.Font.Gotham,
-        TextSize = 9,
-        TextXAlignment = Enum.TextXAlignment.Left,
-        ZIndex = 22,
-    }, header)
-
-    local close = new("TextButton", {
-        Size = UDim2.fromOffset(26, 26),
-        Position = UDim2.new(1, -38, 0, 9),
-        BackgroundColor3 = C.panel,
-        Text = "X",
-        TextColor3 = C.muted,
-        Font = Enum.Font.GothamBold,
+        Text = "IP",
+        Font = FONTB,
         TextSize = 12,
-        AutoButtonColor = false,
-        ZIndex = 22,
-    }, header)
-    corner(close, 8)
-    close.MouseButton1Click:Connect(function()
-        panel.Visible = false
-    end)
+        TextColor3 = COL.gold,
+        ZIndex = 50,
+        Visible = false,
+    }, gui)
+    corner(fab, FAB / 2)
+    local fabStroke = outline(fab, COL.pink, 2)
+    fabStroke.Transparency = 0.25
 
-    -- tab bar
-    local tabBar = new("Frame", {
-        Size = UDim2.new(1, -24, 0, 30),
-        Position = UDim2.fromOffset(12, 48),
-        BackgroundColor3 = C.panel2,
+    local fabDragging, fabMoved, fabTapOk, fabStartInput, fabStartPos = false, false, false, nil, nil
+    local function clampFab(x, y)
+        local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280, 720)
+        return math.clamp(x, 0, math.max(0, vp.X - FAB)), math.clamp(y, 0, math.max(0, vp.Y - FAB))
+    end
+    track(fab.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            fabDragging = true
+            fabMoved = false
+            fabTapOk = false
+            fabStartInput = Vector2.new(input.Position.X, input.Position.Y)
+            fabStartPos = Vector2.new(fab.Position.X.Offset, fab.Position.Y.Offset)
+        end
+    end))
+    track(UserInputService.InputChanged:Connect(function(input)
+        if not fabDragging then
+            return
+        end
+        if input.UserInputType ~= Enum.UserInputType.MouseMovement and input.UserInputType ~= Enum.UserInputType.Touch then
+            return
+        end
+        local dx, dy = input.Position.X - fabStartInput.X, input.Position.Y - fabStartInput.Y
+        if math.abs(dx) + math.abs(dy) > 8 then
+            fabMoved = true
+        end
+        local x, y = clampFab(fabStartPos.X + dx, fabStartPos.Y + dy)
+        fab.Position = UDim2.fromOffset(x, y)
+    end))
+    track(UserInputService.InputEnded:Connect(function(input)
+        if not fabDragging then
+            return
+        end
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            fabDragging = false
+            local dist = 0
+            if fabStartInput then
+                dist = (Vector2.new(input.Position.X, input.Position.Y) - fabStartInput).Magnitude
+            end
+            fabTapOk = dist <= 8
+            if fabTapOk then
+                frame.Visible = true
+            end
+        end
+    end))
+    track(fab.MouseButton1Click:Connect(function()
+        if fabTapOk then
+            frame.Visible = true
+        end
+    end))
+    track(frame:GetPropertyChangedSignal("Visible"):Connect(function()
+        fab.Visible = not frame.Visible
+    end))
+    fab.Visible = not frame.Visible
+
+    -- sidebar / content
+    local side = mk("Frame", {
+        Size = narrow and UDim2.new(1, 0, 0, 88) or UDim2.new(0, SIDE_W, 1, 0),
+        BackgroundColor3 = COL.side,
         BorderSizePixel = 0,
-        ZIndex = 21,
-    }, panel)
-    corner(tabBar, 8)
+    }, frame)
+    corner(side, 12)
 
-    local tabs = {}
-    local tabButtons = {}
-    local tabOrder = { { "tracker", "TRACKER" }, { "farm", "FARM" }, { "server", "SERVER" }, { "set", "SET" } }
-
-    local body = new("Frame", {
-        Size = UDim2.new(1, -24, 1, -132),
-        Position = UDim2.fromOffset(12, 84),
+    local brandRow = mk("Frame", {
+        Size = narrow and UDim2.new(1, 0, 0, 40) or UDim2.new(1, 0, 0, 52),
         BackgroundTransparency = 1,
-        ClipsDescendants = false,
-        ZIndex = 21,
-    }, panel)
+    }, side)
+    local BRAND_SIZE = narrow and 13 or 14
+    local logo = logoSource("IPUY/ipuy-hub-mark.png")
+    local brandName = mk("TextLabel", {
+        BackgroundTransparency = 1,
+        Text = "IPUY HUB",
+        Font = FONTB,
+        TextSize = BRAND_SIZE,
+        TextColor3 = Color3.fromRGB(255, 255, 255),
+        TextXAlignment = Enum.TextXAlignment.Left,
+    }, brandRow)
+    if logo then
+        local m = narrow and 24 or 28
+        local mh = math.floor(m * 691 / 780)
+        local mx = narrow and 14 or 12
+        local my = narrow and 9 or math.floor((52 - mh) / 2)
+        logoCard(brandRow, mx, my, m, mh, logo)
+        brandName.Position = UDim2.fromOffset(mx + m + 8, narrow and 8 or math.floor(52 / 2) - 15)
+        brandName.Size = UDim2.new(1, -(mx + m + 16), 0, narrow and 24 or 30)
+    else
+        brandName.Position = UDim2.fromOffset(14, narrow and 8 or 11)
+        brandName.Size = UDim2.new(1, -28, 0, narrow and 24 or 30)
+    end
+    brandName.TextYAlignment = Enum.TextYAlignment.Center
 
-    local function makeTab(name)
-        local s = new("ScrollingFrame", {
-            Name = "Tab_" .. name,
-            Size = UDim2.new(1, 0, 1, 0),
+    local sideList
+    if narrow then
+        sideList = mk("ScrollingFrame", {
+            Size = UDim2.new(1, -16, 0, 42),
+            Position = UDim2.fromOffset(8, 44),
             BackgroundTransparency = 1,
             BorderSizePixel = 0,
-            ScrollBarThickness = 3,
-            ScrollBarImageColor3 = C.track,
+            ScrollBarThickness = 0,
+            ScrollingDirection = Enum.ScrollingDirection.X,
+            CanvasSize = UDim2.new(0, 0, 0, 0),
+            AutomaticCanvasSize = Enum.AutomaticSize.X,
+        }, side)
+        mk("UIListLayout", {
+            FillDirection = Enum.FillDirection.Horizontal,
+            Padding = UDim.new(0, 6),
+            SortOrder = Enum.SortOrder.LayoutOrder,
+            VerticalAlignment = Enum.VerticalAlignment.Center,
+        }, sideList)
+    else
+        sideList = mk("Frame", {
+            Size = UDim2.new(1, 0, 1, -110),
+            Position = UDim2.fromOffset(0, 56),
+            BackgroundTransparency = 1,
+        }, side)
+        mk("UIListLayout", {
+            Padding = UDim.new(0, 4),
+            SortOrder = Enum.SortOrder.LayoutOrder,
+        }, sideList)
+        mk("UIPadding", {
+            PaddingLeft = UDim.new(0, 8),
+            PaddingRight = UDim.new(0, 8),
+            PaddingTop = UDim.new(0, 4),
+        }, sideList)
+    end
+
+    local content = mk("Frame", {
+        Size = narrow and UDim2.new(1, 0, 1, -92) or UDim2.new(1, -SIDE_W, 1, 0),
+        Position = narrow and UDim2.fromOffset(0, 88) or UDim2.fromOffset(SIDE_W, 0),
+        BackgroundTransparency = 1,
+    }, frame)
+    local headBar = mk("Frame", {
+        Size = UDim2.new(1, 0, 0, narrow and 40 or 46),
+        BackgroundTransparency = 1,
+    }, content)
+    mk("TextLabel", {
+        Size = UDim2.new(1, -120, 1, 0),
+        Position = UDim2.fromOffset(16, 0),
+        BackgroundTransparency = 1,
+        Text = "PUNCH FOR ANIMALS",
+        Font = FONTB,
+        TextSize = 10,
+        TextColor3 = COL.dim,
+        TextXAlignment = Enum.TextXAlignment.Left,
+    }, headBar)
+    local closeBtn = mk("TextButton", {
+        Size = UDim2.fromOffset(26, 26),
+        Position = UDim2.new(1, -34, 0.5, -13),
+        BackgroundColor3 = COL.card2,
+        BorderSizePixel = 0,
+        AutoButtonColor = false,
+        Text = "X",
+        Font = FONTB,
+        TextSize = 11,
+        TextColor3 = COL.dim,
+    }, headBar)
+    corner(closeBtn, 7)
+    closeBtn.MouseButton1Click:Connect(function()
+        frame.Visible = false
+    end)
+
+    local pages, tabs = {}, {}
+    local function pageFrame(id)
+        local p = mk("ScrollingFrame", {
+            Name = id,
+            Size = UDim2.new(1, -32, 1, -(headBar.Size.Y.Offset + 62)),
+            Position = UDim2.fromOffset(16, headBar.Size.Y.Offset),
+            BackgroundTransparency = 1,
+            BorderSizePixel = 0,
+            ScrollBarThickness = 0,
             CanvasSize = UDim2.new(0, 0, 0, 0),
             AutomaticCanvasSize = Enum.AutomaticSize.Y,
-            ZIndex = 22,
-        }, body)
-        local layout = new("UIListLayout", {
+            Visible = false,
+        }, content)
+        mk("UIListLayout", {
             Padding = UDim.new(0, 8),
             SortOrder = Enum.SortOrder.LayoutOrder,
-        }, s)
-        layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-        tabs[name] = s
-        return s
-    end
-
-    local function setTab(name)
-        for k, f in pairs(tabs) do
-            f.Visible = (k == name)
-        end
-        for k, b in pairs(tabButtons) do
-            b.BackgroundColor3 = (k == name) and C.accent or C.panel
-            b.TextColor3 = (k == name) and Color3.new(1, 1, 1) or C.muted
-        end
-        S.tab = name
-    end
-
-    for i, pair in ipairs(tabOrder) do
-        local b = new("TextButton", {
-            Size = UDim2.new(0.25, 0, 1, 0),
-            Position = UDim2.new((i - 1) * 0.25, 0, 0, 0),
-            BackgroundColor3 = C.panel,
-            Text = pair[2],
-            TextColor3 = C.muted,
-            Font = Enum.Font.GothamBold,
-            TextSize = 10,
-            AutoButtonColor = false,
-            ZIndex = 22,
-        }, tabBar)
-        tabButtons[pair[1]] = b
-        b.MouseButton1Click:Connect(function()
-            setTab(pair[1])
-        end)
-        makeTab(pair[1])
-    end
-
-    for _, name in ipairs({ "tracker", "farm", "server", "set" }) do
-        tabs[name].Visible = false
-    end
-
-    local function section(tab, title)
-        local l = new("TextLabel", {
-            Size = UDim2.new(1, -8, 0, 14),
+        }, p)
+        mk("UIPadding", {
+            PaddingTop = UDim.new(0, 4),
+            PaddingBottom = UDim.new(0, 12),
+        }, p)
+        mk("Frame", {
+            Name = "Tail",
+            Size = UDim2.new(1, 0, 0, 14),
             BackgroundTransparency = 1,
-            Text = string.upper(title),
-            TextColor3 = C.muted,
-            Font = Enum.Font.GothamBold,
-            TextSize = 9,
-            TextXAlignment = Enum.TextXAlignment.Left,
-            ZIndex = 22,
-        }, tab)
-        return l
+            LayoutOrder = 999,
+        }, p)
+        pages[id] = p
+        return p
     end
-
-    local function card(tab, height)
-        local f = new("Frame", {
-            Size = UDim2.new(1, -8, 0, height),
-            BackgroundColor3 = C.panel,
+    local function selectTab(id)
+        if not pages[id] then
+            id = "main"
+        end
+        for tid, p in pairs(pages) do
+            p.Visible = (tid == id)
+        end
+        for tid, btn in pairs(tabs) do
+            local on = tid == id
+            btn.BackgroundColor3 = on and COL.card2 or COL.side
+            local t = btn:FindFirstChild("Caption")
+            if t then
+                t.TextColor3 = on and COL.gold or Color3.fromRGB(198, 150, 170)
+                t.Font = on and FONTB or FONTM
+            end
+            local acc = btn:FindFirstChild("Accent")
+            if acc then
+                acc.Visible = on
+            end
+        end
+    end
+    local function addTab(id, text, order)
+        local btn = mk("TextButton", {
+            Size = narrow and UDim2.fromOffset(78, 34) or UDim2.new(1, 0, 0, 34),
+            BackgroundColor3 = COL.side,
             BorderSizePixel = 0,
-            ZIndex = 22,
-        }, tab)
-        corner(f, 9)
-        return f
-    end
-
-    local function text(parent, txt, color, size, height)
-        local l = new("TextLabel", {
-            Size = UDim2.new(1, -16, 0, height or 16),
-            Position = UDim2.fromOffset(8, 0),
+            AutoButtonColor = false,
+            Text = "",
+            LayoutOrder = order,
+            ClipsDescendants = true,
+        }, sideList)
+        corner(btn, 8)
+        local t = mk("TextLabel", {
+            Size = UDim2.fromScale(1, 1),
             BackgroundTransparency = 1,
-            Text = txt,
-            TextColor3 = color or C.text,
-            Font = Enum.Font.Gotham,
-            TextSize = size or 11,
-            TextXAlignment = Enum.TextXAlignment.Left,
-            TextWrapped = true,
-            ZIndex = 23,
-        }, parent)
-        return l
+            Text = text,
+            Font = FONTM,
+            TextSize = narrow and 11 or 12,
+            TextColor3 = Color3.fromRGB(198, 150, 170),
+            TextXAlignment = Enum.TextXAlignment.Center,
+        }, btn)
+        t.Name = "Caption"
+        local acc
+        if narrow then
+            acc = mk("Frame", {
+                Name = "Accent",
+                Size = UDim2.fromOffset(26, 2),
+                Position = UDim2.new(0.5, -13, 1, -5),
+                BackgroundColor3 = COL.pink,
+                BorderSizePixel = 0,
+                Visible = false,
+            }, btn)
+        else
+            acc = mk("Frame", {
+                Name = "Accent",
+                Size = UDim2.fromOffset(3, 16),
+                Position = UDim2.new(0, 0, 0.5, -8),
+                BackgroundColor3 = COL.pink,
+                BorderSizePixel = 0,
+                Visible = false,
+            }, btn)
+        end
+        corner(acc, 2)
+        btn.MouseButton1Click:Connect(function()
+            selectTab(id)
+            S.tab = id
+            saveSettings()
+        end)
+        tabs[id] = btn
+        return btn
     end
 
-    -- ================= TRACKER =================
-    local tracker = tabs.tracker
+    -- components
+    local function makeSwitch(parent, initial, onChanged)
+        local trackFrame = mk("Frame", {
+            Size = UDim2.fromOffset(narrow and 44 or 40, 22),
+            AnchorPoint = Vector2.new(1, 0.5),
+            Position = UDim2.new(1, -12, 0.5, 0),
+            BackgroundColor3 = initial and COL.pink or COL.off,
+            BorderSizePixel = 0,
+        }, parent)
+        corner(trackFrame, 11)
+        local knob = mk("Frame", {
+            Size = UDim2.fromOffset(16, 16),
+            Position = UDim2.fromOffset(initial and (trackFrame.Size.X.Offset - 19) or 3, 3),
+            BackgroundColor3 = initial and COL.bg or COL.text,
+            BorderSizePixel = 0,
+        }, trackFrame)
+        corner(knob, 8)
+        local hit = mk("TextButton", {
+            Size = UDim2.fromScale(1, 1),
+            BackgroundTransparency = 1,
+            Text = "",
+        }, trackFrame)
+        local stateSw = initial and true or false
+        local function apply(animate)
+            local pos = UDim2.fromOffset(stateSw and (trackFrame.Size.X.Offset - 19) or 3, 3)
+            local col = stateSw and COL.pink or COL.off
+            local kcol = stateSw and COL.bg or COL.text
+            if animate then
+                TweenService:Create(trackFrame, TweenInfo.new(0.14), { BackgroundColor3 = col }):Play()
+                TweenService:Create(knob, TweenInfo.new(0.14), { Position = pos, BackgroundColor3 = kcol }):Play()
+            else
+                trackFrame.BackgroundColor3 = col
+                knob.Position = pos
+                knob.BackgroundColor3 = kcol
+            end
+        end
+        local function fire()
+            stateSw = not stateSw
+            apply(true)
+            if onChanged then
+                onChanged(stateSw)
+            end
+        end
+        hit.MouseButton1Click:Connect(fire)
+        apply(false)
+        return {
+            get = function()
+                return stateSw
+            end,
+            toggle = fire,
+            set = function(v)
+                stateSw = v and true or false
+                apply(true)
+            end,
+        }
+    end
 
-    local itemCard = card(tracker, 74)
-    ui.thumb = new("ImageLabel", {
-        Size = UDim2.fromOffset(54, 54),
-        Position = UDim2.fromOffset(8, 10),
-        BackgroundColor3 = C.panel2,
-        Image = "",
+    local function rowCard(parent, order, title, sub, getFn, setFn)
+        local row = mk("Frame", {
+            Size = UDim2.new(1, 0, 0, ROW_H),
+            BackgroundColor3 = COL.card,
+            BorderSizePixel = 0,
+            LayoutOrder = order,
+        }, parent)
+        corner(row, 9)
+        local t = label(row, title, 12, COL.text, FONTM)
+        t.Size = UDim2.new(1, -78, 0, 16)
+        t.Position = UDim2.fromOffset(12, narrow and 9 or 7)
+        local s = label(row, sub or "", 10, COL.sub, FONT)
+        s.Size = UDim2.new(1, -78, 0, 14)
+        s.Position = UDim2.fromOffset(12, narrow and 28 or 25)
+        s.TextTruncate = Enum.TextTruncate.AtEnd
+        local sw = makeSwitch(row, getFn(), function(v)
+            setFn(v)
+        end)
+        local rowHit = mk("TextButton", {
+            Size = UDim2.fromScale(1, 1),
+            BackgroundTransparency = 1,
+            Text = "",
+            ZIndex = 0,
+        }, row)
+        rowHit.MouseButton1Click:Connect(function()
+            sw.toggle()
+        end)
+        for _, c in ipairs(row:GetChildren()) do
+            if c ~= rowHit and c:IsA("GuiObject") then
+                c.ZIndex = 2
+            end
+        end
+        return row, sw, s
+    end
+
+    local function section(parent, order, text)
+        return mk("TextLabel", {
+            Size = UDim2.new(1, 0, 0, 22),
+            BackgroundTransparency = 1,
+            Text = text,
+            Font = FONTB,
+            TextSize = 10,
+            TextColor3 = COL.dim,
+            TextXAlignment = Enum.TextXAlignment.Left,
+            TextYAlignment = Enum.TextYAlignment.Center,
+            LayoutOrder = order,
+        }, parent)
+    end
+
+    local function actionBtn(parent, order, text, sub, color, cb)
+        local row = mk("Frame", {
+            Size = UDim2.new(1, 0, 0, ROW_H),
+            BackgroundColor3 = COL.card,
+            BorderSizePixel = 0,
+            LayoutOrder = order,
+        }, parent)
+        corner(row, 9)
+        local t = label(row, text, 12, COL.text, FONTM)
+        t.Size = UDim2.new(1, -120, 0, 16)
+        t.Position = UDim2.fromOffset(12, narrow and 9 or 7)
+        local s = label(row, sub or "", 10, COL.sub, FONT)
+        s.Size = UDim2.new(1, -120, 0, 14)
+        s.Position = UDim2.fromOffset(12, narrow and 28 or 25)
+        s.TextTruncate = Enum.TextTruncate.AtEnd
+        local b = mk("TextButton", {
+            Size = UDim2.fromOffset(84, 28),
+            AnchorPoint = Vector2.new(1, 0.5),
+            Position = UDim2.new(1, -10, 0.5, 0),
+            BackgroundColor3 = color or COL.pink,
+            BorderSizePixel = 0,
+            Text = "RUN",
+            Font = FONTB,
+            TextSize = 11,
+            TextColor3 = Color3.fromRGB(255, 255, 255),
+            AutoButtonColor = false,
+        }, row)
+        corner(b, 7)
+        b.MouseButton1Click:Connect(function()
+            pcall(cb)
+        end)
+        return row, b, s
+    end
+
+    local function stepCard(parent, order, title, get, set, step, minV, maxV, fmt)
+        local row = mk("Frame", {
+            Size = UDim2.new(1, 0, 0, narrow and 56 or 50),
+            BackgroundColor3 = COL.card,
+            BorderSizePixel = 0,
+            LayoutOrder = order,
+        }, parent)
+        corner(row, 9)
+        local t = label(row, title, 11, COL.text, FONTM)
+        t.Size = UDim2.new(1, -150, 1, 0)
+        t.Position = UDim2.fromOffset(12, 0)
+        local box = mk("Frame", {
+            Size = UDim2.fromOffset(124, 30),
+            AnchorPoint = Vector2.new(1, 0.5),
+            Position = UDim2.new(1, -10, 0.5, 0),
+            BackgroundColor3 = COL.card2,
+            BorderSizePixel = 0,
+        }, row)
+        corner(box, 8)
+        local minus = mk("TextButton", {
+            Size = UDim2.fromOffset(34, 30),
+            BackgroundTransparency = 1,
+            Text = "-",
+            Font = FONTB,
+            TextSize = 16,
+            TextColor3 = COL.gold,
+        }, box)
+        local plus = mk("TextButton", {
+            Size = UDim2.fromOffset(34, 30),
+            Position = UDim2.fromOffset(90, 0),
+            BackgroundTransparency = 1,
+            Text = "+",
+            Font = FONTB,
+            TextSize = 16,
+            TextColor3 = COL.gold,
+        }, box)
+        local value = mk("TextLabel", {
+            Size = UDim2.fromOffset(56, 30),
+            Position = UDim2.fromOffset(34, 0),
+            BackgroundTransparency = 1,
+            Text = "",
+            Font = FONTM,
+            TextSize = 11,
+            TextColor3 = COL.text,
+        }, box)
+        local function render()
+            value.Text = fmt(get())
+        end
+        minus.MouseButton1Click:Connect(function()
+            set(math.max(minV, get() - step))
+            render()
+        end)
+        plus.MouseButton1Click:Connect(function()
+            set(math.min(maxV, get() + step))
+            render()
+        end)
+        render()
+        return row, render
+    end
+
+    -- pages
+    local mainPage = pageFrame("main")
+    local farmPage = pageFrame("farm")
+    local ugcPage = pageFrame("ugc")
+    local serverPage = pageFrame("server")
+    local setPage = pageFrame("set")
+
+    -- hero 3:1
+    local HERO_W = WIN_W - SIDE_W - 32
+    local HERO_H = math.floor(HERO_W / 3)
+    local hero = mk("Frame", {
+        Size = UDim2.new(1, 0, 0, HERO_H),
+        BackgroundColor3 = COL.card2,
         BorderSizePixel = 0,
-        ZIndex = 23,
-    }, itemCard)
-    corner(ui.thumb, 7)
+        ClipsDescendants = true,
+        LayoutOrder = 1,
+    }, mainPage)
+    corner(hero, 22)
+    outline(hero, COL.line, 1)
+    local HERO_BG = logoSource(narrow and "IPUY/ipuy-hero-phone-v3.png" or "IPUY/ipuy-hero-wide-v3.png")
+    if HERO_BG then
+        mk("ImageLabel", {
+            Size = UDim2.fromScale(1, 1),
+            BackgroundTransparency = 1,
+            Image = HERO_BG,
+            ScaleType = Enum.ScaleType.Stretch,
+            ZIndex = 1,
+        }, hero)
+    end
+    local function heroText(text, size, yOffset, font, color)
+        local h = size + 8
+        local shadow = mk("TextLabel", {
+            Size = UDim2.new(1, -40, 0, h),
+            Position = UDim2.fromOffset(18, yOffset + 2),
+            BackgroundTransparency = 1,
+            Text = text,
+            Font = font,
+            TextSize = size,
+            TextColor3 = Color3.fromRGB(48, 5, 30),
+            TextTransparency = 0.22,
+            TextXAlignment = Enum.TextXAlignment.Left,
+            ZIndex = 2,
+        }, hero)
+        local front = mk("TextLabel", {
+            Size = UDim2.new(1, -40, 0, h),
+            Position = UDim2.fromOffset(16, yOffset),
+            BackgroundTransparency = 1,
+            Text = text,
+            Font = font,
+            TextSize = size,
+            TextColor3 = color,
+            TextXAlignment = Enum.TextXAlignment.Left,
+            ZIndex = 3,
+        }, hero)
+        return front, shadow
+    end
+    local function lineY(f)
+        return math.floor(HERO_H * f)
+    end
+    heroText("IPUY HUB", narrow and 17 or 20, lineY(0.14), Enum.Font.GothamBlack, Color3.fromRGB(255, 255, 255))
+    heroText("Punch For Animals | v" .. VERSION, 10, lineY(0.44), FONT, Color3.fromRGB(255, 238, 248))
+    local heroStatus, heroShadow = heroText("PAID build - TURBO farm + auto claim UGC", 10, lineY(0.64), FONT, Color3.fromRGB(255, 255, 255))
+    ui.heroStatus = heroStatus
+    ui.heroShadow = heroShadow
 
-    ui.itemName = new("TextLabel", {
-        Size = UDim2.new(1, -78, 0, 18),
-        Position = UDim2.fromOffset(70, 10),
-        BackgroundTransparency = 1,
-        Text = "Limited UGC",
-        TextColor3 = C.accent2,
-        Font = Enum.Font.GothamBold,
-        TextSize = 12,
-        TextXAlignment = Enum.TextXAlignment.Left,
-        TextTruncate = Enum.TextTruncate.AtEnd,
-        ZIndex = 23,
-    }, itemCard)
+    local autoFarmSwitches = {}
+    ui.autoFarmSwitch = function(on)
+        for _, sw in ipairs(autoFarmSwitches) do
+            sw.set(on and true or false)
+        end
+    end
+    local function addAutoFarmRow(parent, order, title, sub)
+        local row, sw = rowCard(parent, order, title, sub, function()
+            return S.autoFarm
+        end, function(v)
+            S.autoFarm = v
+            saveSettings()
+            if v then
+                startFarm()
+            else
+                stopFarm()
+            end
+        end)
+        table.insert(autoFarmSwitches, sw)
+        return row, sw
+    end
 
-    ui.assetId = new("TextLabel", {
-        Size = UDim2.new(1, -78, 0, 14),
-        Position = UDim2.fromOffset(70, 30),
-        BackgroundTransparency = 1,
-        Text = "Asset ID: -",
-        TextColor3 = C.muted,
-        Font = Enum.Font.Gotham,
-        TextSize = 9,
-        TextXAlignment = Enum.TextXAlignment.Left,
-        ZIndex = 23,
-    }, itemCard)
-
-    local copyBtn = new("TextButton", {
-        Size = UDim2.fromOffset(86, 22),
-        Position = UDim2.fromOffset(70, 46),
-        BackgroundColor3 = C.accent,
-        Text = "Copy Asset ID",
-        TextColor3 = Color3.new(1, 1, 1),
-        Font = Enum.Font.GothamBold,
-        TextSize = 9,
-        AutoButtonColor = false,
-        ZIndex = 24,
-    }, itemCard)
-    corner(copyBtn, 6)
-    copyBtn.MouseButton1Click:Connect(function()
-        local id = state and state.AssetId
-        if id then
-            pcall(setclipboard, tostring(id))
-            notify("Asset ID dicopy: " .. tostring(id))
-        else
-            notify("Asset ID belum tersedia")
+    -- ================= MAIN =================
+    section(mainPage, 2, "QUICK ACTIONS")
+    addAutoFarmRow(mainPage, 3, "Auto Farm Wins", "lempar bait > KO > simpan pet")
+    rowCard(mainPage, 4, "Auto Claim UGC", "claim otomatis saat eligible", function()
+        return S.autoClaim
+    end, function(v)
+        S.autoClaim = v
+        saveSettings()
+    end)
+    rowCard(mainPage, 5, "Auto Claim Hadiah", "daily / offline / playtime / gift", function()
+        return S.autoRewards
+    end, function(v)
+        S.autoRewards = v
+        saveSettings()
+        if v then
+            task.spawn(function()
+                pcall(claimRewards)
+            end)
         end
     end)
+    rowCard(mainPage, 6, "Anti AFK", "jaga sesi tetap hidup", function()
+        return S.antiAfk
+    end, function(v)
+        S.antiAfk = v
+        saveSettings()
+    end)
 
-    section(tracker, "Status hari ini")
-    local statCard = card(tracker, 96)
-    ui.wins = text(statCard, "Wins hari ini: -", C.text, 11)
-    ui.wins.Position = UDim2.fromOffset(8, 8)
-    ui.rank = text(statCard, "Rank: -", C.text, 11)
-    ui.rank.Position = UDim2.fromOffset(8, 26)
-    ui.claim = text(statCard, "Hadiah: -", C.ok, 10)
-    ui.claim.Position = UDim2.fromOffset(8, 44)
-    ui.timer = text(statCard, "Reset hari ini: -", C.muted, 9)
-    ui.timer.Position = UDim2.fromOffset(8, 62)
-    ui.history = text(statCard, "Best: -  •  Kemarin: -  •  Sesi ini: 0", C.muted, 9)
-    ui.history.Position = UDim2.fromOffset(8, 78)
-
-    section(tracker, "Likes & campaign")
-    local likeCard = card(tracker, 86)
-    ui.likesText = text(likeCard, "Likes item: 0 / 0", C.text, 10)
-    ui.likesText.Position = UDim2.fromOffset(8, 8)
-    local likesTrack = new("Frame", {
-        Size = UDim2.new(1, -16, 0, 8),
-        Position = UDim2.fromOffset(8, 30),
-        BackgroundColor3 = C.track,
+    section(mainPage, 10, "STATUS")
+    local statCard = mk("Frame", {
+        Size = UDim2.new(1, 0, 0, 118),
+        BackgroundColor3 = COL.card,
         BorderSizePixel = 0,
-        ZIndex = 23,
-    }, likeCard)
-    corner(likesTrack, 4)
-    ui.likesFill = new("Frame", {
-        Size = UDim2.new(0, 0, 1, 0),
-        BackgroundColor3 = C.accent2,
-        BorderSizePixel = 0,
-        ZIndex = 24,
-    }, likesTrack)
-    corner(ui.likesFill, 4)
-    ui.campaign = text(likeCard, "Campaign: -", C.text, 10)
-    ui.campaign.Position = UDim2.fromOffset(8, 44)
-    ui.campaignEnd = text(likeCard, "Campaign berakhir: -", C.muted, 9)
-    ui.campaignEnd.Position = UDim2.fromOffset(8, 62)
-
-    section(tracker, "Top 10 hari ini")
-    ui.list = new("ScrollingFrame", {
-        Size = UDim2.new(1, -8, 0, 196),
-        BackgroundColor3 = C.panel2,
-        BorderSizePixel = 0,
-        ScrollBarThickness = 3,
-        CanvasSize = UDim2.new(0, 0, 0, 0),
-        ZIndex = 22,
-    }, tracker)
-    corner(ui.list, 8)
+        LayoutOrder = 11,
+    }, mainPage)
+    corner(statCard, 9)
+    ui.mainStatus = mk("TextLabel", {
+        Size = UDim2.new(1, -20, 1, -16),
+        Position = UDim2.fromOffset(10, 8),
+        BackgroundTransparency = 1,
+        Text = "Loading...",
+        Font = FONT,
+        TextSize = 11,
+        TextColor3 = COL.text,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        TextYAlignment = Enum.TextYAlignment.Top,
+        TextWrapped = true,
+    }, statCard)
 
     -- ================= FARM =================
-    local farm = tabs.farm
-    section(farm, "Auto farm")
-    local farmCard = card(farm, 44)
-    local farmLabel = text(farmCard, "Auto farm wins", C.text, 11)
-    farmLabel.Position = UDim2.fromOffset(8, 7)
-    ui.farmStatus = text(farmCard, "Idle", C.muted, 9)
-    ui.farmStatus.Position = UDim2.fromOffset(8, 25)
-    ui.farmStatus.TextWrapped = false
-    ui.farmStatus.TextTruncate = Enum.TextTruncate.AtEnd
-    ui.autoFarmSwitch = buildSwitch(farmCard, S.autoFarm, function(on)
-        S.autoFarm = on
-        saveSettings()
-        if on then
-            startFarm()
-        else
-            stopFarm()
-        end
-    end)
-    ui.autoFarmSwitch(S.autoFarm)
-
-    local turboCard = card(farm, 42)
-    text(turboCard, "Mode Turbo (tanpa jeda)", C.text, 10).Position = UDim2.fromOffset(8, 5)
-    text(turboCard, "OFF = jeda versi lama yang aman", C.muted, 8).Position = UDim2.fromOffset(8, 22)
-    ui.turboSwitch = buildSwitch(turboCard, isTurbo(), function(on)
-        S.turbo = on
-        saveSettings()
-        notify(on and "Turbo ON - jeda lokal 0" or "Turbo OFF - jeda lama")
-    end)
-    ui.turboSwitch(isTurbo())
-
-    local farmStat = card(farm, 40)
-    ui.session = text(farmStat, "Sesi: 0 battle  •  0 win", C.text, 10)
-    ui.session.Position = UDim2.fromOffset(8, 6)
-    ui.remoteStatus = text(farmStat, "Remote: -", C.muted, 9)
-    ui.remoteStatus.Position = UDim2.fromOffset(8, 24)
-
-    local dropCard = card(farm, 38)
-    text(dropCard, "Auto drop pet sebelum battle", C.text, 10).Position = UDim2.fromOffset(8, 6)
-    buildSwitch(dropCard, S.autoDropPet, function(on)
-        S.autoDropPet = on
-        saveSettings()
-    end)(S.autoDropPet)
-
-    section(farm, "Pengaturan farm")
-    local zoneCard = card(farm, 46)
-    text(zoneCard, "Zone maksimal", C.text, 10).Position = UDim2.fromOffset(8, 5)
-    ui.zoneValue = new("TextLabel", {
-        Size = UDim2.fromOffset(40, 16),
-        Position = UDim2.new(1, -48, 0, 5),
+    section(farmPage, 1, "AUTO FARM (TURBO)")
+    ui.farmStatus = mk("TextLabel", {
+        Size = UDim2.new(1, 0, 0, 20),
         BackgroundTransparency = 1,
-        Text = tostring(S.farmZone),
-        TextColor3 = C.accent,
-        Font = Enum.Font.GothamBold,
+        Text = "Idle",
+        Font = FONTM,
         TextSize = 11,
-        TextXAlignment = Enum.TextXAlignment.Right,
-        ZIndex = 23,
-    }, zoneCard)
-    local zoneTrack = new("Frame", {
-        Size = UDim2.new(1, -16, 0, 8),
-        Position = UDim2.fromOffset(8, 26),
-        BackgroundColor3 = C.track,
-        BorderSizePixel = 0,
-        ZIndex = 23,
-    }, zoneCard)
-    corner(zoneTrack, 4)
-
-    local speedCard = card(farm, 46)
-    text(speedCard, "Kecepatan jalan (farm)", C.text, 10).Position = UDim2.fromOffset(8, 5)
-    ui.speedValue = new("TextLabel", {
-        Size = UDim2.fromOffset(40, 16),
-        Position = UDim2.new(1, -48, 0, 5),
-        BackgroundTransparency = 1,
-        Text = tostring(S.farmSpeed),
-        TextColor3 = C.accent,
-        Font = Enum.Font.GothamBold,
-        TextSize = 11,
-        TextXAlignment = Enum.TextXAlignment.Right,
-        ZIndex = 23,
-    }, speedCard)
-    local speedTrack = new("Frame", {
-        Size = UDim2.new(1, -16, 0, 8),
-        Position = UDim2.fromOffset(8, 26),
-        BackgroundColor3 = C.track,
-        BorderSizePixel = 0,
-        ZIndex = 23,
-    }, speedCard)
-    corner(speedTrack, 4)
-
-    local function makeSlider(trackFrame, minV, maxV, getV, setV, valueLabel)
-        local fill = new("Frame", {
-            Size = UDim2.new(0, 0, 1, 0),
-            BackgroundColor3 = C.accent,
-            BorderSizePixel = 0,
-            ZIndex = 24,
-        }, trackFrame)
-        corner(fill, 4)
-        local dragging = false
-        local function updateFromX(x)
-            local abs = trackFrame.AbsolutePosition.X
-            local size = trackFrame.AbsoluteSize.X
-            local ratio = math.clamp((x - abs) / math.max(1, size), 0, 1)
-            local v = math.floor(minV + (maxV - minV) * ratio + 0.5)
-            setV(v)
-            fill.Size = UDim2.new(ratio, 0, 1, 0)
-            if valueLabel then
-                valueLabel.Text = tostring(v)
-            end
-        end
-        local function paint()
-            local ratio = math.clamp((getV() - minV) / math.max(1, maxV - minV), 0, 1)
-            fill.Size = UDim2.new(ratio, 0, 1, 0)
-        end
-        paint()
-        track(trackFrame.InputBegan:Connect(function(input)
-            if input.UserInputType == Enum.UserInputType.MouseButton1
-                or input.UserInputType == Enum.UserInputType.Touch then
-                dragging = true
-                updateFromX(input.Position.X)
-            end
-        end))
-        track(UserInputService.InputChanged:Connect(function(input)
-            if not dragging then
-                return
-            end
-            if input.UserInputType == Enum.UserInputType.MouseMovement
-                or input.UserInputType == Enum.UserInputType.Touch then
-                updateFromX(input.Position.X)
-            end
-        end))
-        track(UserInputService.InputEnded:Connect(function(input)
-            if input.UserInputType == Enum.UserInputType.MouseButton1
-                or input.UserInputType == Enum.UserInputType.Touch then
-                dragging = false
-            end
-        end))
-        return paint
-    end
-
-    makeSlider(zoneTrack, 1, 10, function()
+        TextColor3 = COL.sub,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        LayoutOrder = 2,
+    }, farmPage)
+    addAutoFarmRow(farmPage, 3, "Auto Farm Wins", "loop lempar > KO > taruh pet")
+    rowCard(farmPage, 4, "Mode Turbo (tanpa jeda)", "OFF = mode aman dengan jeda lama", function()
+        return S.turbo
+    end, function(v)
+        S.turbo = v
+        saveSettings()
+        notify(v and "Mode Turbo ON - pukulan di puncak meter" or "Mode Aman ON - jeda versi lama")
+        refreshUI()
+    end)
+    rowCard(farmPage, 5, "Auto Drop Pet Sebelum Battle", "drop pet bawaan biar bisa taruh hasil", function()
+        return S.autoDropPet
+    end, function(v)
+        S.autoDropPet = v
+        saveSettings()
+    end)
+    stepCard(farmPage, 6, "Zone maksimal", function()
         return S.farmZone
     end, function(v)
         S.farmZone = v
         saveSettings()
-    end, ui.zoneValue)
-
-    makeSlider(speedTrack, 20, 140, function()
+    end, 1, 1, 10, function(v)
+        return "Zone " .. tostring(v)
+    end)
+    stepCard(farmPage, 7, "Kecepatan jalan (farm)", function()
         return S.farmSpeed
     end, function(v)
         S.farmSpeed = v
         saveSettings()
-    end, ui.speedValue)
-
-    section(farm, "Battle sekali coba")
-    local testBtn = new("TextButton", {
-        Size = UDim2.new(1, -8, 0, 30),
-        BackgroundColor3 = C.accent2,
-        Text = "Coba 1 Battle",
-        TextColor3 = Color3.new(1, 1, 1),
-        Font = Enum.Font.GothamBold,
-        TextSize = 11,
-        AutoButtonColor = false,
-        ZIndex = 22,
-    }, farm)
-    corner(testBtn, 8)
-    testBtn.MouseButton1Click:Connect(function()
+    end, 5, 20, 140, function(v)
+        return tostring(v)
+    end)
+    actionBtn(farmPage, 8, "Coba 1 Battle", "tes 1x lempar + battle + simpan pet", COL.pink2, function()
         if farmRunning then
             notify("Farm sedang berjalan")
             return
         end
         farmRunning = true
         task.spawn(function()
-            setFarmStatus("Lempar bait...")
+            setFarmStatus("Coba 1 battle...", C.muted)
             local ok, why = runEncounter()
+            farmRunning = false
             if ok then
                 sessionWins += 1
+                sessionBattles += 1
                 setFarmStatus("Sukses! " .. tostring(why), C.ok)
-                refreshUI()
+                notify("1 battle sukses: " .. tostring(why))
             else
                 setFarmStatus("Gagal: " .. tostring(why), C.danger)
+                notify("Gagal: " .. tostring(why))
             end
-            farmRunning = false
+            refreshUI()
         end)
     end)
-
-    section(farm, "Latihan Strength")
-    local trainBtn = new("TextButton", {
-        Size = UDim2.new(1, -8, 0, 30),
-        BackgroundColor3 = C.ok,
-        Text = "Latihan Strength 30 detik",
-        TextColor3 = Color3.fromRGB(10, 30, 20),
-        Font = Enum.Font.GothamBold,
-        TextSize = 11,
-        AutoButtonColor = false,
-        ZIndex = 22,
-    }, farm)
-    corner(trainBtn, 8)
-    trainBtn.MouseButton1Click:Connect(function()
+    actionBtn(farmPage, 9, "Latihan Strength 30 detik", "pull-up otomatis (opsional)", COL.card2, function()
         if trainRunning then
             notify("Latihan sedang berjalan")
             return
@@ -2125,189 +2378,280 @@ local function buildGUI()
         trainStrength(30)
         notify("Latihan Strength 30 detik dimulai")
     end)
+    actionBtn(farmPage, 10, "Stop Farm", "hentikan setelah battle sekarang selesai", COL.bad, function()
+        S.autoFarm = false
+        saveSettings()
+        stopFarm()
+        setFarmStatus("Auto farm nonaktif", C.warn)
+        if ui.autoFarmSwitch then
+            ui.autoFarmSwitch(false)
+        end
+        notify("Auto farm dihentikan")
+    end)
+
+    -- ================= UGC TRACKER =================
+    section(ugcPage, 1, "LIMITED UGC TRACKER")
+    local itemCard = mk("Frame", {
+        Size = UDim2.new(1, 0, 0, 90),
+        BackgroundColor3 = COL.card,
+        BorderSizePixel = 0,
+        LayoutOrder = 2,
+    }, ugcPage)
+    corner(itemCard, 9)
+    ui.thumb = mk("ImageLabel", {
+        Size = UDim2.fromOffset(64, 64),
+        Position = UDim2.fromOffset(10, 13),
+        BackgroundColor3 = COL.card2,
+        BorderSizePixel = 0,
+        Image = "",
+    }, itemCard)
+    corner(ui.thumb, 8)
+    ui.itemName = mk("TextLabel", {
+        Size = UDim2.new(1, -96, 0, 30),
+        Position = UDim2.fromOffset(84, 10),
+        BackgroundTransparency = 1,
+        Text = "Limited UGC",
+        Font = FONTB,
+        TextSize = 12,
+        TextColor3 = COL.text,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        TextYAlignment = Enum.TextYAlignment.Top,
+        TextWrapped = true,
+    }, itemCard)
+    ui.assetId = mk("TextLabel", {
+        Size = UDim2.new(1, -96, 0, 14),
+        Position = UDim2.fromOffset(84, 44),
+        BackgroundTransparency = 1,
+        Text = "Asset ID: -",
+        Font = FONT,
+        TextSize = 9,
+        TextColor3 = COL.dim,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        TextTruncate = Enum.TextTruncate.AtEnd,
+    }, itemCard)
+    ui.wins = mk("TextLabel", {
+        Size = UDim2.new(1, -96, 0, 14),
+        Position = UDim2.fromOffset(84, 60),
+        BackgroundTransparency = 1,
+        Text = "Wins hari ini: 0",
+        Font = FONTM,
+        TextSize = 10,
+        TextColor3 = COL.gold,
+        TextXAlignment = Enum.TextXAlignment.Left,
+    }, itemCard)
+
+    local rankCard = mk("Frame", {
+        Size = UDim2.new(1, 0, 0, 74),
+        BackgroundColor3 = COL.card,
+        BorderSizePixel = 0,
+        LayoutOrder = 3,
+    }, ugcPage)
+    corner(rankCard, 9)
+    ui.rank = label(rankCard, "Rank: #-", 11, COL.text, FONTB)
+    ui.rank.Size = UDim2.new(1, -20, 0, 16)
+    ui.rank.Position = UDim2.fromOffset(10, 8)
+    ui.claim = label(rankCard, "Hadiah: -", 10, COL.muted, FONT)
+    ui.claim.Size = UDim2.new(1, -20, 0, 14)
+    ui.claim.Position = UDim2.fromOffset(10, 27)
+    ui.claim.TextTruncate = Enum.TextTruncate.AtEnd
+    ui.timer = label(rankCard, "Reset hari ini: -", 9, COL.dim, FONT)
+    ui.timer.Size = UDim2.new(1, -20, 0, 14)
+    ui.timer.Position = UDim2.fromOffset(10, 46)
+
+    local campaignCard = mk("Frame", {
+        Size = UDim2.new(1, 0, 0, 52),
+        BackgroundColor3 = COL.card,
+        BorderSizePixel = 0,
+        LayoutOrder = 4,
+    }, ugcPage)
+    corner(campaignCard, 9)
+    ui.campaign = label(campaignCard, "Campaign: -", 10, COL.text, FONTM)
+    ui.campaign.Size = UDim2.new(1, -20, 0, 14)
+    ui.campaign.Position = UDim2.fromOffset(10, 8)
+    ui.campaignEnd = label(campaignCard, "Campaign berakhir: -", 9, COL.dim, FONT)
+    ui.campaignEnd.Size = UDim2.new(1, -20, 0, 14)
+    ui.campaignEnd.Position = UDim2.fromOffset(10, 27)
+
+    local likesCard = mk("Frame", {
+        Size = UDim2.new(1, 0, 0, 50),
+        BackgroundColor3 = COL.card,
+        BorderSizePixel = 0,
+        LayoutOrder = 5,
+    }, ugcPage)
+    corner(likesCard, 9)
+    ui.likesText = label(likesCard, "Likes item: 0 / 0", 10, COL.text, FONTM)
+    ui.likesText.Size = UDim2.new(1, -20, 0, 14)
+    ui.likesText.Position = UDim2.fromOffset(10, 7)
+    local likesBar = mk("Frame", {
+        Size = UDim2.new(1, -20, 0, 8),
+        Position = UDim2.fromOffset(10, 28),
+        BackgroundColor3 = COL.card2,
+        BorderSizePixel = 0,
+    }, likesCard)
+    corner(likesBar, 4)
+    ui.likesFill = mk("Frame", {
+        Size = UDim2.new(0, 0, 1, 0),
+        BackgroundColor3 = COL.pink,
+        BorderSizePixel = 0,
+    }, likesBar)
+    corner(ui.likesFill, 4)
+
+    ui.history = label(ugcPage, "Best: 0", 10, COL.sub, FONT)
+    ui.history.Size = UDim2.new(1, 0, 0, 18)
+    ui.history.LayoutOrder = 6
+
+    section(ugcPage, 7, "TOP 10 HARI INI")
+    local topCard = mk("Frame", {
+        Size = UDim2.new(1, 0, 0, 200),
+        BackgroundColor3 = COL.card,
+        BorderSizePixel = 0,
+        LayoutOrder = 8,
+    }, ugcPage)
+    corner(topCard, 9)
+    ui.list = mk("ScrollingFrame", {
+        Size = UDim2.new(1, -16, 1, -16),
+        Position = UDim2.fromOffset(8, 8),
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        ScrollBarThickness = 3,
+        CanvasSize = UDim2.new(0, 0, 0, 0),
+    }, topCard)
+
+    actionBtn(ugcPage, 9, "Refresh State", "tarik state Limited UGC sekarang", COL.pink2, function()
+        poll(true)
+        notify("State di-refresh")
+    end)
+    actionBtn(ugcPage, 10, "Klaim UGC Sekarang", "claim paksa kalau server bilang eligible", COL.pink, function()
+        task.spawn(function()
+            poll(true)
+            if state and state.CanClaim and not state.Claimed then
+                claimNow("manual")
+            else
+                notify("Belum eligible / sudah claimed")
+            end
+        end)
+    end)
+    actionBtn(ugcPage, 11, "Copy Asset ID", "salin Asset ID UGC aktif", COL.card2, function()
+        local id = state and (state.ClaimTarget and state.ClaimTarget.AssetId or state.AssetId)
+        if id and type(setclipboard) == "function" then
+            pcall(setclipboard, tostring(id))
+            notify("Asset ID dicopy: " .. tostring(id))
+        else
+            notify("Belum ada Asset ID")
+        end
+    end)
+    rowCard(ugcPage, 12, "Auto Claim UGC", "claim otomatis saat eligible", function()
+        return S.autoClaim
+    end, function(v)
+        S.autoClaim = v
+        saveSettings()
+    end)
+    rowCard(ugcPage, 13, "Auto Confirm Prompt", "klik confirm prompt Roblox kalau perlu", function()
+        return S.autoConfirm
+    end, function(v)
+        S.autoConfirm = v
+        saveSettings()
+    end)
 
     -- ================= SERVER =================
-    local server = tabs.server
-    section(server, "Server sekarang")
-    local srvCard = card(server, 48)
-    ui.jobId = text(srvCard, "JobId: -", C.muted, 9)
-    ui.jobId.Position = UDim2.fromOffset(8, 7)
-    ui.jobId.TextWrapped = false
+    section(serverPage, 1, "SERVER SEKARANG")
+    local srvCard = mk("Frame", {
+        Size = UDim2.new(1, 0, 0, 96),
+        BackgroundColor3 = COL.card,
+        BorderSizePixel = 0,
+        LayoutOrder = 2,
+    }, serverPage)
+    corner(srvCard, 9)
+    ui.jobId = label(srvCard, "JobId: -", 9, COL.dim, FONT)
+    ui.jobId.Size = UDim2.new(1, -20, 0, 14)
+    ui.jobId.Position = UDim2.fromOffset(10, 8)
     ui.jobId.TextTruncate = Enum.TextTruncate.AtEnd
-    ui.players = text(srvCard, "Pemain: -", C.text, 10)
-    ui.players.Position = UDim2.fromOffset(8, 25)
+    ui.players = label(srvCard, "Pemain: -", 10, COL.text, FONTM)
+    ui.players.Size = UDim2.new(1, -20, 0, 14)
+    ui.players.Position = UDim2.fromOffset(10, 27)
+    ui.remoteStatus = label(srvCard, "Remote: -", 10, COL.text, FONTM)
+    ui.remoteStatus.Size = UDim2.new(1, -20, 0, 14)
+    ui.remoteStatus.Position = UDim2.fromOffset(10, 46)
+    ui.session = label(srvCard, "Sesi: 0 battle - 0 win", 10, COL.sub, FONT)
+    ui.session.Size = UDim2.new(1, -20, 0, 14)
+    ui.session.Position = UDim2.fromOffset(10, 65)
 
-    local hopBtn = new("TextButton", {
-        Size = UDim2.new(1, -8, 0, 32),
-        BackgroundColor3 = C.accent,
-        Text = "Hop ke Server Paling Sepi",
-        TextColor3 = Color3.new(1, 1, 1),
-        Font = Enum.Font.GothamBold,
-        TextSize = 11,
-        AutoButtonColor = false,
-        ZIndex = 22,
-    }, server)
-    corner(hopBtn, 8)
-    hopBtn.MouseButton1Click:Connect(function()
+    actionBtn(serverPage, 3, "Hop ke Server Paling Sepi", "pilih server dengan pemain paling sedikit", COL.pink, function()
         hopLowest("manual")
     end)
-
-    section(server, "Otomatis")
-    local hopCard1 = card(server, 38)
-    text(hopCard1, "Auto hop setelah claim UGC", C.text, 10).Position = UDim2.fromOffset(8, 6)
-    buildSwitch(hopCard1, S.autoHopAfterClaim, function(on)
-        S.autoHopAfterClaim = on
+    rowCard(serverPage, 4, "Auto Hop Setelah Claim UGC", "pindah server otomatis setelah claim", function()
+        return S.autoHopAfterClaim
+    end, function(v)
+        S.autoHopAfterClaim = v
         saveSettings()
-    end)(S.autoHopAfterClaim)
-
-    local hopCard2 = card(server, 46)
-    text(hopCard2, "Hop kalau pemain lebih dari", C.text, 10).Position = UDim2.fromOffset(8, 5)
-    ui.hopMaxValue = new("TextLabel", {
-        Size = UDim2.fromOffset(40, 16),
-        Position = UDim2.new(1, -48, 0, 5),
-        BackgroundTransparency = 1,
-        Text = S.hopMaxPlayers == 0 and "off" or tostring(S.hopMaxPlayers),
-        TextColor3 = C.accent,
-        Font = Enum.Font.GothamBold,
-        TextSize = 11,
-        TextXAlignment = Enum.TextXAlignment.Right,
-        ZIndex = 23,
-    }, hopCard2)
-    local hopTrack = new("Frame", {
-        Size = UDim2.new(1, -16, 0, 8),
-        Position = UDim2.fromOffset(8, 26),
-        BackgroundColor3 = C.track,
-        BorderSizePixel = 0,
-        ZIndex = 23,
-    }, hopCard2)
-    corner(hopTrack, 4)
-    local hopFill = new("Frame", {
-        Size = UDim2.new(0, 0, 1, 0),
-        BackgroundColor3 = C.accent,
-        BorderSizePixel = 0,
-        ZIndex = 24,
-    }, hopTrack)
-    corner(hopFill, 4)
-    local function setHopMax(v)
+    end)
+    stepCard(serverPage, 5, "Hop kalau pemain lebih dari", function()
+        return S.hopMaxPlayers
+    end, function(v)
         S.hopMaxPlayers = v
-        ui.hopMaxValue.Text = v == 0 and "off" or tostring(v)
-        hopFill.Size = UDim2.new(v / 40, 0, 1, 0)
         saveSettings()
-    end
-    setHopMax(S.hopMaxPlayers)
-    local hopDragging = false
-    track(hopTrack.InputBegan:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1
-            or input.UserInputType == Enum.UserInputType.Touch then
-            hopDragging = true
-            local ratio = math.clamp((input.Position.X - hopTrack.AbsolutePosition.X) / math.max(1, hopTrack.AbsoluteSize.X), 0, 1)
-            setHopMax(math.floor(ratio * 40 + 0.5))
-        end
-    end))
-    track(UserInputService.InputChanged:Connect(function(input)
-        if not hopDragging then
+    end, 1, 0, 40, function(v)
+        return v == 0 and "off" or tostring(v)
+    end)
+
+    -- ================= SETTINGS =================
+    section(setPage, 1, "SETTINGS")
+    rowCard(setPage, 2, "Anti AFK", "VirtualUser + input pulse", function()
+        return S.antiAfk
+    end, function(v)
+        S.antiAfk = v
+        saveSettings()
+    end)
+    rowCard(setPage, 3, "Auto Claim Hadiah", "daily / offline / playtime / gift", function()
+        return S.autoRewards
+    end, function(v)
+        S.autoRewards = v
+        saveSettings()
+    end)
+    rowCard(setPage, 4, "Auto Drop Pet Sebelum Battle", "drop pet bawaan sebelum lempar", function()
+        return S.autoDropPet
+    end, function(v)
+        S.autoDropPet = v
+        saveSettings()
+    end)
+    rowCard(setPage, 5, "Auto Hop Setelah Claim UGC", "pindah server setelah claim berhasil", function()
+        return S.autoHopAfterClaim
+    end, function(v)
+        S.autoHopAfterClaim = v
+        saveSettings()
+    end)
+    rowCard(setPage, 6, "Mode Turbo", "OFF = mode aman dengan jeda lama", function()
+        return S.turbo
+    end, function(v)
+        S.turbo = v
+        saveSettings()
+        refreshUI()
+    end)
+
+    section(setPage, 10, "PANEL & TOOLS")
+    actionBtn(setPage, 11, "Coba 1 Battle", "tes 1x encounter seperti tombol farm", COL.pink2, function()
+        if farmRunning then
+            notify("Farm sedang berjalan")
             return
         end
-        if input.UserInputType == Enum.UserInputType.MouseMovement
-            or input.UserInputType == Enum.UserInputType.Touch then
-            local ratio = math.clamp((input.Position.X - hopTrack.AbsolutePosition.X) / math.max(1, hopTrack.AbsoluteSize.X), 0, 1)
-            setHopMax(math.floor(ratio * 40 + 0.5))
-        end
-    end))
-    track(UserInputService.InputEnded:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1
-            or input.UserInputType == Enum.UserInputType.Touch then
-            hopDragging = false
-        end
-    end))
-
-    -- ================= SET =================
-    local set = tabs.set
-    section(set, "Hadiah otomatis")
-    local rewardCard = card(set, 38)
-    text(rewardCard, "Auto claim hadiah harian", C.text, 10).Position = UDim2.fromOffset(8, 6)
-    buildSwitch(rewardCard, S.autoRewards, function(on)
-        S.autoRewards = on
-        saveSettings()
-        if on then
-            task.spawn(claimRewards)
-        end
-    end)(S.autoRewards)
-
-    local claimCard = card(set, 38)
-    text(claimCard, "Auto claim reward UGC", C.text, 10).Position = UDim2.fromOffset(8, 6)
-    buildSwitch(claimCard, S.autoClaim, function(on)
-        S.autoClaim = on
-        saveSettings()
-    end)(S.autoClaim)
-
-    local confirmCard = card(set, 38)
-    text(confirmCard, "Auto-confirm prompt 0 Robux", C.text, 10).Position = UDim2.fromOffset(8, 6)
-    buildSwitch(confirmCard, S.autoConfirm, function(on)
-        S.autoConfirm = on
-        saveSettings()
-    end)(S.autoConfirm)
-
-    local afkCard = card(set, 38)
-    text(afkCard, "Anti AFK", C.text, 10).Position = UDim2.fromOffset(8, 6)
-    buildSwitch(afkCard, S.antiAfk, function(on)
-        S.antiAfk = on
-        saveSettings()
-    end)(S.antiAfk)
-
-    section(set, "Lainnya")
-    local linkCard = card(set, 38)
-    local linkBtn = new("TextButton", {
-        Size = UDim2.new(1, -16, 0, 26),
-        Position = UDim2.fromOffset(8, 6),
-        BackgroundColor3 = C.panel2,
-        Text = "Copy Link Item UGC",
-        TextColor3 = C.text,
-        Font = Enum.Font.GothamBold,
-        TextSize = 10,
-        AutoButtonColor = false,
-        ZIndex = 23,
-    }, linkCard)
-    corner(linkBtn, 6)
-    linkBtn.MouseButton1Click:Connect(function()
-        if state and state.AssetId then
-            pcall(setclipboard, "https://www.roblox.com/catalog/" .. tostring(state.AssetId))
-            notify("Link item dicopy")
-        end
+        farmRunning = true
+        task.spawn(function()
+            setFarmStatus("Coba 1 battle...", C.muted)
+            local ok, why = runEncounter()
+            farmRunning = false
+            if ok then
+                sessionWins += 1
+                sessionBattles += 1
+                setFarmStatus("Sukses! " .. tostring(why), C.ok)
+                notify("1 battle sukses: " .. tostring(why))
+            else
+                setFarmStatus("Gagal: " .. tostring(why), C.danger)
+                notify("Gagal: " .. tostring(why))
+            end
+            refreshUI()
+        end)
     end)
-
-    local claimUgcCard = card(set, 38)
-    local claimUgcBtn = new("TextButton", {
-        Size = UDim2.new(1, -16, 0, 26),
-        Position = UDim2.fromOffset(8, 6),
-        BackgroundColor3 = C.ok,
-        Text = "Klaim UGC Sekarang",
-        TextColor3 = Color3.fromRGB(10, 30, 20),
-        Font = Enum.Font.GothamBold,
-        TextSize = 10,
-        AutoButtonColor = false,
-        ZIndex = 23,
-    }, claimUgcCard)
-    corner(claimUgcBtn, 6)
-    claimUgcBtn.MouseButton1Click:Connect(function()
-        poll()
-        claimNow("manual")
-    end)
-
-    local resetCard = card(set, 38)
-    local resetBtn = new("TextButton", {
-        Size = UDim2.new(1, -16, 0, 26),
-        Position = UDim2.fromOffset(8, 6),
-        BackgroundColor3 = C.panel2,
-        Text = "Reset Setting",
-        TextColor3 = C.danger,
-        Font = Enum.Font.GothamBold,
-        TextSize = 10,
-        AutoButtonColor = false,
-        ZIndex = 23,
-    }, resetCard)
-    corner(resetBtn, 6)
-    resetBtn.MouseButton1Click:Connect(function()
+    actionBtn(setPage, 12, "Reset Setting", "kembalikan semua setting ke default OFF", COL.card2, function()
         for k, v in pairs(DEFAULTS) do
             if type(v) == "table" then
                 S[k] = {}
@@ -2315,79 +2659,158 @@ local function buildGUI()
                 S[k] = v
             end
         end
+        S.tab = "main"
         saveSettings()
+        stopFarm()
         notify("Setting direset (reload script untuk menerapkan)")
     end)
-
-    local infoCard = card(set, 96)
-    local info = text(infoCard, "Kontrol: RightShift (PC) atau tombol B untuk buka/tutup panel. Panel bisa digeser lewat header. Auto farm memakai battle otomatis; kalau server menolak, coba turunkan zone atau pindah server.", C.muted, 9, 88)
-    info.Position = UDim2.fromOffset(8, 6)
-    info.TextYAlignment = Enum.TextYAlignment.Top
-
-    -- toast
-    ui.toast = new("TextLabel", {
-        Size = UDim2.new(1, -24, 0, 26),
-        Position = UDim2.new(0, 12, 1, -38),
-        BackgroundColor3 = C.panel2,
-        Text = "",
-        TextColor3 = C.text,
-        Font = Enum.Font.Gotham,
-        TextSize = 10,
-        Visible = false,
-        TextTruncate = Enum.TextTruncate.AtEnd,
-        ZIndex = 30,
-    }, panel)
-    corner(ui.toast, 7)
-
-    fab.MouseButton1Click:Connect(function()
-        panel.Visible = not panel.Visible
+    actionBtn(setPage, 13, "Sembunyikan Panel", "buka lagi lewat bubble IP atau hotkey", COL.card2, function()
+        frame.Visible = false
     end)
-
-    -- drag
-    local dragging, dragStart, startPos
-    header.InputBegan:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1
-            or input.UserInputType == Enum.UserInputType.Touch then
-            dragging = true
-            dragStart = input.Position
-            startPos = panel.Position
-            input.Changed:Connect(function()
-                if input.UserInputState == Enum.UserInputState.End then
-                    dragging = false
-                end
-            end)
+    actionBtn(setPage, 14, "Stop Script", "matikan loop + hapus GUI", COL.bad, function()
+        if type(genv.__BFAStop) == "function" then
+            genv.__BFAStop()
         end
     end)
+    local infoCard = mk("Frame", {
+        Size = UDim2.new(1, 0, 0, 62),
+        BackgroundColor3 = COL.card,
+        BorderSizePixel = 0,
+        LayoutOrder = 15,
+    }, setPage)
+    corner(infoCard, 9)
+    local info = mk("TextLabel", {
+        Size = UDim2.new(1, -20, 1, -12),
+        Position = UDim2.fromOffset(10, 6),
+        BackgroundTransparency = 1,
+        Text = "Kontrol: " .. tostring(CONFIG.ToggleKey.Name) .. " buka/tutup panel, bubble IP bisa digeser.\n" .. VERSION .. " | IPUY HUB - Punch For Animals",
+        Font = FONT,
+        TextSize = 10,
+        TextColor3 = COL.sub,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        TextYAlignment = Enum.TextYAlignment.Top,
+        TextWrapped = true,
+    }, infoCard)
+
+    -- footer
+    local footer = mk("Frame", {
+        Size = UDim2.new(1, -32, 0, 48),
+        Position = UDim2.new(0, 16, 1, -54),
+        BackgroundColor3 = COL.card,
+        BorderSizePixel = 0,
+    }, content)
+    corner(footer, 9)
+    ui.footerMain = mk("TextLabel", {
+        Size = UDim2.new(1, -20, 0, 16),
+        Position = UDim2.fromOffset(10, 7),
+        BackgroundTransparency = 1,
+        Text = "IPUY PFA v" .. VERSION .. " | TURBO",
+        Font = FONTM,
+        TextSize = 10,
+        TextColor3 = COL.text,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        TextTruncate = Enum.TextTruncate.AtEnd,
+    }, footer)
+    ui.footerLog = mk("TextLabel", {
+        Size = UDim2.new(1, -20, 0, 14),
+        Position = UDim2.fromOffset(10, 26),
+        BackgroundTransparency = 1,
+        Text = "IPUY HUB",
+        Font = FONT,
+        TextSize = 9,
+        TextColor3 = COL.sub,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        TextTruncate = Enum.TextTruncate.AtEnd,
+    }, footer)
+
+    -- tabs
+    addTab("main", "Main", 1)
+    addTab("farm", "Farm", 2)
+    addTab("ugc", "UGC", 3)
+    addTab("server", "Server", 4)
+    addTab("set", "Settings", 5)
+    local initialTab = S.tab == "tracker" and "ugc" or S.tab
+    selectTab(pages[initialTab] and initialTab or "main")
+
+    -- drag
+    local dragging, dragStart, startPos = false, nil, nil
+    local function attachDrag(obj)
+        obj.Active = true
+        track(obj.InputBegan:Connect(function(input)
+            if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+                dragging = true
+                dragStart = Vector2.new(input.Position.X, input.Position.Y)
+                startPos = Vector2.new(frame.Position.X.Offset, frame.Position.Y.Offset)
+            end
+        end))
+    end
+    attachDrag(headBar)
+    attachDrag(side)
+    attachDrag(brandRow)
     track(UserInputService.InputChanged:Connect(function(input)
         if not dragging then
             return
         end
-        if input.UserInputType == Enum.UserInputType.MouseMovement
-            or input.UserInputType == Enum.UserInputType.Touch then
-            local d = input.Position - dragStart
-            local size = panel.AbsoluteSize
-            local limitX = math.max(vp.X / 2 - size.X / 2, 0)
-            local limitY = math.max(vp.Y / 2 - size.Y / 2, 0)
-            panel.Position = UDim2.new(
-                0.5,
-                math.clamp(startPos.X.Offset + d.X, -limitX, limitX),
-                0.5,
-                math.clamp(startPos.Y.Offset + d.Y, -limitY, limitY)
-            )
+        if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+            local dx, dy = input.Position.X - dragStart.X, input.Position.Y - dragStart.Y
+            local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280, 720)
+            local x = math.clamp(startPos.X + dx, -WIN_W + 80, math.max(0, vp.X - 80))
+            local y = math.clamp(startPos.Y + dy, 0, math.max(0, vp.Y - 60))
+            frame.Position = UDim2.fromOffset(x, y)
+        end
+    end))
+    track(UserInputService.InputEnded:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = false
         end
     end))
 
-    ui.panel = panel
-    ui.fab = fab
+    -- toast
+    local toast = mk("TextLabel", {
+        Name = "Toast",
+        Size = UDim2.new(0, 320, 0, 32),
+        Position = UDim2.new(0.5, -160, 1, -116),
+        BackgroundColor3 = COL.card2,
+        BorderSizePixel = 0,
+        Text = "",
+        Font = FONTB,
+        TextSize = 11,
+        TextColor3 = COL.gold,
+        TextWrapped = true,
+        Visible = false,
+        ZIndex = 100,
+    }, gui)
+    corner(toast, 8)
+    local toastStroke = outline(toast, COL.pink, 1)
+    toastStroke.Transparency = 0.35
+    ui.toast = toast
 
-    local wanted = S.tab
-    if not tabs[wanted] then
-        wanted = "tracker"
+    -- hotkey
+    local function togglePanel()
+        frame.Visible = not frame.Visible
     end
-    setTab(wanted)
+    genv.__BFAToggle = togglePanel
+    track(UserInputService.InputBegan:Connect(function(input, gp)
+        if gp then
+            return
+        end
+        if input.UserInputType ~= Enum.UserInputType.Keyboard then
+            return
+        end
+        if input.KeyCode.Name ~= CONFIG.ToggleKey.Name then
+            return
+        end
+        if UserInputService:GetFocusedTextBox() then
+            return
+        end
+        togglePanel()
+    end))
 
+    ui.panel = frame
+    ui.gui = gui
     return gui
 end
+
 
 -- ============================================================
 -- Start
