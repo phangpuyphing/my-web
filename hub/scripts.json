@@ -196,7 +196,7 @@
             "notes": [
                 "BERBAYAR (5000) - tombol salin butuh akses dari admin.",
                 "Default saat pertama di-inject: semua fitur OFF. Nyalakan sendiri di panel (tab FARM untuk auto farm).",
-                "Turbo ON default: pukulan dikirim supaya tiba tepat di puncak meter (server time). Matikan Turbo di tab FARM untuk mode Aman.",
+                "Default Turbo OFF. Kalau dinyalakan di tab FARM: pukulan dikirim supaya tiba tepat di puncak meter (server time); matikan untuk mode Aman.",
                 "Farm berjalan setelah tutorial game selesai (OnboardingStage = Done)."
             ],
             "price": 5000,
