@@ -96,6 +96,7 @@ local conns = {}
 local state = nil
 local toastToken = 0
 local lastBattleInfo = nil
+local activeBattleId = nil
 local lastBattleAt = 0
 local farmRunning = false
 local hopping = false
@@ -1226,7 +1227,12 @@ local PEAK_CYCLE = 1.09
 local fwdLatency = 0.10
 
 local function noteRtt(sec)
-    local sample = math.clamp(sec * 0.5, 0.03, 0.30)
+    -- Polling calls (OpenStrikeWindow, PlacePet, UltFinish) return in ~10-40 ms
+    -- and would drag the one-way estimate down; only blocking round trips count.
+    if sec < 0.08 then
+        return
+    end
+    local sample = math.clamp(sec * 0.5, 0.05, 0.25)
     fwdLatency = fwdLatency * 0.5 + sample * 0.5
 end
 
@@ -1270,12 +1276,10 @@ local function koBattle(encounterId)
     end
     local bid = lastBattleInfo.BattleId
     local killed, lost = false, false
+    local rounds = 0
     local turbo = isTurbo()
     local window = nil
     for _ = 1, 20 do
-        if not farmRunning then
-            break
-        end
         hideBattleGui()
         if not window then
             local tw = os.clock()
@@ -1291,12 +1295,13 @@ local function koBattle(encounterId)
         if not window then
             break
         end
+        rounds += 1
         if turbo then
             waitForPeak(window)
         else
             bwait(CONFIG.HitDelay)
         end
-        local okh, h = timedInvoke("BattleService", "Hit", bid, window.windowId, workspace:GetServerTimeNow())
+        local okh, h = timedInvoke("BattleService", "Hit", bid, window.windowId)
         window = nil
         if not okh or type(h) ~= "table" then
             break
@@ -1304,7 +1309,8 @@ local function koBattle(encounterId)
         if h.ultPending then
             local tBase = tonumber(h.t0) or workspace:GetServerTimeNow()
             local lead = turbo and math.clamp(fwdLatency, 0.03, 0.30) or CONFIG.HitDelay
-            for i, win in ipairs(h.windows or {}) do
+            local winList = h.windows or {}
+            for i, win in ipairs(winList) do
                 local at = tBase + (tonumber(win[1]) or 0)
                 local waitS = (at - lead) - workspace:GetServerTimeNow()
                 if waitS > 0 then
@@ -1313,13 +1319,13 @@ local function koBattle(encounterId)
                 timedInvoke("BattleService", "UltTap", bid, i)
             end
             local ult
-            for _ = 1, 5 do
+            for _ = 1, 10 do
                 local oku, ru = timedInvoke("BattleService", "UltFinish", bid)
                 if oku and type(ru) == "table" then
                     ult = ru
                     break
                 end
-                bpoll(0.15)
+                task.wait(isTurbo() and 0.05 or 0.15)
             end
             if ult and (ult.killed or (tonumber(ult.hp) or 1) <= 0) then
                 killed = true
@@ -1417,9 +1423,38 @@ local function runEncounter()
     return true, "KO + simpan"
 end
 
+-- A stopped farm / reloaded script can leave InBattle=true; close that battle
+-- before throwing again or every Begin is rejected.
+local function recoverStuckBattle()
+    if LP:GetAttribute("InBattle") ~= true then
+        return true
+    end
+    local bid = activeBattleId or (lastBattleInfo and lastBattleInfo.BattleId) or genv.__BFALastBid
+    if bid then
+        invoke("BattleService", "CompleteEnd", bid)
+    end
+    invoke("BattleService", "ConfirmLanded")
+    local deadline = os.clock() + 1.5
+    while LP:GetAttribute("InBattle") == true and os.clock() < deadline do
+        task.wait(0.05)
+    end
+    if LP:GetAttribute("InBattle") == true then
+        invoke("BattleService", "Flee", bid)
+        invoke("BattleService", "ConfirmLanded")
+        deadline = os.clock() + 1.5
+        while LP:GetAttribute("InBattle") == true and os.clock() < deadline do
+            task.wait(0.05)
+        end
+    end
+    return LP:GetAttribute("InBattle") ~= true
+end
+
 local function farmTick()
     if not S.autoFarm then
         return
+    end
+    if not recoverStuckBattle() then
+        return false, "masih di battle"
     end
     setFarmStatus("Lempar bait...")
     local ok, why = runEncounter()
@@ -1430,6 +1465,10 @@ local function farmTick()
         setFarmStatus("Sukses! Total sesi: " .. sessionWins .. " KO", C.ok)
         refreshUI()
         bwait(CONFIG.BetweenBattles)
+        return
+    end
+    if not S.autoFarm or not farmRunning then
+        setFarmStatus("Auto farm nonaktif")
         return
     end
     koFails += 1
@@ -1453,11 +1492,13 @@ local function startFarm()
     farmRunning = true
     task.spawn(function()
         while farmRunning and S.autoFarm do
-            if not pcall(farmTick) then
+            local ok, err = pcall(farmTick)
+            if not ok then
                 setFarmStatus("Farm error, coba lagi...", C.warn)
                 task.wait(1)
+            else
+                task.wait(isTurbo() and 0.01 or 0.15)
             end
-            bwait(0.15)
         end
         farmRunning = false
         if not S.autoFarm then
@@ -1466,8 +1507,9 @@ local function startFarm()
     end)
 end
 
+-- An in-flight battle always finishes and counts; the loop stops afterwards.
 local function stopFarm()
-    farmRunning = false
+    S.autoFarm = false
 end
 
 -- ============================================================
@@ -2389,6 +2431,8 @@ local battleStarted = knitRE("BattleService", "BattleStarted")
 if battleStarted then
     track(battleStarted.OnClientEvent:Connect(function(info)
         lastBattleInfo = info
+        activeBattleId = info and info.BattleId or activeBattleId
+        genv.__BFALastBid = activeBattleId
         lastBattleAt = os.clock()
     end))
 end
@@ -2398,6 +2442,8 @@ if battleEnded then
     track(battleEnded.OnClientEvent:Connect(function(...)
         battleEndCount += 1
         lastBattleEnd = table.pack(...)
+        activeBattleId = nil
+        genv.__BFALastBid = nil
         autoclick.active = false
     end))
 end
