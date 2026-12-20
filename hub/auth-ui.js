@@ -317,6 +317,7 @@
         '<div class="sr-controls">' +
           '<input class="sr-price" type="number" min="0" step="500" value="' + Number(s.price || 0) + '"' + (s.paid ? "" : " disabled") + ' aria-label="Harga ' + esc(s.name) + '" />' +
           '<label class="toggle"><input type="checkbox" class="sr-paid"' + (s.paid ? " checked" : "") + ' /><span>Berbayar</span></label>' +
+          '<label class="toggle"><input type="checkbox" class="sr-hidden"' + (s.hidden ? " checked" : "") + ' /><span>Sembunyi</span></label>' +
           '<button class="btn btn-primary btn-sm sr-save" type="button">Simpan</button>' +
         "</div>" +
       "</div>";
@@ -426,8 +427,23 @@
       var id = row.getAttribute("data-id");
       var price = Number(row.querySelector(".sr-price").value) || 0;
       var paid = !!row.querySelector(".sr-paid").checked;
-      if (window.HUB_OVERRIDES) window.HUB_OVERRIDES.set(id, { paid: paid, price: price });
-      toast("Override " + id + " disimpan di browser ini.", "ok");
+      var hidden = !!row.querySelector(".sr-hidden").checked;
+      if (window.HUB_OVERRIDES) window.HUB_OVERRIDES.set(id, { paid: paid, price: price, hidden: hidden });
+      var api = authApi();
+      if (api && api.saveOverride) {
+        btn.disabled = true;
+        api.saveOverride(id, { hidden: hidden, price: paid ? price : 0 }).then(function (res) {
+          btn.disabled = false;
+          if (res && res.error) {
+            toast("Tersimpan lokal, tapi gagal ke server: " + (res.error.message || "akses ditolak"), "err");
+            return;
+          }
+          toast("Script " + id + (hidden ? " disembunyikan dari katalog." : " disimpan."), "ok");
+          if (window.HUB_RELOAD) window.HUB_RELOAD();
+        });
+      } else {
+        toast("Override " + id + " disimpan di browser ini.", "ok");
+      }
       renderOverview();
       renderAccessTab();
       renderCode();

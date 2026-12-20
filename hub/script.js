@@ -53,15 +53,51 @@ function writeOverrides(data) {
 }
 
 function applyOverrides(list) {
-  var ov = readOverrides();
+  var local = readOverrides();
+  var remote = (STATE.remote && STATE.remote) || {};
   return list.map(function (s) {
-    var patch = ov[s.id];
-    if (patch) {
-      if (typeof patch.paid === "boolean") s.paid = patch.paid;
-      if (patch.price != null && patch.price !== "") s.price = Number(patch.price) || 0;
-    }
+    var a = local[s.id] || {};
+    var b = remote[s.id] || {};
+    // Server row first, local browser preview on top.
+    if (b.price != null && b.price !== "") s.price = Number(b.price) || 0;
+    if (typeof b.hidden === "boolean") s.hidden = b.hidden;
+    if (typeof b.paid === "boolean") s.paid = b.paid;
+    if (b.free_from) s.freeFrom = b.free_from;
+    if (b.free_until) s.freeUntil = b.free_until;
+    if (b.file) s.file = b.file;
+    if (a.price != null && a.price !== "") s.price = Number(a.price) || 0;
+    if (typeof a.paid === "boolean") s.paid = a.paid;
+    if (typeof a.hidden === "boolean") s.hidden = a.hidden;
     return s;
   });
+}
+
+function visibleScripts() {
+  return STATE.all.filter(function (s) { return !s.hidden; });
+}
+
+function loadRemoteOverrides() {
+  var api = window.HUB_AUTH;
+  if (!api || !api.listOverrides) return Promise.resolve();
+  return api.listOverrides().then(function (res) {
+    var rows = res && Array.isArray(res.data) ? res.data : [];
+    var map = {};
+    rows.forEach(function (row) {
+      if (!row || !row.script_id) return;
+      map[row.script_id] = {
+        price: row.price == null ? undefined : row.price,
+        hidden: !!row.hidden,
+        file: row.file || undefined,
+        free_from: row.free_from || undefined,
+        free_until: row.free_until || undefined
+      };
+    });
+    STATE.remote = map;
+    STATE.all = applyOverrides(STATE.all);
+    buildChips();
+    updateHeroStats();
+    render();
+  }).catch(function () {});
 }
 
 function normalize(list) {
@@ -270,6 +306,7 @@ function load(showSkeleton) {
       buildChips();
       updateHeroStats();
       render();
+      loadRemoteOverrides();
       return STATE.all;
     })
     .catch(function (err) {
@@ -286,7 +323,7 @@ function load(showSkeleton) {
 }
 
 function updateHeroStats() {
-  var all = STATE.all;
+  var all = visibleScripts();
   var ugc = all.filter(function (s) { return s.type === "ugc" || s.type === "event"; }).length;
   var free = all.filter(function (s) { return !s.paid; }).length;
   if ($("statScripts")) $("statScripts").textContent = all.length;
@@ -298,7 +335,7 @@ function buildChips() {
   var box = $("chips");
   if (!box) return;
   var counts = {};
-  STATE.all.forEach(function (s) { counts[s.category] = (counts[s.category] || 0) + 1; });
+  visibleScripts().forEach(function (s) { counts[s.category] = (counts[s.category] || 0) + 1; });
   var cats = Object.keys(counts).sort();
   var html = '<button type="button" class="chip' + (STATE.cat === "all" ? " active" : "") + '" data-cat="all">Semua kategori</button>';
   cats.forEach(function (c) {
@@ -311,7 +348,7 @@ function buildChips() {
 
 function filtered() {
   var q = STATE.q.trim().toLowerCase();
-  var list = STATE.all.filter(function (s) {
+  var list = visibleScripts().filter(function (s) {
     if (STATE.type !== "all" && s.type !== STATE.type) return false;
     if (STATE.cat !== "all" && s.category !== STATE.cat) return false;
     if (q) {
@@ -377,7 +414,7 @@ function render() {
   if (!grid) return;
   var list = filtered();
   var rc = $("resultCount");
-  if (rc) rc.textContent = "Menampilkan " + list.length + " dari " + STATE.all.length + " item";
+  if (rc) rc.textContent = "Menampilkan " + list.length + " dari " + visibleScripts().length + " item";
   var empty = $("empty");
   if (!list.length) {
     grid.innerHTML = "";
@@ -719,7 +756,8 @@ function boot() {
   if (t && ["script", "ugc", "event"].indexOf(t) !== -1) STATE.type = t;
   load(true).then(function () {
     var openId = params.get("id");
-    if (openId && findScript(openId)) openDetail(openId);
+    var openScript = openId ? findScript(openId) : null;
+    if (openScript && !openScript.hidden) openDetail(openId);
   }).catch(function () {});
   if (window.HUB_AUTH && HUB_AUTH.onChange) {
     HUB_AUTH.onChange(function () { if (STATE.loaded) render(); });

@@ -219,12 +219,19 @@
     }
     return whenReady().then(freshToken).then(function (token) {
       if (!token) return { error: { message: "Sesi login tidak ditemukan. Masuk ulang sebagai admin." } };
-      var row = { script_id: scriptId, updated_at: new Date().toISOString() };
-      if (patch && patch.price !== undefined) row.price = patch.price;
-      if (patch && patch.hidden !== undefined) row.hidden = !!patch.hidden;
-      if (patch && patch.file !== undefined) row.file = patch.file || null;
-      if (patch && patch.free_from !== undefined) row.free_from = patch.free_from || null;
-      if (patch && patch.free_until !== undefined) row.free_until = patch.free_until || null;
+      // Merge with the current row so partial saves (e.g. only hidden) do not wipe price/file/free windows.
+      return fetch(apiUrl("script_overrides?select=price,hidden,file,free_from,free_until&script_id=eq." + encodeURIComponent(scriptId)), {
+        headers: restHeaders({ Accept: "application/json" }),
+        cache: "no-store"
+      }).then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; })
+        .then(function (rows) {
+          var cur = Array.isArray(rows) && rows[0] ? rows[0] : {};
+          var row = { script_id: scriptId, updated_at: new Date().toISOString() };
+          row.price = patch && patch.price !== undefined ? patch.price : (cur.price == null ? null : cur.price);
+          row.hidden = patch && patch.hidden !== undefined ? !!patch.hidden : !!cur.hidden;
+          row.file = patch && patch.file !== undefined ? (patch.file || null) : (cur.file || null);
+          row.free_from = patch && patch.free_from !== undefined ? (patch.free_from || null) : (cur.free_from || null);
+          row.free_until = patch && patch.free_until !== undefined ? (patch.free_until || null) : (cur.free_until || null);
       function directSave() {
         return fetch(apiUrl("script_overrides?on_conflict=script_id"), {
           method: "POST",
@@ -272,6 +279,7 @@
         if (res.fallback) return directSave();
         return res;
       });
+        });
     }).catch(function (e) {
       return { error: { message: (e && e.message) ? e.message : String(e) } };
     });
