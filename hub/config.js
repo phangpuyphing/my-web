@@ -14,6 +14,10 @@ window.HUB_CONFIG = {
   // Endpoint Supabase Edge Function untuk script berbayar (bucket private).
   SCRIPT_ENDPOINT: "https://abmwxstlvuccuzamsfqp.supabase.co/functions/v1/get-script",
 
+  // Direct Link Monetag untuk gate script gratis (dibuka saat klik Ambil).
+  AD_DIRECT_LINK: "https://uplcm.com/4/12531823",
+  AD_GATE_SECONDS: 6,
+
   // Opsional: URL worker publik untuk cek stok UGC Roblox.
   // Kalau kosong, situs memakai proxy publik baca-saja.
   STOCK_ENDPOINT: "",

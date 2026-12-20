@@ -465,7 +465,6 @@ function openCode(s, text) {
   document.body.style.overflow = "hidden";
 }
 
-var AD_GATE_SECONDS = 6;
 var adTimerHandle = null;
 
 function openScriptNow(s) {
@@ -486,10 +485,16 @@ function startAdGate(s) {
   var m = $("adModal");
   if (!m) { openScriptNow(s); return; }
   closeModal("detailModal");
+  var cfg = window.HUB_CONFIG || {};
+  var link = String(cfg.AD_DIRECT_LINK || "").trim();
+  if (link) {
+    var win = window.open(link, "_blank");
+    if (win) { try { win.opener = null; } catch (e) {} }
+  }
   $("adScript").textContent = s.name + " · v" + (s.version || "1.0.0");
   var btn = $("adContinue");
   var count = $("adCount");
-  var left = AD_GATE_SECONDS;
+  var left = Math.max(1, parseInt(cfg.AD_GATE_SECONDS, 10) || 6);
   count.textContent = String(left);
   btn.disabled = true;
   btn.textContent = "Tunggu " + left + " detik";
