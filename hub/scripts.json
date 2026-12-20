@@ -810,9 +810,9 @@
             "game": "Murderers VS Sheriffs Duels",
             "gameUrl": "https://www.roblox.com/games/135856908115931/Murderers-VS-Sheriffs",
             "category": "Utility",
-            "version": "1.1.0",
+            "version": "1.2.0",
             "updated": "2026-12-20",
-            "description": "Auto Gift Hunt event Giftsplosion di MVS Duels: masuk match 1v1, geser ke tiap gift otomatis tembus tembok, klaim reward 50 gift (Winter's Wish + badge).",
+            "description": "Auto Gift Hunt event Giftsplosion di MVS Duels: masuk match 1v1, teleport ke tiap gift dengan jeda aman, klaim reward 50 gift (Winter's Wish + badge).",
             "image": "assets/thumbs/ipuy-giftsplosion.png",
             "raw": "scripts/ipuy-giftsplosion.lua",
             "tags": [
@@ -827,15 +827,15 @@
             "features": [
                 "Auto masuk match 1v1 lewat Matchmaking",
                 "Deteksi otomatis folder HuntGiftsClient",
-                "CFrame step 42 stud/s ke gift terdekat, tembus tembok dan pintu",
-                "Gift diambil otomatis client saat jarak < 4.5 stud",
-                "Kecepatan dijaga di bawah batas server 60 stud/s",
+                "Teleport ke gift terdekat, tembus tembok dan pintu",
+                "Jeda otomatis jarak / 45 stud/s supaya lolos cek kecepatan server (MaxCollectSpeed 60)",
+                "Gift diambil otomatis client; fallback CollectHuntGift sekali",
                 "Respawn handling saat mati di match",
                 "Auto keluar match setelah gift habis lalu antre lagi",
                 "Berhenti di 50 gift, status dan progress di panel"
             ],
             "notes": [
-                "Teleport penuh ditolak server (MaxCollectSpeed 60), jadi karakter digeser bertahap 42 stud/s.",
+                "Teleport instan ditolak server; script menunggu dulu sesuai jarak baru pindah, jadi terlihat seperti teleport berjeda.",
                 "Kalau match tidak kunjung mulai, klik PLAY manual sekali di menu Matchmaking.",
                 "Butuh executor dengan loadstring + HttpGet.",
                 "Posisi panel bisa digeser; X di pojok kanan atas menutup panel dan menghentikan script."
