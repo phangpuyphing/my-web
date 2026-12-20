@@ -22,7 +22,7 @@ window.HUB_CONFIG = {
   // Tujuan link WAJIB halaman unlock ini, contoh:
   // https://phangpuyphing.github.io/my-web/hub/unlock.html?id=ipuy-visual-changer
   AD_LINKS: {
-    "ipuy-visual-changer": "https://lootdest.org/s?7hfTDLYA",
+    "ipuy-visual-changer": "",
     "ipuy-fly-universal": ""
   },
 
