@@ -465,10 +465,10 @@ function openCode(s, text) {
   document.body.style.overflow = "hidden";
 }
 
-function openScript(id) {
-  var s = findScript(id);
-  if (!s) return;
-  if (!hasAccess(s)) { window.open(buyLink(s), "_blank", "noopener"); return; }
+var AD_GATE_SECONDS = 6;
+var adTimerHandle = null;
+
+function openScriptNow(s) {
   toast("Menyiapkan loader " + s.name + "…");
   var load = window.HUB_AUTH && HUB_AUTH.loaderForAsync
     ? HUB_AUTH.loaderForAsync(s)
@@ -480,6 +480,48 @@ function openScript(id) {
   }).catch(function (err) {
     toast(err.message || "Loader tidak bisa dibuat.", "err");
   });
+}
+
+function startAdGate(s) {
+  var m = $("adModal");
+  if (!m) { openScriptNow(s); return; }
+  closeModal("detailModal");
+  $("adScript").textContent = s.name + " · v" + (s.version || "1.0.0");
+  var btn = $("adContinue");
+  var count = $("adCount");
+  var left = AD_GATE_SECONDS;
+  count.textContent = String(left);
+  btn.disabled = true;
+  btn.textContent = "Tunggu " + left + " detik";
+  m.hidden = false;
+  document.body.style.overflow = "hidden";
+  clearInterval(adTimerHandle);
+  adTimerHandle = setInterval(function () {
+    left -= 1;
+    if (left > 0) {
+      count.textContent = String(left);
+      btn.textContent = "Tunggu " + left + " detik";
+      return;
+    }
+    clearInterval(adTimerHandle);
+    adTimerHandle = null;
+    count.textContent = "0";
+    btn.disabled = false;
+    btn.textContent = "Ambil Loader";
+  }, 1000);
+  btn.onclick = function () {
+    if (btn.disabled) return;
+    closeModal("adModal");
+    openScriptNow(s);
+  };
+}
+
+function openScript(id) {
+  var s = findScript(id);
+  if (!s) return;
+  if (!hasAccess(s)) { window.open(buyLink(s), "_blank", "noopener"); return; }
+  if (!s.paid) { startAdGate(s); return; }
+  openScriptNow(s);
 }
 
 /* ---------- EVENTS ---------- */

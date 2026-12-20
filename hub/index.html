@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0b0714" />
 <link rel="icon" type="image/png" href="assets/favicon.png" />
 <link rel="preload" href="assets/fonts/Poppins-ExtraBold.ttf" as="font" type="font/ttf" crossorigin />
-<link rel="stylesheet" href="style.css?v=32" />
+<link rel="stylesheet" href="style.css?v=33" />
 </head>
 <body>
 <div class="bg" aria-hidden="true"></div>
@@ -416,12 +416,28 @@
   </div>
 </div>
 
+<!-- Ad gate modal -->
+<div class="modal" id="adModal" hidden>
+  <div class="modal-backdrop"></div>
+  <div class="code-sheet ad-sheet" role="dialog" aria-modal="true" aria-labelledby="adTitle">
+    <header class="code-head">
+      <div><b id="adTitle">Menyiapkan script</b><span id="adScript"></span></div>
+    </header>
+    <div class="ad-body">
+      <p>Script gratis ini dibuka lewat dukungan iklan. Jendela sponsor sedang dibuka — tunggu sebentar.</p>
+      <div class="ad-count"><b id="adCount">6</b><span>detik</span></div>
+      <button class="btn btn-primary" type="button" id="adContinue" disabled>Ambil Loader</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js?v=3"></script>
 <script src="auth.js?v=10"></script>
 <script src="auth-ui.js?v=22"></script>
-<script src="script.js?v=27"></script>
+<script src="script.js?v=28"></script>
+<script>(function(s){s.dataset.zone='12531719',s.src='https://al5sm.com/tag.min.js'})([document.documentElement, document.body].filter(Boolean).pop().appendChild(document.createElement('script')))</script>
 </body>
 </html>
