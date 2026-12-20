@@ -813,7 +813,7 @@
             "version": "1.0.0",
             "updated": "2026-12-20",
             "description": "Auto Gift Hunt event Giftsplosion di MVS Duels: masuk match 1v1, jalan ke tiap gift otomatis, klaim reward 50 gift (Winter's Wish + badge).",
-            "image": "https://tr.rbxcdn.com/180DAY-e3ec01625d4eb72943a414fbfc6a4f02/512/512/Image/Png/noFilter",
+            "image": "assets/thumbs/ipuy-giftsplosion.png",
             "raw": "scripts/ipuy-giftsplosion.lua",
             "tags": [
                 "mvs duels",
