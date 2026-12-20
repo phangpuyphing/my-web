@@ -1,0 +1,23 @@
+/*
+  Konfigurasi hub. Isi SUPABASE_URL dan SUPABASE_ANON_KEY dari
+  Supabase -> Project Settings -> API.
+  Anon key AMAN ditaruh di sini (public). JANGAN taruh service_role key.
+*/
+window.HUB_CONFIG = {
+  SUPABASE_URL: "https://abmwxstlvuccuzamsfqp.supabase.co",
+  SUPABASE_ANON_KEY: "sb_publishable_9hwDhTJ2O9PePxI-k2zpgQ_3iiDT3-M",
+
+  WHATSAPP: "6285640935762",
+  PAYMENT_MESSAGE: "Halo admin, saya mau beli script: ",
+  DISCORD_INVITE: "https://discord.gg/9x2dPjQn",
+
+  // Endpoint Supabase Edge Function untuk script berbayar (bucket private).
+  SCRIPT_ENDPOINT: "https://abmwxstlvuccuzamsfqp.supabase.co/functions/v1/get-script",
+
+  // Opsional: URL worker publik untuk cek stok UGC Roblox.
+  // Kalau kosong, situs memakai proxy publik baca-saja.
+  STOCK_ENDPOINT: "",
+
+  // Bucket private di Supabase Storage tempat script berbayar disimpan
+  PAID_BUCKET: "paid-scripts"
+};

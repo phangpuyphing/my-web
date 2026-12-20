@@ -1,0 +1,427 @@
+﻿<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>IPUY HUB — Library Script & UGC Roblox</title>
+<meta name="description" content="Kumpulan script dan UGC map Roblox IPUY HUB. Cek fitur, peta UGC, dan ambil script langsung dari satu tempat." />
+<meta name="theme-color" content="#0b0714" />
+<link rel="icon" type="image/png" href="assets/favicon.png" />
+<link rel="preload" href="assets/fonts/Poppins-ExtraBold.ttf" as="font" type="font/ttf" crossorigin />
+<link rel="stylesheet" href="style.css?v=32" />
+</head>
+<body>
+<div class="bg" aria-hidden="true"></div>
+<div class="bg-grid" aria-hidden="true"></div>
+
+<header class="nav" id="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="#top" aria-label="IPUY HUB">
+      <img src="assets/ipuy-hub-mark.png" alt="" width="42" height="42" />
+      <span class="brand-word">IPUY<b>HUB</b></span>
+    </a>
+    <nav class="nav-links" aria-label="Navigasi utama">
+      <a href="#katalog" data-type-link="all">Semua</a>
+      <a href="#katalog" data-type-link="script">Script</a>
+      <a href="#katalog" data-type-link="ugc">UGC</a>
+      <a href="#katalog" data-type-link="event">Event</a>
+    </nav>
+    <div class="nav-right">
+      <a class="discord-mini" href="https://discord.gg/9x2dPjQn" target="_blank" rel="noopener" aria-label="Discord IPUY HUB">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M20.3 4.5A19 19 0 0 0 15.6 3l-.6 1.3a17.6 17.6 0 0 0-6 0L8.4 3a18.9 18.9 0 0 0-4.7 1.5C.9 9 .2 13.3.6 17.6A19.2 19.2 0 0 0 6.4 21l1.2-2a12 12 0 0 1-1.9-.9l.5-.4a13.7 13.7 0 0 0 11.6 0l.5.4c-.6.4-1.2.7-1.9.9l1.2 2a19 19 0 0 0 5.8-3.4c.5-5-.8-9.3-3.1-13.1ZM8.4 15c-1.1 0-2-1-2-2.3s.9-2.3 2-2.3 2.1 1 2 2.3c0 1.3-.9 2.3-2 2.3Zm7.2 0c-1.1 0-2-1-2-2.3s.9-2.3 2-2.3 2.1 1 2 2.3c0 1.3-.9 2.3-2 2.3Z"/></svg>
+        <span>Discord</span>
+      </a>
+      <span class="profile" id="who" hidden>
+        <span class="avatar" id="whoAvatar">?</span>
+        <span class="who-mail" id="whoMail"></span>
+      </span>
+      <button class="btn btn-ghost" id="authBtn" type="button">Masuk</button>
+      <button class="btn btn-admin" id="adminBtn" type="button" hidden>Admin</button>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <span class="eyebrow"><i></i> Library Script &amp; UGC Roblox</span>
+        <h1>Script rapi, <span class="grad">UGC kepantau</span>, satu tempat.</h1>
+        <p class="hero-sub">Tiap script sekarang bawa <b>UGC Map</b> sendiri — alur fitur, titik klaim, sampai urutan pakainya kebaca sebelum kamu ambil.</p>
+        <div class="hero-cta">
+          <a class="btn btn-primary btn-lg" href="#katalog">Lihat Katalog</a>
+          <a class="btn btn-outline btn-lg" href="https://discord.gg/9x2dPjQn" target="_blank" rel="noopener">Gabung Discord</a>
+        </div>
+        <div class="hero-stats">
+          <div><b id="statScripts">12</b><span>Total item</span></div>
+          <div><b id="statUgc">9</b><span>UGC Map</span></div>
+          <div><b id="statFree">3</b><span>Gratis</span></div>
+          <div><b>24/7</b><span>Komunitas</span></div>
+        </div>
+      </div>
+      <div class="hero-art">
+        <div class="hero-halo"></div>
+        <img class="hero-logo" src="assets/ipuy-hub-logo.png" alt="Logo IPUY HUB" width="560" height="444" />
+        <div class="float-chip chip-a"><i class="dot pink"></i> UGC Map tiap script</div>
+        <div class="float-chip chip-b"><i class="dot yellow"></i> Tracker &amp; Auto Claim</div>
+        <div class="float-chip chip-c"><i class="dot cyan"></i> Support via Discord</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="katalog">
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <span class="kicker">Katalog</span>
+          <h2>Pilih script, cek peta UGC-nya, lalu ambil.</h2>
+        </div>
+        <div class="tabs" id="tabs" role="tablist" aria-label="Filter tipe">
+          <button type="button" class="tab active" data-type="all">Semua</button>
+          <button type="button" class="tab" data-type="script">Script</button>
+          <button type="button" class="tab" data-type="ugc">UGC</button>
+          <button type="button" class="tab" data-type="event">Event</button>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="search">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="m20 20-4.6-4.6M17 11a6 6 0 1 1-12 0 6 6 0 0 1 12 0Z"/></svg>
+          <input id="search" type="search" placeholder="Cari script, game, atau tag…" autocomplete="off" />
+        </div>
+        <select id="sort" class="select" aria-label="Urutkan">
+          <option value="updated">Terbaru</option>
+          <option value="name">Nama A–Z</option>
+          <option value="price-asc">Harga terendah</option>
+          <option value="price-desc">Harga tertinggi</option>
+        </select>
+      </div>
+
+      <div class="chips" id="chips"></div>
+      <p class="result-count" id="resultCount">Memuat katalog…</p>
+      <div class="grid" id="grid"></div>
+      <div class="empty" id="empty" hidden>
+        <b>Belum ada yang cocok.</b>
+        <span>Coba kata kunci lain atau balik ke tab Semua.</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-tight support-sec">
+    <div class="wrap">
+      <div class="support-band">
+        <div class="support-copy">
+          <span class="kicker">Dukungan</span>
+          <h2>Bantu IPUY HUB tetap update lewat Saweria</h2>
+          <p>Dukungan kamu dipakai buat biaya server, update script, dan riset UGC baru. Nggak wajib, tapi bantu banget biar semua tetap gratis diakses.</p>
+        </div>
+        <div class="support-actions">
+          <a class="btn btn-saweria btn-lg" href="https://saweria.co/PHANGPUYPHING" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 21s-7.5-4.6-9.6-9A5.4 5.4 0 0 1 12 6.3 5.4 5.4 0 0 1 21.6 12c-2.1 4.4-9.6 9-9.6 9Z"/></svg>
+            Dukung lewat Saweria
+          </a>
+          <span class="support-note">saweria.co/PHANGPUYPHING</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section discord-sec">
+    <div class="wrap">
+      <div class="discord-band">
+        <img src="assets/ipuy-hub-mark.png" alt="" width="96" height="96" />
+        <div>
+          <span class="kicker">Komunitas</span>
+          <h2>Mau update script, info UGC, atau tanya dulu?</h2>
+          <p>Semua pengumuman dan bantuan ada di server Discord IPUY HUB.</p>
+        </div>
+        <a class="btn btn-discord btn-lg" href="https://discord.gg/9x2dPjQn" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M20.3 4.5A19 19 0 0 0 15.6 3l-.6 1.3a17.6 17.6 0 0 0-6 0L8.4 3a18.9 18.9 0 0 0-4.7 1.5C.9 9 .2 13.3.6 17.6A19.2 19.2 0 0 0 6.4 21l1.2-2a12 12 0 0 1-1.9-.9l.5-.4a13.7 13.7 0 0 0 11.6 0l.5.4c-.6.4-1.2.7-1.9.9l1.2 2a19 19 0 0 0 5.8-3.4c.5-5-.8-9.3-3.1-13.1ZM8.4 15c-1.1 0-2-1-2-2.3s.9-2.3 2-2.3 2.1 1 2 2.3c0 1.3-.9 2.3-2 2.3Zm7.2 0c-1.1 0-2-1-2-2.3s.9-2.3 2-2.3 2.1 1 2 2.3c0 1.3-.9 2.3-2 2.3Z"/></svg>
+          Join Discord
+        </a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <a class="brand" href="#top">
+      <img src="assets/ipuy-hub-mark.png" alt="" width="34" height="34" />
+      <span class="brand-word">IPUY<b>HUB</b></span>
+    </a>
+    <p>© <span id="year">2026</span> IPUY HUB. Script &amp; UGC Roblox.</p>
+    <div class="footer-links">
+      <a href="https://discord.gg/9x2dPjQn" target="_blank" rel="noopener">Discord</a>
+      <a href="#katalog">Katalog</a>
+    </div>
+  </div>
+</footer>
+
+<!-- Detail script -->
+<div class="modal" id="detailModal" hidden>
+  <div class="modal-backdrop" data-close="detailModal"></div>
+  <div class="detail-sheet" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+    <button class="icon-btn modal-x" type="button" id="detailClose" aria-label="Tutup">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+    <div class="detail-media">
+      <img id="detailMap" src="" alt="" />
+      <div class="detail-media-top">
+        <span class="badge" id="detailType">Script</span>
+        <span class="badge price" id="detailPrice">Gratis</span>
+      </div>
+    </div>
+    <div class="detail-body">
+      <div class="detail-head">
+        <img class="detail-thumb" id="detailThumb" src="" alt="" />
+        <div>
+          <span class="detail-meta" id="detailMeta"></span>
+          <h2 id="detailTitle"></h2>
+        </div>
+      </div>
+      <p class="detail-desc" id="detailDesc"></p>
+      <div class="ugc-panel" id="detailUgc" hidden>
+        <div class="ugc-panel-head">
+          <span class="ugc-count" id="detailUgcCount">3 UGC</span>
+          <span class="ugc-label" id="detailUgcLabel"></span>
+        </div>
+        <ul class="ugc-items" id="detailUgcItems"></ul>
+      </div>
+      <div class="detail-cols">
+        <div>
+          <h4>Fitur utama</h4>
+          <ul class="tick-list" id="detailFeatures"></ul>
+        </div>
+        <div>
+          <h4>Catatan</h4>
+          <ul class="dot-list" id="detailNotes"></ul>
+        </div>
+      </div>
+      <div class="detail-actions" id="detailActions"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Auth -->
+<div class="modal" id="authModal" hidden>
+  <div class="modal-backdrop" data-close="authModal"></div>
+  <div class="auth-box" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+    <button class="icon-btn modal-x" type="button" id="authClose" aria-label="Tutup">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+    <aside class="auth-aside">
+      <img src="assets/ipuy-hub-logo.png" alt="IPUY HUB" width="260" height="206" />
+      <h3>Satu akun untuk semua script.</h3>
+      <ul>
+        <li>Simpan akses script berbayar</li>
+        <li>Cek riwayat pembelian lewat admin</li>
+        <li>Langsung buka script tanpa cari link</li>
+      </ul>
+      <a class="auth-discord" href="https://discord.gg/9x2dPjQn" target="_blank" rel="noopener">Butuh bantuan? Masuk Discord →</a>
+    </aside>
+    <section class="auth-main">
+      <div class="auth-tabs" id="authTabs" role="tablist">
+        <button type="button" class="active" data-auth-tab="login">Masuk</button>
+        <button type="button" data-auth-tab="register">Daftar</button>
+      </div>
+      <h2 id="authTitle">Selamat datang lagi</h2>
+      <p class="auth-sub" id="authSub">Masuk pakai email atau akun Discord kamu.</p>
+
+      <div class="oauth-row">
+        <button type="button" class="btn btn-oauth" id="oauthDiscord">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M20.3 4.5A19 19 0 0 0 15.6 3l-.6 1.3a17.6 17.6 0 0 0-6 0L8.4 3a18.9 18.9 0 0 0-4.7 1.5C.9 9 .2 13.3.6 17.6A19.2 19.2 0 0 0 6.4 21l1.2-2a12 12 0 0 1-1.9-.9l.5-.4a13.7 13.7 0 0 0 11.6 0l.5.4c-.6.4-1.2.7-1.9.9l1.2 2a19 19 0 0 0 5.8-3.4c.5-5-.8-9.3-3.1-13.1ZM8.4 15c-1.1 0-2-1-2-2.3s.9-2.3 2-2.3 2.1 1 2 2.3c0 1.3-.9 2.3-2 2.3Zm7.2 0c-1.1 0-2-1-2-2.3s.9-2.3 2-2.3 2.1 1 2 2.3c0 1.3-.9 2.3-2 2.3Z"/></svg>
+          Discord
+        </button>
+        <button type="button" class="btn btn-oauth" id="oauthGoogle">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#4285F4" d="M21.6 12.2c0-.7-.1-1.3-.2-2H12v3.8h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3Z"/><path fill="#34A853" d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22Z"/><path fill="#FBBC05" d="M6.4 14c-.2-.6-.3-1.3-.3-2s.1-1.4.3-2V7.4H3.1a10 10 0 0 0 0 9.2L6.4 14Z"/><path fill="#EA4335" d="M12 6c1.5 0 2.8.5 3.8 1.5L18.7 4.6A10 10 0 0 0 3.1 7.4L6.4 10c.8-2.3 3-4 5.6-4Z"/></svg>
+          Google
+        </button>
+      </div>
+      <div class="divider"><span>atau pakai email</span></div>
+
+      <form id="authForm" novalidate>
+        <label class="field" id="nameField" hidden>
+          <span>Nama panggilan</span>
+          <input id="regName" type="text" placeholder="Contoh: Puy" autocomplete="nickname" maxlength="32" />
+        </label>
+        <label class="field">
+          <span>Email</span>
+          <input id="authEmail" type="email" placeholder="nama@email.com" autocomplete="email" required />
+        </label>
+        <label class="field">
+          <span>Password</span>
+          <div class="pass-wrap">
+            <input id="authPass" type="password" placeholder="Minimal 6 karakter" autocomplete="current-password" required />
+            <button type="button" class="pass-toggle" id="passToggle" aria-label="Tampilkan password">Lihat</button>
+          </div>
+        </label>
+        <div class="meter" id="passMeter" hidden><i></i><i></i><i></i><i></i></div>
+        <label class="field" id="pass2Field" hidden>
+          <span>Ulangi password</span>
+          <input id="regPass2" type="password" placeholder="Ketik ulang password" autocomplete="new-password" />
+        </label>
+        <div class="form-row">
+          <label class="check"><input type="checkbox" id="rememberMe" checked /><span>Ingat saya</span></label>
+          <button type="button" class="link-btn" id="forgotPass">Lupa password?</button>
+        </div>
+        <p class="form-msg" id="authMsg" role="status"></p>
+        <button class="btn btn-primary btn-block btn-lg" type="submit" id="authSubmit">Masuk ke akun</button>
+      </form>
+      <p class="auth-foot" id="authFoot">Belum punya akun? <button type="button" class="link-btn" data-auth-switch="register">Daftar gratis</button></p>
+    </section>
+  </div>
+</div>
+
+<!-- Admin -->
+<div class="modal" id="adminModal" hidden>
+  <div class="modal-backdrop" data-close="adminModal"></div>
+  <div class="admin-shell" role="dialog" aria-modal="true" aria-label="Panel admin">
+    <aside class="admin-side">
+      <div class="admin-brand">
+        <img src="assets/ipuy-hub-mark.png" alt="" width="38" height="38" />
+        <div><b>IPUY HUB</b><span>Admin Panel</span></div>
+      </div>
+      <nav class="admin-nav" id="adminNav">
+        <button type="button" class="active" data-admin-tab="overview">Ringkasan</button>
+        <button type="button" data-admin-tab="scripts">Script</button>
+        <button type="button" data-admin-tab="users">Pengguna</button>
+        <button type="button" data-admin-tab="access">Akses</button>
+        <button type="button" data-admin-tab="code">Ekspor</button>
+      </nav>
+      <div class="admin-side-foot">
+        <a href="https://discord.gg/9x2dPjQn" target="_blank" rel="noopener">Discord</a>
+        <button type="button" id="adminSignOut">Keluar</button>
+      </div>
+    </aside>
+    <div class="admin-main">
+      <header class="admin-top">
+        <div>
+          <h2 id="adminTitle">Ringkasan</h2>
+          <p id="adminSub">Pantau katalog dan akses pengguna.</p>
+        </div>
+        <div class="admin-top-right">
+          <span class="admin-who" id="adminWho"></span>
+          <button class="icon-btn" type="button" id="adminClose" aria-label="Tutup panel">
+            <svg viewBox="0 0 24 24" width="20" height="20"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="admin-panels">
+        <section class="admin-panel active" id="panel-overview">
+          <div class="stat-grid">
+            <article class="stat-card"><span>Total item</span><b id="ovScripts">—</b><small id="ovTypes">—</small></article>
+            <article class="stat-card"><span>Gratis</span><b id="ovFree">—</b><small>Bisa langsung diambil</small></article>
+            <article class="stat-card"><span>Berbayar</span><b id="ovPaid">—</b><small>Butuh akses</small></article>
+            <article class="stat-card"><span>Pengguna</span><b id="ovUsers">—</b><small id="ovAdmins">—</small></article>
+            <article class="stat-card"><span>Total akses</span><b id="ovAccess">—</b><small>Script diberikan ke user</small></article>
+          </div>
+          <div class="admin-grid-2">
+            <article class="panel-card">
+              <div class="panel-card-head"><h3>Update terbaru</h3><span class="muted" id="ovGenerated"></span></div>
+              <div class="ov-recent" id="ovRecent"></div>
+            </article>
+            <article class="panel-card">
+              <div class="panel-card-head"><h3>Sebaran tipe</h3></div>
+              <div class="ov-bars" id="ovBars"></div>
+            </article>
+          </div>
+        </section>
+
+        <section class="admin-panel" id="panel-scripts">
+          <div class="panel-toolbar">
+            <div class="search small">
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="m20 20-4.6-4.6M17 11a6 6 0 1 1-12 0 6 6 0 0 1 12 0Z"/></svg>
+              <input id="scriptSearch" type="search" placeholder="Cari nama atau id script…" />
+            </div>
+            <div class="panel-actions">
+              <button class="btn btn-outline btn-sm" type="button" id="resetOverrides">Reset edit</button>
+              <button class="btn btn-primary btn-sm" type="button" id="downloadJson">Unduh scripts.json</button>
+            </div>
+          </div>
+          <p class="panel-hint">Edit harga dan status di sini tersimpan sebagai override di browser. Tekan <b>Unduh scripts.json</b> untuk menimpa file katalog di repo.</p>
+          <div class="script-rows" id="scriptList"></div>
+        </section>
+
+        <section class="admin-panel" id="panel-users">
+          <div class="panel-toolbar">
+            <div class="search small">
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="m20 20-4.6-4.6M17 11a6 6 0 1 1-12 0 6 6 0 0 1 12 0Z"/></svg>
+              <input id="userSearch" type="search" placeholder="Cari email atau nama…" />
+            </div>
+            <span class="muted" id="userCount"></span>
+          </div>
+          <div class="table-wrap">
+            <table class="admin-table">
+              <thead><tr><th>Pengguna</th><th>Peran</th><th>Terdaftar</th><th>Akses</th></tr></thead>
+              <tbody id="userList"><tr><td colspan="4" class="muted">Memuat pengguna…</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="admin-panel" id="panel-access">
+          <article class="panel-card grant-card">
+            <div class="panel-card-head"><h3>Beri akses script</h3></div>
+            <div class="grant-row">
+              <label class="field"><span>Pengguna</span><select id="accessUser" class="select"></select></label>
+              <label class="field"><span>Script</span><select id="grantScript" class="select"></select></label>
+              <button class="btn btn-primary" type="button" id="grantBtn">Beri akses</button>
+            </div>
+          </article>
+          <article class="panel-card">
+            <div class="panel-card-head"><h3>Daftar akses</h3><span class="muted" id="accessCount"></span></div>
+            <div class="table-wrap">
+              <table class="admin-table">
+                <thead><tr><th>Pengguna</th><th>Script</th><th>Diberikan</th><th></th></tr></thead>
+                <tbody id="accessList"><tr><td colspan="4" class="muted">Pilih pengguna untuk melihat akses.</td></tr></tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+
+        <section class="admin-panel" id="panel-code">
+          <div class="panel-toolbar">
+            <div>
+              <h3 class="panel-title">Ekspor katalog</h3>
+              <p class="panel-hint no-margin">JSON siap tempel ke <code>scripts.json</code>. Override harga dan status ikut masuk.</p>
+            </div>
+            <div class="panel-actions">
+              <button class="btn btn-outline btn-sm" type="button" id="copyCode">Salin JSON</button>
+              <button class="btn btn-primary btn-sm" type="button" id="downloadJson2">Unduh file</button>
+            </div>
+          </div>
+          <pre class="code-view" id="codeOut"></pre>
+        </section>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Script viewer -->
+<div class="modal" id="codeModal" hidden>
+  <div class="modal-backdrop" data-close="codeModal"></div>
+  <div class="code-sheet" role="dialog" aria-modal="true" aria-labelledby="codeTitle">
+    <header class="code-head">
+      <div><b id="codeTitle">Script</b><span id="codeSub"></span></div>
+      <div class="code-head-actions">
+        <button class="btn btn-primary btn-sm" type="button" id="codeLoader">Salin Loader</button>
+        <button class="icon-btn" type="button" id="codeClose" aria-label="Tutup">
+          <svg viewBox="0 0 24 24" width="20" height="20"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+    </header>
+    <pre class="code-view" id="codeBody"></pre>
+    <p class="code-hint">Tempel satu baris di atas ke executor Roblox. Jangan dibagikan karena berisi token akunmu.</p>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js?v=3"></script>
+<script src="auth.js?v=10"></script>
+<script src="auth-ui.js?v=22"></script>
+<script src="script.js?v=27"></script>
+</body>
+</html>
