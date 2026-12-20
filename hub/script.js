@@ -1,4 +1,5 @@
-var STATE = { all: [], type: "all", cat: "all", q: "", sort: "updated", loaded: false };
+var STATE = { all: [], type: "all", cat: "all", q: "", sort: "updated", page: 1, loaded: false };
+var PAGE_SIZE = 12;
 var OVERRIDE_KEY = "ipuyhub_overrides_v1";
 var $ = function (id) { return document.getElementById(id); };
 var TYPE_LABEL = { script: "Script", ugc: "UGC", event: "Event" };
@@ -413,16 +414,23 @@ function render() {
   var grid = $("grid");
   if (!grid) return;
   var list = filtered();
+  var total = list.length;
+  var pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  if (STATE.page > pages) STATE.page = pages;
+  if (STATE.page < 1) STATE.page = 1;
+  var start = (STATE.page - 1) * PAGE_SIZE;
+  var shown = list.slice(start, start + PAGE_SIZE);
   var rc = $("resultCount");
-  if (rc) rc.textContent = "Menampilkan " + list.length + " dari " + visibleScripts().length + " item";
+  if (rc) rc.textContent = total ? ("Menampilkan " + (start + 1) + "–" + (start + shown.length) + " dari " + total + " item") : ("Menampilkan 0 dari " + visibleScripts().length + " item");
   var empty = $("empty");
-  if (!list.length) {
+  if (!total) {
     grid.innerHTML = "";
     if (empty) empty.hidden = false;
   } else {
     if (empty) empty.hidden = true;
-    grid.innerHTML = list.map(cardHtml).join("");
+    grid.innerHTML = shown.map(cardHtml).join("");
   }
+  renderPager(pages);
   document.querySelectorAll("#tabs .tab").forEach(function (b) {
     b.classList.toggle("active", b.getAttribute("data-type") === STATE.type);
   });
@@ -432,6 +440,39 @@ function render() {
   document.querySelectorAll("#chips .chip").forEach(function (c) {
     c.classList.toggle("active", c.getAttribute("data-cat") === STATE.cat);
   });
+}
+
+function renderPager(pages) {
+  var nav = $("pager");
+  if (!nav) return;
+  if (pages <= 1) { nav.hidden = true; nav.innerHTML = ""; return; }
+  nav.hidden = false;
+  var cur = STATE.page;
+  var nums = [];
+  var i;
+  for (i = 1; i <= pages; i++) {
+    if (i === 1 || i === pages || Math.abs(i - cur) <= 1) nums.push(i);
+    else if (nums[nums.length - 1] !== "...") nums.push("...");
+  }
+  var html = '<button type="button" class="pager-btn pager-nav" data-page="' + (cur - 1) + '"' + (cur <= 1 ? " disabled" : "") + ' aria-label="Halaman sebelumnya">‹ Sebelumnya</button>';
+  nums.forEach(function (n) {
+    if (n === "...") { html += '<span class="pager-dots">…</span>'; return; }
+    html += '<button type="button" class="pager-btn' + (n === cur ? " active" : "") + '" data-page="' + n + '"' + (n === cur ? ' aria-current="page"' : "") + ">" + n + "</button>";
+  });
+  html += '<button type="button" class="pager-btn pager-nav" data-page="' + (cur + 1) + '"' + (cur >= pages ? " disabled" : "") + ' aria-label="Halaman berikutnya">Berikutnya ›</button>';
+  nav.innerHTML = html;
+}
+
+function goToPage(page) {
+  var pages = Math.max(1, Math.ceil(filtered().length / PAGE_SIZE));
+  if (page < 1 || page > pages || page === STATE.page) return;
+  STATE.page = page;
+  render();
+  var anchor = $("resultCount") || $("grid");
+  if (anchor) {
+    var y = anchor.getBoundingClientRect().top + window.pageYOffset - 120;
+    window.scrollTo({ top: y, behavior: "smooth" });
+  }
 }
 
 function findScript(id) {
@@ -605,12 +646,14 @@ function bindEvents() {
     var btn = e.target.closest(".tab");
     if (!btn) return;
     STATE.type = btn.getAttribute("data-type") || "all";
+    STATE.page = 1;
     render();
   });
 
   document.querySelectorAll("[data-type-link]").forEach(function (a) {
     a.addEventListener("click", function () {
       STATE.type = a.getAttribute("data-type-link") || "all";
+      STATE.page = 1;
       render();
     });
   });
@@ -620,7 +663,15 @@ function bindEvents() {
     var c = e.target.closest(".chip");
     if (!c) return;
     STATE.cat = c.getAttribute("data-cat") || "all";
+    STATE.page = 1;
     render();
+  });
+
+  var pager = $("pager");
+  if (pager) pager.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-page]");
+    if (!b || b.disabled) return;
+    goToPage(parseInt(b.getAttribute("data-page"), 10) || 1);
   });
 
   var search = $("search");
@@ -628,12 +679,12 @@ function bindEvents() {
     var t;
     search.addEventListener("input", function () {
       clearTimeout(t);
-      t = setTimeout(function () { STATE.q = search.value; render(); }, 140);
+      t = setTimeout(function () { STATE.q = search.value; STATE.page = 1; render(); }, 140);
     });
   }
 
   var sort = $("sort");
-  if (sort) sort.addEventListener("change", function () { STATE.sort = sort.value; render(); });
+  if (sort) sort.addEventListener("change", function () { STATE.sort = sort.value; STATE.page = 1; render(); });
 
   var grid = $("grid");
   if (grid) grid.addEventListener("click", function (e) {

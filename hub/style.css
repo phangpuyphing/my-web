@@ -467,3 +467,14 @@ html::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,#ff74c6,#a
   .tabs::-webkit-scrollbar{display:none}
   .tab{padding:7px 13px;font-size:.8rem;white-space:nowrap}
 }
+
+/* Katalog pagination */
+.pager{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;margin:26px 0 6px}
+.pager[hidden]{display:none}
+.pager-btn{appearance:none;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:var(--text,#f4f1ff);min-width:38px;height:38px;padding:0 12px;border-radius:10px;font:inherit;font-size:.84rem;font-weight:600;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+.pager-btn:hover:not(:disabled){border-color:var(--pink,#ff4fa3);background:rgba(255,79,163,.14)}
+.pager-btn.active{background:linear-gradient(135deg,var(--pink,#ff4fa3),var(--yellow,#ffd84d));color:#160b1f;border-color:transparent;cursor:default}
+.pager-btn:disabled{opacity:.35;cursor:not-allowed}
+.pager-nav{padding:0 14px}
+.pager-dots{color:rgba(255,255,255,.5);padding:0 2px;user-select:none}
+@media(max-width:520px){.pager-nav{padding:0 10px;font-size:.78rem}.pager-btn{min-width:34px;height:34px}}
