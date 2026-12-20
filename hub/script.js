@@ -486,14 +486,40 @@ function startAdGate(s) {
   if (!m) { openScriptNow(s); return; }
   closeModal("detailModal");
   var cfg = window.HUB_CONFIG || {};
-  var link = String(cfg.AD_DIRECT_LINK || "").trim();
-  if (link) {
-    var win = window.open(link, "_blank");
-    if (win) { try { win.opener = null; } catch (e) {} }
-  }
-  $("adScript").textContent = s.name + " · v" + (s.version || "1.0.0");
+  var links = cfg.AD_LINKS || {};
+  var gateLink = String(links[s.id] || "").trim();
   var btn = $("adContinue");
   var count = $("adCount");
+  var textEl = document.querySelector("#adModal .ad-body p");
+  var countWrap = count ? count.parentNode : null;
+
+  if (gateLink) {
+    var win = window.open(gateLink, "_blank");
+    if (win) { try { win.opener = null; } catch (e) {} }
+    $("adScript").textContent = s.name + " · v" + (s.version || "1.0.0");
+    if (textEl) textEl.textContent = "Selesaikan halaman sponsor di tab baru. Setelah selesai, kamu otomatis diarahkan ke halaman loader script ini. Kalau tab sponsor tertutup, klik tombol di bawah.";
+    if (countWrap) countWrap.hidden = true;
+    btn.disabled = false;
+    btn.textContent = "Buka Ulang Sponsor";
+    btn.onclick = function () {
+      var w = window.open(gateLink, "_blank");
+      if (w) { try { w.opener = null; } catch (e) {} }
+    };
+    m.hidden = false;
+    document.body.style.overflow = "hidden";
+    clearInterval(adTimerHandle);
+    adTimerHandle = null;
+    return;
+  }
+
+  var link = String(cfg.AD_DIRECT_LINK || "").trim();
+  if (link) {
+    var win2 = window.open(link, "_blank");
+    if (win2) { try { win2.opener = null; } catch (e) {} }
+  }
+  if (textEl) textEl.textContent = "Script gratis ini dibuka lewat dukungan iklan. Jendela sponsor sedang dibuka — tunggu sebentar. Kalau tab iklan tidak muncul, matikan popup blocker lalu klik Ambil lagi.";
+  if (countWrap) countWrap.hidden = false;
+  $("adScript").textContent = s.name + " · v" + (s.version || "1.0.0");
   var left = Math.max(1, parseInt(cfg.AD_GATE_SECONDS, 10) || 6);
   count.textContent = String(left);
   btn.disabled = true;

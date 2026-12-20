@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Loader Script — IPUY HUB</title>
+<meta name="theme-color" content="#0b0714" />
+<link rel="icon" type="image/png" href="assets/favicon.png" />
+<link rel="stylesheet" href="style.css?v=33" />
+<style>
+.unlock-wrap{position:relative;z-index:1;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:28px 18px}
+.unlock-card{width:min(100%,620px);background:var(--panel);border:1px solid var(--line-2);border-radius:22px;box-shadow:var(--shadow);overflow:hidden}
+.unlock-head{display:flex;align-items:center;gap:12px;padding:18px 20px;border-bottom:1px solid var(--line)}
+.unlock-head img{width:40px;height:40px;border-radius:12px}
+.unlock-head b{display:block;font-family:var(--font-display);font-size:1rem;letter-spacing:.02em}
+.unlock-head span{font-size:.76rem;color:var(--muted)}
+.unlock-body{padding:20px}
+.unlock-body p{margin:0 0 14px;font-size:.86rem;color:var(--muted);line-height:1.6}
+.unlock-body pre{background:#0b0617;border:1px solid var(--line);border-radius:14px;padding:14px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.78rem;line-height:1.6;color:#cfc5ea;white-space:pre-wrap;word-break:break-all;margin:0 0 14px}
+.unlock-actions{display:flex;flex-wrap:wrap;gap:10px}
+.unlock-actions .btn{flex:1 1 160px;justify-content:center;text-align:center}
+.unlock-msg{padding:20px;font-size:.88rem;color:var(--muted)}
+.unlock-msg a{color:var(--pink-2);text-decoration:underline}
+</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true"></div>
+<div class="bg-grid" aria-hidden="true"></div>
+
+<main class="unlock-wrap">
+  <section class="unlock-card">
+    <header class="unlock-head">
+      <img src="assets/ipuy-hub-mark.png" alt="" width="40" height="40" />
+      <div>
+        <b>IPUY HUB</b>
+        <span>Loader script siap dipakai</span>
+      </div>
+    </header>
+    <div class="unlock-body" id="unlockBody" hidden>
+      <p id="unlockNote"></p>
+      <pre id="unlockLoader"></pre>
+      <div class="unlock-actions">
+        <button class="btn btn-primary" type="button" id="unlockCopy">Salin Loader</button>
+        <a class="btn btn-ghost" href="index.html">Kembali ke Hub</a>
+      </div>
+    </div>
+    <div class="unlock-msg" id="unlockError" hidden></div>
+  </section>
+</main>
+
+<script>
+(function () {
+  var body = document.getElementById("unlockBody");
+  var errBox = document.getElementById("unlockError");
+  var loaderEl = document.getElementById("unlockLoader");
+  var noteEl = document.getElementById("unlockNote");
+  var copyBtn = document.getElementById("unlockCopy");
+
+  function fail(msg) {
+    errBox.innerHTML = msg + ' <a href="index.html">Kembali ke katalog</a>';
+    errBox.hidden = false;
+  }
+
+  var id = new URLSearchParams(location.search).get("id") || "";
+  if (!id) { fail("ID script tidak ditemukan."); return; }
+
+  fetch("scripts.json?v=" + Date.now(), { cache: "no-store" })
+    .then(function (r) { if (!r.ok) throw new Error("gagal"); return r.json(); })
+    .then(function (data) {
+      var list = Array.isArray(data) ? data : (data.scripts || []);
+      var s = null;
+      for (var i = 0; i < list.length; i++) {
+        if (list[i] && list[i].id === id) { s = list[i]; break; }
+      }
+      if (!s) { fail("Script tidak ada di katalog."); return; }
+      if (s.paid) { fail("Script berbayar harus diambil lewat akun yang sudah login di hub."); return; }
+      var raw = s.raw || ("scripts/" + s.id + ".lua");
+      var url = new URL(raw, location.href).href;
+      var line = 'loadstring(game:HttpGet("' + url + '"))()';
+      loaderEl.textContent = line;
+      noteEl.textContent = s.name + " · v" + (s.version || "1.0.0") + " — tempel satu baris di bawah ke executor Roblox.";
+      body.hidden = false;
+
+      copyBtn.addEventListener("click", function () {
+        if (!navigator.clipboard) { copyBtn.textContent = "Clipboard tidak tersedia"; return; }
+        navigator.clipboard.writeText(line).then(function () {
+          copyBtn.textContent = "Loader disalin!";
+          setTimeout(function () { copyBtn.textContent = "Salin Loader"; }, 1600);
+        }).catch(function () {
+          copyBtn.textContent = "Gagal menyalin";
+        });
+      });
+    })
+    .catch(function () { fail("Gagal memuat katalog script."); });
+})();
+</script>
+</body>
+</html>

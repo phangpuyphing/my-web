@@ -14,9 +14,17 @@ window.HUB_CONFIG = {
   // Endpoint Supabase Edge Function untuk script berbayar (bucket private).
   SCRIPT_ENDPOINT: "https://abmwxstlvuccuzamsfqp.supabase.co/functions/v1/get-script",
 
-  // Direct Link Monetag untuk gate script gratis (dibuka saat klik Ambil).
+  // Direct Link Monetag untuk gate script gratis (fallback jika Linkvertise belum diisi).
   AD_DIRECT_LINK: "https://uplcm.com/4/12531823",
   AD_GATE_SECONDS: 6,
+
+  // Gate script gratis (LootLabs / Linkvertise). Isi URL hasil "Create link" dari dashboard.
+  // Tujuan link WAJIB halaman unlock ini, contoh:
+  // https://phangpuyphing.github.io/my-web/hub/unlock.html?id=ipuy-visual-changer
+  AD_LINKS: {
+    "ipuy-visual-changer": "",
+    "ipuy-fly-universal": ""
+  },
 
   // Opsional: URL worker publik untuk cek stok UGC Roblox.
   // Kalau kosong, situs memakai proxy publik baca-saja.
