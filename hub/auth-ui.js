@@ -185,7 +185,7 @@
 
   var ADMIN_META = {
     overview: { title: "Ringkasan", sub: "Pantau katalog, pengguna, dan akses." },
-    scripts: { title: "Script", sub: "Atur harga, status gratis/berbayar, dan unduh katalog." },
+    scripts: { title: "Script", sub: "Atur harga, status gratis/berbayar, promo gratis, dan unduh katalog." },
     users: { title: "Pengguna", sub: "Daftar akun yang terdaftar di hub." },
     access: { title: "Akses", sub: "Beri atau cabut akses script berbayar." },
     code: { title: "Ekspor", sub: "Ambil JSON katalog terbaru untuk scripts.json." }
@@ -301,6 +301,68 @@
     }
   }
 
+  function toLocalInput(iso) {
+    if (!iso) return "";
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return "";
+    var pad = function (n) { return String(n).padStart(2, "0"); };
+    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) +
+      "T" + pad(d.getHours()) + ":" + pad(d.getMinutes());
+  }
+
+  function fromLocalInput(value) {
+    if (!value) return null;
+    var d = new Date(value);
+    return isNaN(d.getTime()) ? null : d.toISOString();
+  }
+
+  function fmtDateTime(iso) {
+    if (!iso) return "-";
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return "-";
+    return d.toLocaleString("id-ID", {
+      day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit"
+    });
+  }
+
+  function promoInfo(fromRaw, untilRaw) {
+    var from = fromLocalInput(fromRaw);
+    var until = fromLocalInput(untilRaw);
+    if (!until) return { cls: "off", text: "Pilih waktu selesai promo" };
+    var now = Date.now();
+    if (from && Date.parse(until) <= Date.parse(from)) return { cls: "err", text: "Waktu selesai harus setelah mulai" };
+    if (Date.parse(until) <= now) return { cls: "expired", text: "Kedaluwarsa " + fmtDateTime(until) };
+    if (from && Date.parse(from) > now) return { cls: "scheduled", text: "Terjadwal mulai " + fmtDateTime(from) };
+    return { cls: "live", text: "Aktif sekarang s/d " + fmtDateTime(until) };
+  }
+
+  function updatePromoPreview(row) {
+    if (!row) return;
+    var state = row.querySelector(".sr-promo-state");
+    if (!state) return;
+    var on = row.querySelector(".sr-promo") && row.querySelector(".sr-promo").checked;
+    if (!on) { state.className = "sr-promo-state off"; state.textContent = "Promo nonaktif"; return; }
+    var info = promoInfo(
+      row.querySelector(".sr-free-from") ? row.querySelector(".sr-free-from").value : "",
+      row.querySelector(".sr-free-until") ? row.querySelector(".sr-free-until").value : ""
+    );
+    state.className = "sr-promo-state " + info.cls;
+    state.textContent = info.text;
+  }
+
+  function syncRowControls(row) {
+    if (!row) return;
+    var paid = row.querySelector(".sr-paid") && row.querySelector(".sr-paid").checked;
+    var promo = row.querySelector(".sr-promo");
+    if (promo) promo.disabled = !paid;
+    var on = !!(paid && promo && promo.checked);
+    var fromEl = row.querySelector(".sr-free-from");
+    var untilEl = row.querySelector(".sr-free-until");
+    if (fromEl) fromEl.disabled = !on;
+    if (untilEl) untilEl.disabled = !on;
+    updatePromoPreview(row);
+  }
+
   function renderScriptsTab() {
     var box = $("scriptList");
     if (!box) return;
@@ -311,6 +373,11 @@
     });
     if (!list.length) { box.innerHTML = '<p class="muted" style="padding:18px">Tidak ada script yang cocok.</p>'; return; }
     box.innerHTML = list.map(function (s) {
+      var promoOn = s.paid && !!(s.freeFrom || s.freeUntil);
+      var fromVal = toLocalInput(s.freeFrom);
+      var untilVal = toLocalInput(s.freeUntil);
+      var info = promoOn ? promoInfo(fromVal, untilVal) : { cls: "off", text: "Promo nonaktif" };
+      if (promoOn && !untilVal) info = { cls: "off", text: "Pilih waktu selesai promo" };
       return '<div class="script-row" data-id="' + esc(s.id) + '">' +
         '<img src="' + esc(s.image) + '" alt="" />' +
         '<div class="sr-info"><b>' + esc(s.name) + '</b><span>' + esc(s.id) + " · v" + esc(s.version || "1.0.0") + " · " + fmtDate(s.updated) + "</span></div>" +
@@ -319,6 +386,12 @@
           '<label class="toggle"><input type="checkbox" class="sr-paid"' + (s.paid ? " checked" : "") + ' /><span>Berbayar</span></label>' +
           '<label class="toggle"><input type="checkbox" class="sr-hidden"' + (s.hidden ? " checked" : "") + ' /><span>Sembunyi</span></label>' +
           '<button class="btn btn-primary btn-sm sr-save" type="button">Simpan</button>' +
+        "</div>" +
+        '<div class="sr-promo-row">' +
+          '<label class="toggle sr-promo-toggle" title="Buka akses script berbayar ini untuk semua user selama rentang waktu"><input type="checkbox" class="sr-promo"' + (promoOn ? " checked" : "") + (s.paid ? "" : " disabled") + ' /><span>Promo gratis</span></label>' +
+          '<label class="sr-date"><span>Mulai</span><input class="sr-free-from" type="datetime-local" value="' + esc(fromVal) + '"' + (promoOn ? "" : " disabled") + ' /></label>' +
+          '<label class="sr-date"><span>Sampai</span><input class="sr-free-until" type="datetime-local" value="' + esc(untilVal) + '"' + (promoOn ? "" : " disabled") + ' /></label>' +
+          '<span class="sr-promo-state ' + info.cls + '">' + esc(info.text) + "</span>" +
         "</div>" +
       "</div>";
     }).join("");
@@ -422,6 +495,37 @@
 
     if ($("scriptSearch")) $("scriptSearch").addEventListener("input", renderScriptsTab);
     var list = $("scriptList");
+    if (list) list.addEventListener("change", function (e) {
+      var row = e.target.closest(".script-row");
+      if (!row) return;
+      if (e.target.matches(".sr-promo")) {
+        var untilEl = row.querySelector(".sr-free-until");
+        var fromEl = row.querySelector(".sr-free-from");
+        if (e.target.checked) {
+          if (fromEl && !fromEl.value) {
+            var start = new Date();
+            start.setSeconds(0, 0);
+            fromEl.value = toLocalInput(start.toISOString());
+          }
+          if (untilEl && !untilEl.value) {
+            var end = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+            end.setSeconds(0, 0);
+            untilEl.value = toLocalInput(end.toISOString());
+          }
+        }
+        syncRowControls(row);
+      } else if (e.target.matches(".sr-paid")) {
+        var priceEl = row.querySelector(".sr-price");
+        if (priceEl) priceEl.disabled = !e.target.checked;
+        if (!e.target.checked) {
+          var promoEl = row.querySelector(".sr-promo");
+          if (promoEl) promoEl.checked = false;
+        }
+        syncRowControls(row);
+      } else if (e.target.matches(".sr-free-from, .sr-free-until")) {
+        updatePromoPreview(row);
+      }
+    });
     if (list) list.addEventListener("click", function (e) {
       var btn = e.target.closest(".sr-save");
       if (!btn) return;
@@ -431,17 +535,40 @@
       var price = Number(row.querySelector(".sr-price").value) || 0;
       var paid = !!row.querySelector(".sr-paid").checked;
       var hidden = !!row.querySelector(".sr-hidden").checked;
-      if (window.HUB_OVERRIDES) window.HUB_OVERRIDES.set(id, { paid: paid, price: price, hidden: hidden });
+      var promo = !!(paid && row.querySelector(".sr-promo") && row.querySelector(".sr-promo").checked);
+      var fromRaw = promo && row.querySelector(".sr-free-from") ? row.querySelector(".sr-free-from").value : "";
+      var untilRaw = promo && row.querySelector(".sr-free-until") ? row.querySelector(".sr-free-until").value : "";
+      var freeFrom = fromRaw ? fromLocalInput(fromRaw) : null;
+      var freeUntil = untilRaw ? fromLocalInput(untilRaw) : null;
+      if (promo) {
+        if (!freeUntil) { toast("Isi waktu 'Sampai' untuk promo gratis.", "err"); return; }
+        if (freeFrom && Date.parse(freeUntil) <= Date.parse(freeFrom)) {
+          toast("Waktu selesai promo harus setelah waktu mulai.", "err"); return;
+        }
+        if (Date.parse(freeUntil) <= Date.now()) {
+          toast("Waktu selesai promo harus di masa depan.", "err"); return;
+        }
+      }
+      var promoPatch = promo
+        ? { freeFrom: freeFrom, freeUntil: freeUntil }
+        : { freeFrom: null, freeUntil: null };
+      if (window.HUB_OVERRIDES) window.HUB_OVERRIDES.set(id, Object.assign({ paid: paid, price: price, hidden: hidden }, promoPatch));
       var api = authApi();
       if (api && api.saveOverride) {
         btn.disabled = true;
-        api.saveOverride(id, { hidden: hidden, price: paid ? price : 0 }).then(function (res) {
+        api.saveOverride(id, {
+          hidden: hidden,
+          price: paid ? price : 0,
+          free_from: promo ? freeFrom : null,
+          free_until: promo ? freeUntil : null
+        }).then(function (res) {
           btn.disabled = false;
           if (res && res.error) {
             toast("Tersimpan lokal, tapi gagal ke server: " + (res.error.message || "akses ditolak"), "err");
             return;
           }
-          toast("Script " + id + (hidden ? " disembunyikan dari katalog." : " disimpan."), "ok");
+          toast("Script " + id + (hidden ? " disembunyikan dari katalog." : " disimpan.") +
+            (promo ? " · Promo gratis s/d " + fmtDateTime(freeUntil) + "." : ""), "ok");
           if (window.HUB_RELOAD) window.HUB_RELOAD();
         });
       } else {

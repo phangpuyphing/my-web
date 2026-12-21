@@ -63,12 +63,14 @@ function applyOverrides(list) {
     if (b.price != null && b.price !== "") s.price = Number(b.price) || 0;
     if (typeof b.hidden === "boolean") s.hidden = b.hidden;
     if (typeof b.paid === "boolean") s.paid = b.paid;
-    if (b.free_from) s.freeFrom = b.free_from;
-    if (b.free_until) s.freeUntil = b.free_until;
+    if (b.free_from) s.freeFrom = b.free_from; else delete s.freeFrom;
+    if (b.free_until) s.freeUntil = b.free_until; else delete s.freeUntil;
     if (b.file) s.file = b.file;
     if (a.price != null && a.price !== "") s.price = Number(a.price) || 0;
     if (typeof a.paid === "boolean") s.paid = a.paid;
     if (typeof a.hidden === "boolean") s.hidden = a.hidden;
+    if (a.freeFrom) s.freeFrom = a.freeFrom; else if (a.freeFrom === null) delete s.freeFrom;
+    if (a.freeUntil) s.freeUntil = a.freeUntil; else if (a.freeUntil === null) delete s.freeUntil;
     return s;
   });
 }
