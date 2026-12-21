@@ -880,7 +880,7 @@
                 "Butuh executor dengan queue_on_teleport + loadstring.",
                 "Kalau match keburu habis sebelum 50 poin, jalankan ulang dari lobby."
             ],
-            "map": "",
+            "map": "assets/maps/ipuy-nba-event.svg?v=1",
             "ugcCount": 0,
             "ugcLabel": "Bukan UGC",
             "ugcItems": [],

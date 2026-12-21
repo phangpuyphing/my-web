@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450" font-family="Poppins, Montserrat, Segoe UI, sans-serif">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#120a24"/><stop offset=".55" stop-color="#0b0718"/><stop offset="1" stop-color="#180b2e"/></linearGradient>
+<linearGradient id="rline" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff4fa3"/><stop offset=".5" stop-color="#ffe14a"/><stop offset="1" stop-color="#00d5ff"/></linearGradient>
+<radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffe14a" stop-opacity=".28"/><stop offset="1" stop-color="#ffe14a" stop-opacity="0"/></radialGradient>
+<pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.3" fill="#ffffff" opacity=".08"/></pattern>
+<filter id="soft" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="9"/></filter>
+</defs>
+<rect width="800" height="450" rx="26" fill="url(#bg)"/>
+<rect width="800" height="450" rx="26" fill="url(#dots)"/>
+<ellipse cx="150" cy="360" rx="220" ry="130" fill="#ff4fa3" opacity=".08"/>
+<ellipse cx="660" cy="110" rx="210" ry="130" fill="#ffe14a" opacity=".07"/>
+<circle cx="130" cy="330" r="120" fill="url(#glow)"/>
+<circle cx="600" cy="170" r="140" fill="url(#glow)"/>
+<text x="400" y="44" text-anchor="middle" font-size="18" font-weight="800" fill="#ffffff">NBA Champions - Christmas Event</text>
+<text x="778" y="42" text-anchor="end" font-size="11" font-weight="700" fill="#ffffff" opacity=".42" letter-spacing="1.4">IPUY HUB</text>
+<rect x="70" y="88" width="660" height="286" rx="18" fill="#ffffff" opacity=".04" stroke="#ffffff" stroke-opacity=".12"/>
+<rect x="96" y="112" width="608" height="238" rx="10" fill="none" stroke="#ffe14a" stroke-opacity=".35" stroke-width="2"/>
+<line x1="400" y1="112" x2="400" y2="350" stroke="#ffe14a" stroke-opacity=".3" stroke-width="2"/>
+<circle cx="400" cy="231" r="44" fill="none" stroke="#ffe14a" stroke-opacity=".3" stroke-width="2"/>
+<path d="M 120 150 H 240 V 312 H 120" fill="none" stroke="#00d5ff" stroke-opacity=".35" stroke-width="2"/>
+<path d="M 680 150 H 560 V 312 H 680" fill="none" stroke="#00d5ff" stroke-opacity=".35" stroke-width="2"/>
+<path d="M 96 231 C 180 150, 260 320, 360 225 S 540 160, 704 236" fill="none" stroke="#ff4fa3" stroke-width="14" stroke-linecap="round" opacity=".22" filter="url(#soft)"/>
+<path d="M 96 231 C 180 150, 260 320, 360 225 S 540 160, 704 236" fill="none" stroke="url(#rline)" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="1 11"/>
+<g font-size="11" font-weight="700" fill="#ffffff" text-anchor="middle">
+<g transform="translate(140 231)"><circle r="17" fill="#180b2e" stroke="#ff4fa3" stroke-width="2"/><text y="-27" fill="#ffb8dd">1. Private</text><text y="-15" fill="#ffb8dd">Match</text></g>
+<g transform="translate(270 205)"><circle r="17" fill="#180b2e" stroke="#ffe14a" stroke-width="2"/><text y="-27" fill="#ffe9a6">2. Always</text><text y="-15" fill="#ffe9a6">Green</text></g>
+<g transform="translate(400 231)"><circle r="17" fill="#180b2e" stroke="#00d5ff" stroke-width="2"/><text y="-27" fill="#9be9ff">3. Inbound</text><text y="-15" fill="#9be9ff">Ring</text></g>
+<g transform="translate(530 210)"><circle r="17" fill="#180b2e" stroke="#ffe14a" stroke-width="2"/><text y="-27" fill="#ffe9a6">4. 3PT</text><text y="-15" fill="#ffe9a6">Loop</text></g>
+<g transform="translate(660 236)"><circle r="17" fill="#180b2e" stroke="#7dff9b" stroke-width="2"/><text y="-27" fill="#b6ffc6">5. Claim</text><text y="-15" fill="#b6ffc6">Step 1</text></g>
+</g>
+<g transform="translate(64 404)">
+<rect x="0" y="-16" width="122" height="26" rx="13" fill="#ffe14a" opacity=".14" stroke="#ffe14a" stroke-opacity=".4"/>
+<text x="61" y="2" text-anchor="middle" font-size="11" font-weight="800" fill="#ffe14a">50 POINTS</text>
+<rect x="134" y="-16" width="150" height="26" rx="13" fill="#ff4fa3" opacity=".14" stroke="#ff4fa3" stroke-opacity=".4"/>
+<text x="209" y="2" text-anchor="middle" font-size="11" font-weight="800" fill="#ff8ec6">VFX CRATE + BADGE</text>
+<rect x="296" y="-16" width="122" height="26" rx="13" fill="#00d5ff" opacity=".12" stroke="#00d5ff" stroke-opacity=".4"/>
+<text x="357" y="2" text-anchor="middle" font-size="11" font-weight="800" fill="#8fe8ff">AUTO LOOP</text>
+</g>
+<text x="736" y="404" text-anchor="end" font-size="10" font-weight="700" fill="#ffffff" opacity=".38" letter-spacing="1.2">PLACE 101271234790940</text>
+</svg>
