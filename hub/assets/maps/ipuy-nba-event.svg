@@ -22,12 +22,12 @@
 <path d="M 680 150 H 560 V 312 H 680" fill="none" stroke="#00d5ff" stroke-opacity=".35" stroke-width="2"/>
 <path d="M 96 231 C 180 150, 260 320, 360 225 S 540 160, 704 236" fill="none" stroke="#ff4fa3" stroke-width="14" stroke-linecap="round" opacity=".22" filter="url(#soft)"/>
 <path d="M 96 231 C 180 150, 260 320, 360 225 S 540 160, 704 236" fill="none" stroke="url(#rline)" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="1 11"/>
-<g font-size="11" font-weight="700" fill="#ffffff" text-anchor="middle">
-<g transform="translate(140 231)"><circle r="17" fill="#180b2e" stroke="#ff4fa3" stroke-width="2"/><text y="-27" fill="#ffb8dd">1. Private</text><text y="-15" fill="#ffb8dd">Match</text></g>
-<g transform="translate(270 205)"><circle r="17" fill="#180b2e" stroke="#ffe14a" stroke-width="2"/><text y="-27" fill="#ffe9a6">2. Always</text><text y="-15" fill="#ffe9a6">Green</text></g>
-<g transform="translate(400 231)"><circle r="17" fill="#180b2e" stroke="#00d5ff" stroke-width="2"/><text y="-27" fill="#9be9ff">3. Inbound</text><text y="-15" fill="#9be9ff">Ring</text></g>
-<g transform="translate(530 210)"><circle r="17" fill="#180b2e" stroke="#ffe14a" stroke-width="2"/><text y="-27" fill="#ffe9a6">4. 3PT</text><text y="-15" fill="#ffe9a6">Loop</text></g>
-<g transform="translate(660 236)"><circle r="17" fill="#180b2e" stroke="#7dff9b" stroke-width="2"/><text y="-27" fill="#b6ffc6">5. Claim</text><text y="-15" fill="#b6ffc6">Step 1</text></g>
+<g font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">
+<g transform="translate(140 231)"><circle r="17" fill="#180b2e" stroke="#ff4fa3" stroke-width="2"/><text y="-44" fill="#ffb8dd">1. Private</text><text y="-31" fill="#ffb8dd">Match</text></g>
+<g transform="translate(270 205)"><circle r="17" fill="#180b2e" stroke="#ffe14a" stroke-width="2"/><text y="-44" fill="#ffe9a6">2. Always</text><text y="-31" fill="#ffe9a6">Green</text></g>
+<g transform="translate(400 231)"><circle r="17" fill="#180b2e" stroke="#00d5ff" stroke-width="2"/><text y="-44" fill="#9be9ff">3. Inbound</text><text y="-31" fill="#9be9ff">Ring</text></g>
+<g transform="translate(530 210)"><circle r="17" fill="#180b2e" stroke="#ffe14a" stroke-width="2"/><text y="-44" fill="#ffe9a6">4. 3PT</text><text y="-31" fill="#ffe9a6">Loop</text></g>
+<g transform="translate(660 236)"><circle r="17" fill="#180b2e" stroke="#7dff9b" stroke-width="2"/><text y="-44" fill="#b6ffc6">5. Claim</text><text y="-31" fill="#b6ffc6">Step 1</text></g>
 </g>
 <g transform="translate(64 404)">
 <rect x="0" y="-16" width="122" height="26" rx="13" fill="#ffe14a" opacity=".14" stroke="#ffe14a" stroke-opacity=".4"/>
