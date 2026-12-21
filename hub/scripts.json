@@ -845,6 +845,46 @@
             "ugcLabel": "Bukan UGC",
             "ugcItems": [],
             "ugcAssets": []
+        },
+        {
+            "id": "ipuy-nba-event",
+            "name": "NBA Champions - Christmas Event Auto Badge",
+            "game": "NBA Champions Basketball",
+            "gameUrl": "https://www.roblox.com/games/101271234790940",
+            "category": "Utility",
+            "version": "1.0.0",
+            "updated": "2026-12-21",
+            "description": "Auto event NBA Christmas di NBA Champions Basketball: bikin private match, selalu green, teleport ke ring inbound, tembak 3 poin sampai 50 poin, klaim Step 1 (VFX Crate + badge).",
+            "image": "assets/thumbs/ipuy-nba-event.png",
+            "raw": "scripts/ipuy-nba-event.lua",
+            "tags": [
+                "nba champions",
+                "christmas event",
+                "auto 3pt",
+                "badge",
+                "event",
+                "winter"
+            ],
+            "type": "script",
+            "features": [
+                "Bikin private reserved server 1v1 lewat PrivateMatch API",
+                "Set role Home + setting 1 quarter 120 detik, HalfCourt, 1 bot",
+                "Aktifkan /alwaysgreen all On supaya tembakan hijau",
+                "Teleport ke InboundZone Neon_Ring saat Home pegang bola",
+                "Loop StartShot + FinishShot sampai 50 poin",
+                "Klaim Step 1 otomatis (VFX Crate + badge)",
+                "Support lanjut Step 2-4 dengan ganti TARGET_STEP"
+            ],
+            "notes": [
+                "Jalankan dari lobby utama, bukan saat sudah di dalam match.",
+                "Butuh executor dengan queue_on_teleport + loadstring.",
+                "Kalau match keburu habis sebelum 50 poin, jalankan ulang dari lobby."
+            ],
+            "map": "",
+            "ugcCount": 0,
+            "ugcLabel": "Bukan UGC",
+            "ugcItems": [],
+            "ugcAssets": []
         }
     ]
 }
