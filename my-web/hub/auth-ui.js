@@ -1,0 +1,609 @@
+/* Auth modal + admin panel */
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var authMode = "login";
+  var users = [];
+  var allEnts = [];
+  var selectedUserId = "";
+  var adminLoaded = false;
+  var adminTab = "overview";
+
+  function toast(msg, kind) { if (window.HUB_TOAST) window.HUB_TOAST(msg, kind); }
+  function esc(t) {
+    return String(t == null ? "" : t).replace(/[&<>"]/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+    });
+  }
+  function fmtDate(v) {
+    if (!v) return "—";
+    var d = new Date(v);
+    if (isNaN(d.getTime())) return "—";
+    return d.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
+  }
+  function rupiah(n) {
+    var num = Number(n) || 0;
+    return "Rp " + num.toLocaleString("id-ID");
+  }
+  function scripts() { return (window.HUB_SCRIPTS && window.HUB_SCRIPTS()) || []; }
+  function scriptName(id) {
+    var list = scripts();
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i].name;
+    return id;
+  }
+  function userName(id) {
+    for (var i = 0; i < users.length; i++) if (users[i].id === id) return users[i].email || users[i].id;
+    return id;
+  }
+  function authApi() { return window.HUB_AUTH || null; }
+
+  function setMsg(t, ok) {
+    var m = $("authMsg");
+    if (!m) return;
+    m.textContent = t || "";
+    m.className = "form-msg" + (ok ? " ok" : t ? " err" : "");
+  }
+
+  /* ================= AUTH MODAL ================= */
+
+  function openAuth(mode) {
+    setMode(mode || "login");
+    setMsg("");
+    var m = $("authModal");
+    if (!m) return;
+    m.hidden = false;
+    document.body.style.overflow = "hidden";
+    setTimeout(function () { if ($("authEmail")) $("authEmail").focus(); }, 60);
+  }
+
+  function closeAuth() {
+    var m = $("authModal");
+    if (m) m.hidden = true;
+    if (!document.querySelector(".modal:not([hidden])")) document.body.style.overflow = "";
+    setMsg("");
+  }
+
+  function setMode(mode) {
+    authMode = mode === "register" ? "register" : "login";
+    var reg = authMode === "register";
+    document.querySelectorAll("#authTabs button").forEach(function (b) {
+      b.classList.toggle("active", b.getAttribute("data-auth-tab") === authMode);
+    });
+    if ($("authTitle")) $("authTitle").textContent = reg ? "Bikin akun IPUY HUB" : "Selamat datang lagi";
+    if ($("authSub")) $("authSub").textContent = reg
+      ? "Daftar sekali untuk akses semua script berbayar yang kamu beli."
+      : "Masuk pakai email atau akun Discord kamu.";
+    if ($("nameField")) $("nameField").hidden = !reg;
+    if ($("pass2Field")) $("pass2Field").hidden = !reg;
+    if ($("passMeter")) $("passMeter").hidden = !reg;
+    if ($("authSubmit")) $("authSubmit").textContent = reg ? "Buat akun" : "Masuk ke akun";
+    if ($("authFoot")) $("authFoot").innerHTML = reg
+      ? 'Sudah punya akun? <button type="button" class="link-btn" data-auth-switch="login">Masuk di sini</button>'
+      : 'Belum punya akun? <button type="button" class="link-btn" data-auth-switch="register">Daftar gratis</button>';
+    if ($("authPass")) $("authPass").setAttribute("autocomplete", reg ? "new-password" : "current-password");
+    setMsg("");
+    updateMeter();
+  }
+
+  function passScore(v) {
+    if (!v) return 0;
+    var s = 0;
+    if (v.length >= 6) s++;
+    if (v.length >= 10) s++;
+    if (/[A-Z]/.test(v) && /[a-z]/.test(v)) s++;
+    if (/\d/.test(v) || /[^A-Za-z0-9]/.test(v)) s++;
+    return Math.min(s, 4);
+  }
+
+  function updateMeter() {
+    var meter = $("passMeter");
+    var pass = $("authPass");
+    if (!meter || !pass) return;
+    var score = passScore(pass.value);
+    meter.className = "meter" + (score ? " s" + score : "");
+  }
+
+  function translateAuthError(msg) {
+    var m = String(msg || "").toLowerCase();
+    if (m.indexOf("invalid login") !== -1) return "Email atau password salah.";
+    if (m.indexOf("email not confirmed") !== -1) return "Email belum dikonfirmasi. Cek inbox dulu.";
+    if (m.indexOf("already registered") !== -1 || m.indexOf("already been registered") !== -1) return "Email ini sudah terdaftar. Coba masuk.";
+    if (m.indexOf("password") !== -1 && m.indexOf("6") !== -1) return "Password minimal 6 karakter.";
+    if (m.indexOf("rate") !== -1 || m.indexOf("too many") !== -1) return "Terlalu banyak percobaan. Tunggu sebentar.";
+    if (m.indexOf("provider") !== -1 && m.indexOf("not enabled") !== -1) return "Login provider ini belum diaktifkan di Supabase.";
+    if (m.indexOf("supabase belum") !== -1) return "Login belum dikonfigurasi.";
+    return msg || "Terjadi kesalahan. Coba lagi.";
+  }
+
+  function handleSubmit(e) {
+    e.preventDefault();
+    var api = authApi();
+    var email = ($("authEmail") ? $("authEmail").value : "").trim();
+    var pass = $("authPass") ? $("authPass").value : "";
+    var pass2 = $("authPass2") ? $("authPass2").value : "";
+    var name = $("regName") ? $("regName").value.trim() : "";
+    var submit = $("authSubmit");
+
+    if (!api || !api.configOk || !api.configOk()) { setMsg("Login belum dikonfigurasi."); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setMsg("Format email belum benar."); return; }
+    if (pass.length < 6) { setMsg("Password minimal 6 karakter."); return; }
+    if (authMode === "register" && pass !== pass2) { setMsg("Ulangi password belum sama."); return; }
+
+    function busy(on) {
+      if (!submit) return;
+      submit.disabled = on;
+      submit.textContent = on ? "Memproses…" : authMode === "register" ? "Buat akun" : "Masuk ke akun";
+    }
+    busy(true);
+    setMsg("");
+
+    if (authMode === "register") {
+      api.signUp(email, pass, name).then(function (r) {
+        busy(false);
+        if (r && r.error) { setMsg(translateAuthError(r.error.message)); return; }
+        if (r && r.data && r.data.session) {
+          setMsg("Akun dibuat. Selamat datang!", true);
+          setTimeout(closeAuth, 500);
+        } else {
+          setMsg("Akun dibuat. Cek email untuk konfirmasi, lalu masuk.", true);
+          setMode("login");
+          if ($("authEmail")) $("authEmail").value = email;
+          setMsg("Akun dibuat. Cek email untuk konfirmasi, lalu masuk.", true);
+        }
+      }).catch(function (err) { busy(false); setMsg(translateAuthError(err && err.message)); });
+    } else {
+      api.signIn(email, pass).then(function (r) {
+        busy(false);
+        if (r && r.error) { setMsg(translateAuthError(r.error.message)); return; }
+        setMsg("Berhasil masuk. Mengalihkan…", true);
+        setTimeout(closeAuth, 450);
+      }).catch(function (err) { busy(false); setMsg(translateAuthError(err && err.message)); });
+    }
+  }
+
+  function oauth(provider, label) {
+    var api = authApi();
+    if (!api || !api.signInWithOAuth) return;
+    if (!api.configOk || !api.configOk()) { setMsg("Login belum dikonfigurasi."); return; }
+    setMsg("Mengalihkan ke " + label + "…", true);
+    api.signInWithOAuth(provider).then(function (r) {
+      if (r && r.error) setMsg(translateAuthError(r.error.message));
+    }).catch(function (err) { setMsg(translateAuthError(err && err.message)); });
+  }
+
+  function forgotPassword() {
+    var api = authApi();
+    var email = ($("authEmail") ? $("authEmail").value : "").trim();
+    if (!api || !api.resetPassword) return;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setMsg("Isi email dulu, lalu tekan Lupa password."); return; }
+    api.resetPassword(email).then(function (r) {
+      if (r && r.error) { setMsg(translateAuthError(r.error.message)); return; }
+      setMsg("Link reset password sudah dikirim ke email kamu.", true);
+    }).catch(function (err) { setMsg(translateAuthError(err && err.message)); });
+  }
+
+  /* ================= ADMIN PANEL ================= */
+
+  var ADMIN_META = {
+    overview: { title: "Ringkasan", sub: "Pantau katalog, pengguna, dan akses." },
+    scripts: { title: "Script", sub: "Atur harga, status gratis/berbayar, dan unduh katalog." },
+    users: { title: "Pengguna", sub: "Daftar akun yang terdaftar di hub." },
+    access: { title: "Akses", sub: "Beri atau cabut akses script berbayar." },
+    code: { title: "Ekspor", sub: "Ambil JSON katalog terbaru untuk scripts.json." }
+  };
+
+  function isAdmin() { var a = authApi(); return !!(a && a.isAdmin && a.isAdmin()); }
+
+  function openAdmin() {
+    var api = authApi();
+    if (!api || !api.getUser || !api.getUser()) { toast("Masuk dulu sebagai admin.", "err"); openAuth("login"); return; }
+    if (!isAdmin()) { toast("Akun ini bukan admin.", "err"); return; }
+    var m = $("adminModal");
+    if (!m) return;
+    m.hidden = false;
+    document.body.style.overflow = "hidden";
+    var u = api.getUser();
+    if ($("adminWho")) $("adminWho").textContent = (u && u.email) || "Admin";
+    setAdminTab(adminTab || "overview");
+    if (!adminLoaded) refreshAdmin();
+    else { renderScriptsTab(); renderUsersTab(); renderAccessTab(); renderOverview(); renderCode(); }
+  }
+
+  function closeAdmin() {
+    var m = $("adminModal");
+    if (m) m.hidden = true;
+    if (!document.querySelector(".modal:not([hidden])")) document.body.style.overflow = "";
+  }
+
+  function setAdminTab(tab) {
+    if (!ADMIN_META[tab]) tab = "overview";
+    adminTab = tab;
+    document.querySelectorAll("#adminNav button").forEach(function (b) {
+      b.classList.toggle("active", b.getAttribute("data-admin-tab") === tab);
+    });
+    document.querySelectorAll(".admin-panel").forEach(function (p) {
+      p.classList.toggle("active", p.id === "panel-" + tab);
+    });
+    var meta = ADMIN_META[tab];
+    if ($("adminTitle")) $("adminTitle").textContent = meta.title;
+    if ($("adminSub")) $("adminSub").textContent = meta.sub;
+  }
+
+  function refreshAdmin() {
+    var api = authApi();
+    if (!api) return;
+    Promise.all([
+      api.listUsers ? api.listUsers() : Promise.resolve({ data: [] }),
+      api.listAllEntitlements ? api.listAllEntitlements() : Promise.resolve({ data: [] })
+    ]).then(function (res) {
+      var ures = res[0] || {};
+      var eres = res[1] || {};
+      users = Array.isArray(ures.data) ? ures.data : [];
+      allEnts = Array.isArray(eres.data) ? eres.data : [];
+      adminLoaded = true;
+      if (ures.error) toast("Gagal memuat pengguna: " + (ures.error.message || "akses ditolak"), "err");
+      renderAllAdmin();
+    }).catch(function (err) {
+      adminLoaded = true;
+      toast("Gagal memuat data admin: " + (err && err.message ? err.message : "kesalahan"), "err");
+      renderAllAdmin();
+    });
+  }
+
+  function renderAllAdmin() {
+    renderOverview();
+    renderScriptsTab();
+    renderUsersTab();
+    renderAccessTab();
+    renderCode();
+  }
+
+  function renderOverview() {
+    var list = scripts();
+    var free = list.filter(function (s) { return !s.paid; }).length;
+    var paid = list.length - free;
+    var types = {};
+    list.forEach(function (s) { types[s.type || "script"] = (types[s.type || "script"] || 0) + 1; });
+    if ($("ovScripts")) $("ovScripts").textContent = list.length;
+    if ($("ovTypes")) $("ovTypes").textContent = Object.keys(types).map(function (k) { return (types[k]) + " " + k; }).join(" · ") || "—";
+    if ($("ovFree")) $("ovFree").textContent = free;
+    if ($("ovPaid")) $("ovPaid").textContent = paid;
+    if ($("ovUsers")) $("ovUsers").textContent = users.length;
+    if ($("ovAdmins")) $("ovAdmins").textContent = users.length + " akun terdaftar";
+    if ($("ovAccess")) $("ovAccess").textContent = allEnts.length;
+    if ($("ovGenerated")) $("ovGenerated").textContent = "Katalog " + fmtDate((window.HUB_SCRIPTS && window.HUB_SCRIPTS.generated) || "");
+
+    var recent = list.slice().sort(function (a, b) {
+      return String(b.updated || "").localeCompare(String(a.updated || ""));
+    }).slice(0, 5);
+    if ($("ovRecent")) {
+      $("ovRecent").innerHTML = recent.length ? recent.map(function (s) {
+        return '<div class="ov-item">' +
+          '<img src="' + esc(s.image) + '" alt="" />' +
+          '<div><b>' + esc(s.name) + '</b><span>' + esc(s.game || s.category || "") + " · " + fmtDate(s.updated) + " · " + (s.paid ? rupiah(s.price || 0) : "Gratis") + "</span></div>" +
+          '<span class="pill ' + (s.paid ? "" : "admin") + '">' + (s.paid ? "Paid" : "Free") + "</span>" +
+        "</div>";
+      }).join("") : '<p class="muted">Belum ada script.</p>';
+    }
+    if ($("ovBars")) {
+      var total = list.length || 1;
+      var names = { script: "Script", ugc: "UGC", event: "Event" };
+      var keys = Object.keys(types).sort();
+      $("ovBars").innerHTML = keys.length ? keys.map(function (k) {
+        var count = types[k];
+        return '<div class="ov-bar"><span><b>' + esc(names[k] || k) + "</b><em>" + count + " item</em></span>" +
+          '<i><b style="width:' + Math.round(count / total * 100) + '%"></b></i></div>';
+      }).join("") : '<p class="muted">Belum ada data tipe.</p>';
+      if (keys.length) {
+        var freePct = Math.round(free / total * 100);
+        $("ovBars").innerHTML += '<div class="ov-bar"><span><b>Gratis vs Berbayar</b><em>' + free + " / " + paid + "</em></span>" +
+          '<i><b style="width:' + freePct + '%"></b></i></div>';
+      }
+    }
+  }
+
+  function renderScriptsTab() {
+    var box = $("scriptList");
+    if (!box) return;
+    var q = ($("scriptSearch") ? $("scriptSearch").value : "").trim().toLowerCase();
+    var list = scripts().filter(function (s) {
+      if (!q) return true;
+      return (s.name + " " + s.id + " " + (s.game || "")).toLowerCase().indexOf(q) !== -1;
+    });
+    if (!list.length) { box.innerHTML = '<p class="muted" style="padding:18px">Tidak ada script yang cocok.</p>'; return; }
+    box.innerHTML = list.map(function (s) {
+      return '<div class="script-row" data-id="' + esc(s.id) + '">' +
+        '<img src="' + esc(s.image) + '" alt="" />' +
+        '<div class="sr-info"><b>' + esc(s.name) + '</b><span>' + esc(s.id) + " · v" + esc(s.version || "1.0.0") + " · " + fmtDate(s.updated) + "</span></div>" +
+        '<div class="sr-controls">' +
+          '<input class="sr-price" type="number" min="0" step="500" value="' + Number(s.price || 0) + '"' + (s.paid ? "" : " disabled") + ' aria-label="Harga ' + esc(s.name) + '" />' +
+          '<label class="toggle"><input type="checkbox" class="sr-paid"' + (s.paid ? " checked" : "") + ' /><span>Berbayar</span></label>' +
+          '<label class="toggle"><input type="checkbox" class="sr-hidden"' + (s.hidden ? " checked" : "") + ' /><span>Sembunyi</span></label>' +
+          '<button class="btn btn-primary btn-sm sr-save" type="button">Simpan</button>' +
+        "</div>" +
+      "</div>";
+    }).join("");
+  }
+
+  function renderUsersTab() {
+    var body = $("userList");
+    if (!body) return;
+    var q = ($("userSearch") ? $("userSearch").value : "").trim().toLowerCase();
+    var list = users.filter(function (u) {
+      if (!q) return true;
+      return ((u.email || "") + " " + (u.id || "")).toLowerCase().indexOf(q) !== -1;
+    });
+    if ($("userCount")) $("userCount").textContent = list.length + " dari " + users.length + " pengguna";
+    if (!list.length) { body.innerHTML = '<tr><td colspan="5" class="muted">Tidak ada pengguna yang cocok.</td></tr>'; return; }
+    var me = (authApi() && authApi().getUser && authApi().getUser()) || null;
+    body.innerHTML = list.map(function (u) {
+      var email = u.email || "(tanpa email)";
+      var initial = email.charAt(0).toUpperCase();
+      var count = allEnts.filter(function (e) { return e.user_id === u.id; }).length;
+      var admin = !!(u.is_admin || (me && u.id === me.id && isAdmin()));
+      var vip = !!u.is_vip;
+      var role = admin
+        ? '<span class="pill admin">Admin</span>'
+        : vip ? '<span class="pill vip">VIP</span>' : '<span class="pill user">Pengguna</span>';
+      return '<tr data-user="' + esc(u.id) + '">' +
+        '<td><div class="u-cell"><span class="u-av">' + esc(initial) + '</span><div><b>' + esc(email) + '</b><span>' + esc(u.id) + "</span></div></div></td>" +
+        "<td>" + role + "</td>" +
+        '<td><label class="toggle vip-toggle" title="Akses semua script berbayar"><input type="checkbox" class="user-vip"' + (vip ? " checked" : "") + (admin ? " disabled" : "") + ' /><span>Role email VIP</span></label></td>' +
+        "<td>" + esc(fmtDate(u.created_at)) + "</td>" +
+        "<td>" + count + " script</td>" +
+      "</tr>";
+    }).join("");
+  }
+
+  function renderAccessTab() {
+    var userSel = $("accessUser");
+    var scriptSel = $("grantScript");
+    if (userSel) {
+      var current = selectedUserId || userSel.value;
+      userSel.innerHTML = '<option value="">Pilih pengguna…</option>' + users.map(function (u) {
+        return '<option value="' + esc(u.id) + '">' + esc(u.email || u.id) + "</option>";
+      }).join("");
+      if (current) userSel.value = current;
+    }
+    if (scriptSel) {
+      scriptSel.innerHTML = scripts().map(function (s) {
+        return '<option value="' + esc(s.id) + '">' + esc(s.name) + (s.paid ? " — " + rupiah(s.price || 0) : " — Gratis") + "</option>";
+      }).join("");
+    }
+    var list = allEnts.filter(function (e) { return !selectedUserId || e.user_id === selectedUserId; });
+    var tbody = $("accessList");
+    if ($("accessCount")) $("accessCount").textContent = list.length + " akses";
+    if (!tbody) return;
+    if (!list.length) {
+      tbody.innerHTML = '<tr><td colspan="4" class="muted">' + (selectedUserId ? "Pengguna ini belum punya akses berbayar." : "Pilih pengguna atau beri akses baru.") + "</td></tr>";
+      return;
+    }
+    tbody.innerHTML = list.map(function (e) {
+      return '<tr data-user="' + esc(e.user_id) + '" data-script="' + esc(e.script_id) + '">' +
+        "<td>" + esc(userName(e.user_id)) + "</td>" +
+        "<td>" + esc(scriptName(e.script_id)) + "</td>" +
+        '<td class="muted">' + esc(e.script_id) + "</td>" +
+        '<td><button class="btn btn-danger btn-sm access-revoke" type="button">Cabut</button></td>' +
+      "</tr>";
+    }).join("");
+  }
+
+  function renderCode() {
+    var out = $("codeOut");
+    if (!out) return;
+    if (window.HUB_OVERRIDES && window.HUB_OVERRIDES.exportJson) out.textContent = window.HUB_OVERRIDES.exportJson();
+    else out.textContent = "// katalog belum siap";
+  }
+
+  function downloadText(filename, text, type) {
+    var blob = new Blob([text], { type: type || "application/json;charset=utf-8" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+  }
+
+  function bindAdmin() {
+    var nav = $("adminNav");
+    if (nav) nav.addEventListener("click", function (e) {
+      var b = e.target.closest("button[data-admin-tab]");
+      if (b) setAdminTab(b.getAttribute("data-admin-tab"));
+    });
+    if ($("adminClose")) $("adminClose").addEventListener("click", closeAdmin);
+    if ($("adminSignOut")) $("adminSignOut").addEventListener("click", function () {
+      closeAdmin();
+      if (authApi() && authApi().signOut) authApi().signOut();
+    });
+    var backdrop = document.querySelector('#adminModal .modal-backdrop');
+    if (backdrop) backdrop.addEventListener("click", closeAdmin);
+
+    if ($("scriptSearch")) $("scriptSearch").addEventListener("input", renderScriptsTab);
+    var list = $("scriptList");
+    if (list) list.addEventListener("click", function (e) {
+      var btn = e.target.closest(".sr-save");
+      if (!btn) return;
+      var row = btn.closest(".script-row");
+      if (!row) return;
+      var id = row.getAttribute("data-id");
+      var price = Number(row.querySelector(".sr-price").value) || 0;
+      var paid = !!row.querySelector(".sr-paid").checked;
+      var hidden = !!row.querySelector(".sr-hidden").checked;
+      if (window.HUB_OVERRIDES) window.HUB_OVERRIDES.set(id, { paid: paid, price: price, hidden: hidden });
+      var api = authApi();
+      if (api && api.saveOverride) {
+        btn.disabled = true;
+        api.saveOverride(id, { hidden: hidden, price: paid ? price : 0 }).then(function (res) {
+          btn.disabled = false;
+          if (res && res.error) {
+            toast("Tersimpan lokal, tapi gagal ke server: " + (res.error.message || "akses ditolak"), "err");
+            return;
+          }
+          toast("Script " + id + (hidden ? " disembunyikan dari katalog." : " disimpan."), "ok");
+          if (window.HUB_RELOAD) window.HUB_RELOAD();
+        });
+      } else {
+        toast("Override " + id + " disimpan di browser ini.", "ok");
+      }
+      renderOverview();
+      renderAccessTab();
+      renderCode();
+    });
+    if ($("resetOverrides")) $("resetOverrides").addEventListener("click", function () {
+      if (!window.HUB_OVERRIDES) return;
+      Promise.resolve(window.HUB_OVERRIDES.clear()).then(function () {
+        renderAllAdmin();
+        toast("Override direset ke scripts.json.", "ok");
+      });
+    });
+    function doDownload() {
+      var txt = window.HUB_OVERRIDES ? window.HUB_OVERRIDES.exportJson() : "{}";
+      downloadText("scripts.json", txt);
+      toast("scripts.json diunduh.", "ok");
+    }
+    if ($("downloadJson")) $("downloadJson").addEventListener("click", doDownload);
+    if ($("downloadJson2")) $("downloadJson2").addEventListener("click", doDownload);
+    if ($("copyCode")) $("copyCode").addEventListener("click", function () {
+      var txt = $("codeOut") ? $("codeOut").textContent : "";
+      if (navigator.clipboard) navigator.clipboard.writeText(txt).then(function () { toast("JSON disalin.", "ok"); });
+      else toast("Clipboard tidak tersedia.", "err");
+    });
+
+    if ($("userSearch")) $("userSearch").addEventListener("input", renderUsersTab);
+    if ($("userList")) $("userList").addEventListener("change", function (e) {
+      var cb = e.target.closest(".user-vip");
+      if (!cb) return;
+      var tr = cb.closest("tr");
+      var userId = tr && tr.getAttribute("data-user");
+      var api = authApi();
+      if (!userId || !api || !api.setVip) { cb.checked = !cb.checked; return; }
+      var enabled = cb.checked;
+      cb.disabled = true;
+      api.setVip(userId, enabled).then(function (r) {
+        cb.disabled = false;
+        if (r && r.error) {
+          cb.checked = !enabled;
+          toast("Gagal menyimpan role VIP: " + (r.error.message || "ditolak"), "err");
+          return;
+        }
+        var u = users.find(function (x) { return x.id === userId; });
+        if (u) u.is_vip = enabled;
+        toast(enabled ? "Email ditandai VIP: semua script berbayar bisa diakses." : "Role VIP dicabut.", "ok");
+        renderUsersTab();
+        renderOverview();
+      }).catch(function (err) {
+        cb.disabled = false;
+        cb.checked = !enabled;
+        toast("Gagal menyimpan role VIP: " + (err && err.message ? err.message : "kesalahan"), "err");
+      });
+    });
+
+    if ($("accessUser")) $("accessUser").addEventListener("change", function () {
+      selectedUserId = $("accessUser").value;
+      renderAccessTab();
+    });
+    if ($("grantBtn")) $("grantBtn").addEventListener("click", function () {
+      var api = authApi();
+      var userId = $("accessUser") ? $("accessUser").value : "";
+      var scriptId = $("grantScript") ? $("grantScript").value : "";
+      if (!api || !api.grant) return;
+      if (!userId) { toast("Pilih pengguna dulu.", "err"); return; }
+      if (!scriptId) { toast("Pilih script dulu.", "err"); return; }
+      api.grant(userId, scriptId).then(function (r) {
+        if (r && r.error) { toast("Gagal memberi akses: " + (r.error.message || "ditolak"), "err"); return; }
+        allEnts.push({ user_id: userId, script_id: scriptId });
+        selectedUserId = userId;
+        toast("Akses diberikan.", "ok");
+        renderUsersTab();
+        renderAccessTab();
+        renderOverview();
+      }).catch(function (err) { toast("Gagal memberi akses: " + (err && err.message ? err.message : "kesalahan"), "err"); });
+    });
+    var accessList = $("accessList");
+    if (accessList) accessList.addEventListener("click", function (e) {
+      var btn = e.target.closest(".access-revoke");
+      if (!btn) return;
+      var tr = btn.closest("tr");
+      if (!tr) return;
+      var userId = tr.getAttribute("data-user");
+      var scriptId = tr.getAttribute("data-script");
+      var api = authApi();
+      if (!api || !api.revoke) return;
+      api.revoke(userId, scriptId).then(function (r) {
+        if (r && r.error) { toast("Gagal mencabut akses: " + (r.error.message || "ditolak"), "err"); return; }
+        allEnts = allEnts.filter(function (x) { return !(x.user_id === userId && x.script_id === scriptId); });
+        toast("Akses dicabut.", "ok");
+        renderUsersTab();
+        renderAccessTab();
+        renderOverview();
+      }).catch(function (err) { toast("Gagal mencabut akses: " + (err && err.message ? err.message : "kesalahan"), "err"); });
+    });
+  }
+
+  /* ================= BIND ================= */
+
+  function bindAuth() {
+    var m = $("authModal");
+    if (m) {
+      var backdrop = m.querySelector(".modal-backdrop");
+      if (backdrop) backdrop.addEventListener("click", closeAuth);
+    }
+    if ($("authClose")) $("authClose").addEventListener("click", closeAuth);
+    if ($("authForm")) $("authForm").addEventListener("submit", handleSubmit);
+    if ($("authTabs")) $("authTabs").addEventListener("click", function (e) {
+      var b = e.target.closest("button[data-auth-tab]");
+      if (b) setMode(b.getAttribute("data-auth-tab"));
+    });
+    document.querySelectorAll("[data-auth-switch]").forEach(function (b) {
+      b.addEventListener("click", function () { setMode(b.getAttribute("data-auth-switch")); });
+    });
+    if ($("passToggle")) $("passToggle").addEventListener("click", function () {
+      var input = $("authPass");
+      if (!input) return;
+      var show = input.type === "password";
+      input.type = show ? "text" : "password";
+      $("passToggle").textContent = show ? "Tutup" : "Lihat";
+    });
+    if ($("authPass")) $("authPass").addEventListener("input", updateMeter);
+    if ($("forgotPass")) $("forgotPass").addEventListener("click", forgotPassword);
+    if ($("oauthDiscord")) $("oauthDiscord").addEventListener("click", function () { oauth("discord", "Discord"); });
+    if ($("oauthGoogle")) $("oauthGoogle").addEventListener("click", function () { oauth("google", "Google"); });
+
+    var authBtn = $("authBtn");
+    if (authBtn) authBtn.addEventListener("click", function () {
+      var api = authApi();
+      if (api && api.getUser && api.getUser()) {
+        api.signOut().then(function () { toast("Kamu sudah keluar.", "ok"); });
+      } else openAuth("login");
+    });
+    if ($("adminBtn")) $("adminBtn").addEventListener("click", openAdmin);
+  }
+
+  function init() {
+    bindAuth();
+    bindAdmin();
+    document.addEventListener("keydown", function (e) {
+      if (e.key !== "Escape") return;
+      var a = $("authModal"), d = $("adminModal");
+      if (a && !a.hidden) closeAuth();
+      else if (d && !d.hidden) closeAdmin();
+    });
+    if (window.HUB_AUTH && HUB_AUTH.onChange) {
+      HUB_AUTH.onChange(function () {
+        adminLoaded = false;
+        var a = $("authModal");
+        var user = authApi() && authApi().getUser && authApi().getUser();
+        if (user && a && !a.hidden) closeAuth();
+        if (user && isAdmin() && $("adminModal") && !$("adminModal").hidden) refreshAdmin();
+      });
+    }
+  }
+
+  window.HUB_OPEN_AUTH = openAuth;
+  window.HUB_OPEN_ADMIN = openAdmin;
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
+})();
