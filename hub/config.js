@@ -22,8 +22,10 @@ window.HUB_CONFIG = {
   // Tujuan link WAJIB halaman unlock ini, contoh:
   // https://phangpuyphing.github.io/my-web/hub/unlock.html?id=ipuy-visual-changer
   AD_LINKS: {
-    "ipuy-visual-changer": "",
-    "ipuy-fly-universal": ""
+    "ipuy-visual-changer": "https://lootdest.org/s?7hfTDLYA",
+    "ipuy-fly-universal": "https://lootdest.org/s?FEpmQSI0",
+    "ipuy-giftsplosion": "https://loot-link.com/s?FMcB6RkW",
+    "ipuy-nba-event": "https://lootdest.org/s?OyUePzDm"
   },
 
   // Opsional: URL worker publik untuk cek stok UGC Roblox.
