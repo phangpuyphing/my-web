@@ -50,10 +50,10 @@ serve(async (req) => {
   let allowed = false;
   const { data: prof } = await admin
     .from("profiles")
-    .select("is_admin")
+    .select("is_admin,is_vip")
     .eq("id", userId)
     .maybeSingle();
-  if (prof && prof.is_admin) allowed = true;
+  if (prof && (prof.is_admin || prof.is_vip)) allowed = true;
 
   if (!allowed) {
     const { data: ent } = await admin

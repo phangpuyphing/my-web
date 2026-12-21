@@ -1,9 +1,9 @@
-/* Supabase auth + role helper */
+/* Supabase auth + role helper (vip-role v2) */
 (function () {
   var CFG = window.HUB_CONFIG || {};
   var client = null;
   var ready = false;
-  var state = { user: null, token: null, isAdmin: false, entitlements: {} };
+  var state = { user: null, token: null, isAdmin: false, isVip: false, entitlements: {} };
   var listeners = [];
 
   function emit() {
@@ -40,9 +40,10 @@
 
   function loadProfile() {
     if (!client || !state.user) return Promise.resolve();
-    return client.from("profiles").select("is_admin,email").eq("id", state.user.id).maybeSingle()
+    return client.from("profiles").select("is_admin,is_vip,email").eq("id", state.user.id).maybeSingle()
       .then(function (r) {
         state.isAdmin = !!(r && r.data && r.data.is_admin);
+        state.isVip = !!(r && r.data && r.data.is_vip);
         return client.from("entitlements").select("script_id").eq("user_id", state.user.id);
       })
       .then(function (r) {
@@ -58,6 +59,7 @@
     state.user = session ? session.user : null;
     if (!state.user) {
       state.isAdmin = false;
+      state.isVip = false;
       state.entitlements = {};
       ready = true;
       emit();
@@ -124,7 +126,7 @@
   function hasAccess(script) {
     if (!script || !script.paid) return true;
     if (isFreeNow(script)) return true;
-    if (state.isAdmin) return true;
+    if (state.isAdmin || state.isVip) return true;
     return !!state.entitlements[script.id];
   }
 
@@ -287,7 +289,27 @@
 
   function listUsers() {
     if (!client) return Promise.resolve({ data: [] });
-    return client.from("profiles").select("id,email,created_at").order("created_at", { ascending: false }).limit(500);
+    return client.from("profiles").select("id,email,is_admin,is_vip,created_at").order("created_at", { ascending: false }).limit(500);
+  }
+  function setVip(userId, enabled) {
+    if (!client) return Promise.resolve({ error: { message: "Supabase belum dikonfigurasi" } });
+    var rpc = client.rpc("admin_set_vip", { p_user_id: userId, p_is_vip: !!enabled });
+    return Promise.resolve(rpc).then(function (r) {
+      var msg = String((r && r.error && r.error.message) || "");
+      // Fallback for projects that haven't run the RPC migration yet:
+      // admins may update profiles directly under the existing RLS policy.
+      if (r && r.error && /(function|schema cache|does not exist|PGRST202)/i.test(msg)) {
+        return client.from("profiles").update({ is_vip: !!enabled })
+          .eq("id", userId).select("id,is_vip").maybeSingle();
+      }
+      return r;
+    }).then(function (r) {
+      if (r && r.error) return { error: r.error };
+      var row = Array.isArray(r && r.data) ? r.data[0] : (r && r.data);
+      return { data: { id: userId, is_vip: !!(row ? row.is_vip : enabled) } };
+    }).catch(function (e) {
+      return { error: { message: (e && e.message) ? e.message : String(e) } };
+    });
   }
   function listAllEntitlements() {
     if (!client) return Promise.resolve({ data: [] });
@@ -325,12 +347,14 @@
     loaderForAsync: loaderForAsync,
     getUser: function () { return state.user; },
     isAdmin: function () { return state.isAdmin; },
+    isVip: function () { return state.isVip; },
     signIn: signIn,
     signUp: signUp,
     signInWithOAuth: signInWithOAuth,
     resetPassword: resetPassword,
     signOut: signOut,
     listUsers: listUsers,
+    setVip: setVip,
     listOverrides: listOverrides,
     saveOverride: saveOverride,
     listAllEntitlements: listAllEntitlements,

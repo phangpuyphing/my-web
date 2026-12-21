@@ -1,4 +1,4 @@
-/* Auth modal + admin panel */
+/* Auth modal + admin panel (vip-role v2) */
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var authMode = "login";
@@ -333,18 +333,21 @@
       return ((u.email || "") + " " + (u.id || "")).toLowerCase().indexOf(q) !== -1;
     });
     if ($("userCount")) $("userCount").textContent = list.length + " dari " + users.length + " pengguna";
-    if (!list.length) { body.innerHTML = '<tr><td colspan="4" class="muted">Tidak ada pengguna yang cocok.</td></tr>'; return; }
+    if (!list.length) { body.innerHTML = '<tr><td colspan="5" class="muted">Tidak ada pengguna yang cocok.</td></tr>'; return; }
     var me = (authApi() && authApi().getUser && authApi().getUser()) || null;
     body.innerHTML = list.map(function (u) {
       var email = u.email || "(tanpa email)";
       var initial = email.charAt(0).toUpperCase();
       var count = allEnts.filter(function (e) { return e.user_id === u.id; }).length;
-      var role = (me && u.id === me.id && isAdmin())
+      var admin = !!(u.is_admin || (me && u.id === me.id && isAdmin()));
+      var vip = !!u.is_vip;
+      var role = admin
         ? '<span class="pill admin">Admin</span>'
-        : '<span class="pill user">Pengguna</span>';
-      return "<tr>" +
+        : vip ? '<span class="pill vip">VIP</span>' : '<span class="pill user">Pengguna</span>';
+      return '<tr data-user="' + esc(u.id) + '">' +
         '<td><div class="u-cell"><span class="u-av">' + esc(initial) + '</span><div><b>' + esc(email) + '</b><span>' + esc(u.id) + "</span></div></div></td>" +
         "<td>" + role + "</td>" +
+        '<td><label class="toggle vip-toggle" title="Akses semua script berbayar"><input type="checkbox" class="user-vip"' + (vip ? " checked" : "") + (admin ? " disabled" : "") + ' /><span>Role email VIP</span></label></td>' +
         "<td>" + esc(fmtDate(u.created_at)) + "</td>" +
         "<td>" + count + " script</td>" +
       "</tr>";
@@ -469,6 +472,33 @@
     });
 
     if ($("userSearch")) $("userSearch").addEventListener("input", renderUsersTab);
+    if ($("userList")) $("userList").addEventListener("change", function (e) {
+      var cb = e.target.closest(".user-vip");
+      if (!cb) return;
+      var tr = cb.closest("tr");
+      var userId = tr && tr.getAttribute("data-user");
+      var api = authApi();
+      if (!userId || !api || !api.setVip) { cb.checked = !cb.checked; return; }
+      var enabled = cb.checked;
+      cb.disabled = true;
+      api.setVip(userId, enabled).then(function (r) {
+        cb.disabled = false;
+        if (r && r.error) {
+          cb.checked = !enabled;
+          toast("Gagal menyimpan role VIP: " + (r.error.message || "ditolak"), "err");
+          return;
+        }
+        var u = users.find(function (x) { return x.id === userId; });
+        if (u) u.is_vip = enabled;
+        toast(enabled ? "Email ditandai VIP: semua script berbayar bisa diakses." : "Role VIP dicabut.", "ok");
+        renderUsersTab();
+        renderOverview();
+      }).catch(function (err) {
+        cb.disabled = false;
+        cb.checked = !enabled;
+        toast("Gagal menyimpan role VIP: " + (err && err.message ? err.message : "kesalahan"), "err");
+      });
+    });
 
     if ($("accessUser")) $("accessUser").addEventListener("change", function () {
       selectedUserId = $("accessUser").value;
