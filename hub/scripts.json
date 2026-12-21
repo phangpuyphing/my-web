@@ -10,7 +10,7 @@
       "version": "2.7.3",
       "updated": "2026-12-14",
       "description": "Battle For Animals: a complete Limited UGC tracker, auto wins farm, auto reward claim, and smart server hop.",
-      "image": "https://tr.rbxcdn.com/180DAY-f96321182a49a345fc41130df978b6e0/512/512/Image/Png/noFilter",
+      "image": "assets/thumbs/ipuy-bfa.png?v=2",
       "paid": true,
       "tags": [
         "battle for animals",
@@ -110,7 +110,7 @@
       "version": "1.1.9",
       "updated": "2026-12-14",
       "description": "Fight A Pet And Ride It: complete Limited UGC tracker, auto wins farm, automatic Strength training, auto reward claim, and smart server hop.",
-      "image": "https://tr.rbxcdn.com/180DAY-b723d885c2f95638d0732787268d44bc/512/512/Image/Png/noFilter",
+      "image": "assets/thumbs/ipuy-fapr.png?v=2",
       "file": "ipuy-fapr.lua",
       "paid": true,
       "price": 5000,
@@ -167,7 +167,7 @@
       "version": "2.0.0",
       "updated": "2026-12-17",
       "description": "KO For Animals: Limited UGC tracker (daily Top 100), fast server-readable auto KO farm (throw-battle-place), auto reward claim, IPUY HUB GUI. Paid build.",
-      "image": "assets/thumbs/ipuy-ko.png",
+      "image": "assets/thumbs/ipuy-ko.png?v=2",
       "tags": [
         "ko for animals",
         "limited ugc",
@@ -217,7 +217,7 @@
       "version": "2.1.0",
       "updated": "2026-12-18",
       "description": "Punch For Animals: Limited UGC tracker (Top 100), TURBO auto farm (KO ~5-6 seconds, rush punch every hit, ultimate 21), auto reward claim, and server hop.",
-      "image": "https://tr.rbxcdn.com/180DAY-bc67984a4858bac9d91fed19cc92d8f4/512/512/Image/Png/noFilter",
+      "image": "assets/thumbs/ipuy-pfa.png?v=2",
       "paid": true,
       "tags": [
         "punch for animals",
@@ -273,7 +273,7 @@
       "version": "3.3.1",
       "updated": "2026-12-16",
       "description": "Grow & Defend: 5-tab dashboard GUI, all features default OFF and turned on manually, mobile-safe layout (tab strip, large touch targets, touch dragging). Precise 8-bed auto farm, auto sell per crop, auto upgrade/swap turret, auto path, auto wave, auto claim UGC Blue/Orange/Fedora.",
-      "image": "assets/thumbs/ipuy-gd.png",
+      "image": "assets/thumbs/ipuy-gd.png?v=2",
       "paid": true,
       "price": 5000,
       "file": "ipuy-gd.lua",
@@ -433,7 +433,7 @@
       "version": "0.3.1",
       "updated": "2026-12-13",
       "description": "Create Your Avatar: Free UGC helper — auto claim quests, auto catalog try-on for points, target UGC, auto buy when points are enough, plus thumbnail/Copy ID/Copy Link.",
-      "image": "https://tr.rbxcdn.com/180DAY-2f374debd52185af34ccb9283a1a582a/512/512/Image/Png/noFilter",
+      "image": "assets/thumbs/ipuy-avatar-ugc.png?v=2",
       "paid": true,
       "tags": [
         "create your avatar",
@@ -551,7 +551,7 @@
       "version": "1.16.2",
       "updated": "2026-12-17",
       "description": "IPUY Seasols: Advent Calendar Find the Seasouls helper — daily UGC tracker (thumbnail, stock, ID, copy), blink-free ornament highlight, auto fly/noclip, auto place, auto star, auto SCUBA in the Ocean, auto claim, door GUI, IPUY HUB panel.",
-      "image": "assets/thumbs/ipuy-xmas.png",
+      "image": "assets/thumbs/ipuy-xmas.png?v=2",
       "paid": true,
       "price": 5000,
       "file": "ipuy-seasols.lua",
@@ -628,7 +628,7 @@
       "version": "1.2.2",
       "updated": "2026-12-15",
       "description": "Cut a Fruit!: paid UGC task helper — Invite All + Verify, Join Group, open Like, Claim UGC, task status, Auto Farm EXP (auto knife setup, auto cut, auto box + sell), plus Auto Merge fruit (tier up + auto equip), Auto Upgrade (in-game money) & Auto Rebirth.",
-      "image": "assets/thumbs/ipuy-cutafruit.png",
+      "image": "assets/thumbs/ipuy-cutafruit.png?v=2",
       "tags": [
         "cut a fruit",
         "ugc",
@@ -739,7 +739,7 @@
       "version": "1.2.0",
       "updated": "2026-12-16",
       "description": "Family Zone: one-button panel. Sweep badges not guarded by the server, harvest coins from video quests and trivia, then claim six store UGC — two of which are obtained for free through the badge path.",
-      "image": "assets/thumbs/ipuy-fz.png",
+      "image": "assets/thumbs/ipuy-fz.png?v=2",
       "paid": true,
       "tags": [
         "family zone",
@@ -813,7 +813,7 @@
       "version": "1.2.0",
       "updated": "2026-12-20",
       "description": "Giftsplosion event Auto Gift Hunt in MVS Duels: enter a 1v1 match, teleport to each gift with a safe delay, claim the 50-gift reward (Winter's Wish + badge).",
-      "image": "assets/thumbs/ipuy-giftsplosion.png",
+      "image": "assets/thumbs/ipuy-giftsplosion.png?v=2",
       "raw": "scripts/ipuy-giftsplosion.lua",
       "tags": [
         "mvs duels",
@@ -855,7 +855,7 @@
       "version": "1.0.0",
       "updated": "2026-12-21",
       "description": "NBA Christmas event auto in NBA Champions Basketball: create a private match, always green, teleport to the inbound ring, shoot 3-pointers to 50 points, claim Step 1 (VFX Crate + badge).",
-      "image": "assets/thumbs/ipuy-nba-event.png",
+      "image": "assets/thumbs/ipuy-nba-event.png?v=2",
       "raw": "scripts/ipuy-nba-event.lua",
       "tags": [
         "nba champions",
