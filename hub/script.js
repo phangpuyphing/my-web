@@ -284,8 +284,14 @@ function renderDetailUgc(s) {
   for (var i = 0; i < parallel; i++) worker();
 }
 
+function isPromoFree(s) {
+  if (!s || !s.paid) return false;
+  var api = window.HUB_AUTH;
+  return !!(api && api.isFreeNow && api.isFreeNow(s));
+}
+
 function primaryLabel(s) {
-  if (!s.paid) return "Ambil";
+  if (!s.paid || isPromoFree(s)) return "Ambil";
   return hasAccess(s) ? "Buka" : "Beli";
 }
 
@@ -370,11 +376,18 @@ function filtered() {
 
 function cardHtml(s) {
   var free = !s.paid;
+  var promo = isPromoFree(s);
+  var freeDisplay = free || promo;
   var access = hasAccess(s);
   var tags = (s.tags || []).slice(0, 3);
   var tagHtml = tags.map(function (t) { return '<span class="tag">' + esc(t) + "</span>"; }).join("");
-  var priceLabel = free ? "Gratis" : rupiah(s.price || 5000);
+  var priceLabel = freeDisplay ? (promo ? "Gratis Promo" : "Gratis") : rupiah(s.price || 5000);
   var primaryClass = free || access ? "btn-primary" : "btn-primary";
+  var statusText = free
+    ? "Langsung ambil"
+    : promo
+      ? "Gratis" + (s.freeUntil ? " s/d " + fmtDate(s.freeUntil) : " sementara")
+      : access ? "Akses aktif" : "Bayar via admin";
   var typeLabel = TYPE_LABEL[s.type] || "Script";
   return (
     '<article class="card" data-id="' + esc(s.id) + '">' +
@@ -382,7 +395,7 @@ function cardHtml(s) {
         '<img class="card-map" loading="lazy" src="' + esc(s.map) + '" alt="UGC Map ' + esc(s.game || s.name) + '" />' +
         '<div class="card-top">' +
           '<span class="badge type-' + esc(s.type) + '">' + esc(typeLabel) + "</span>" +
-          '<span class="badge price ' + (free ? "free" : "paid") + '">' + esc(free ? "Gratis" : priceLabel) + "</span>" +
+          '<span class="badge price ' + (freeDisplay ? "free" : "paid") + '">' + esc(priceLabel) + "</span>" +
         "</div>" +
         '<span class="card-map-tag">UGC MAP</span>' +
       "</div>" +
@@ -399,7 +412,7 @@ function cardHtml(s) {
           "<span>" + esc(s.category || "Utility") + "</span>" +
         "</div>" +
         '<div class="card-foot">' +
-          '<div class="price-box"><b class="' + (free ? "free" : "") + '">' + esc(free ? "Gratis" : priceLabel) + "</b><span>" + (free ? "Langsung ambil" : access ? "Akses aktif" : "Bayar via admin") + "</span></div>" +
+          '<div class="price-box"><b class="' + (freeDisplay ? "free" : "") + '">' + esc(priceLabel) + "</b><span>" + esc(statusText) + "</span></div>" +
           '<div class="card-actions">' +
             '<button class="btn btn-ghost" type="button" data-act="detail">Detail</button>' +
             '<button class="btn ' + primaryClass + '" type="button" data-act="primary">' + esc(primaryLabel(s)) + "</button>" +
@@ -493,14 +506,15 @@ function openDetail(id) {
   var s = findScript(id);
   if (!s) return;
   var free = !s.paid;
+  var promo = isPromoFree(s);
   var access = hasAccess(s);
   $("detailMap").src = s.map;
   $("detailMap").alt = "UGC Map " + (s.game || s.name);
   $("detailThumb").src = resolveUrl(s.image);
   $("detailType").textContent = TYPE_LABEL[s.type] || "Script";
   $("detailType").className = "badge type-" + s.type;
-  $("detailPrice").textContent = free ? "Gratis" : rupiah(s.price || 5000);
-  $("detailPrice").className = "badge price " + (free ? "free" : "paid");
+  $("detailPrice").textContent = free ? "Gratis" : promo ? "Gratis Promo" : rupiah(s.price || 5000);
+  $("detailPrice").className = "badge price " + (free || promo ? "free" : "paid");
   $("detailMeta").textContent = (s.game || s.category || "") + " · v" + (s.version || "1.0.0") + " · Update " + fmtDate(s.updated);
   $("detailTitle").textContent = s.name;
   $("detailDesc").textContent = s.description || "";
@@ -512,10 +526,8 @@ function openDetail(id) {
   var notes = s.notes && s.notes.length ? s.notes : ["Ikuti panduan pakai di Discord bila ada kendala.", "Simpan script di folder yang aman."];
   $("detailNotes").innerHTML = notes.slice(0, 8).map(function (n) { return "<li>" + esc(n) + "</li>"; }).join("");
   var acts = "";
-  if (free) {
-    acts += '<button class="btn btn-primary btn-lg" type="button" data-detail-act="open">Buka Script</button>';
-  } else if (access) {
-    acts += '<button class="btn btn-primary btn-lg" type="button" data-detail-act="open">Buka Script</button>';
+  if (free || promo || access) {
+    acts += '<button class="btn btn-primary btn-lg" type="button" data-detail-act="open">' + (promo && !free ? "Ambil Script" : "Buka Script") + '</button>';
   } else {
     acts += '<a class="btn btn-primary btn-lg" href="' + esc(buyLink(s)) + '" target="_blank" rel="noopener" data-detail-act="buy">Beli via WhatsApp</a>';
   }
