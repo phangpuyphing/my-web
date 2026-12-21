@@ -60,7 +60,7 @@
                 "Target farm: starter target dilewati dan target tidak diblacklist hanya karena cooldown server"
             ],
             "notes": [
-                "Script berbayar dan hanya untuk akun yang sudah membeli. Dilarang membagikan link/script ke orang lain â€” mohon hargai admin.",
+                "Script berbayar dan hanya untuk akun yang sudah membeli. Dilarang membagikan link/script ke orang lain — mohon hargai admin.",
                 "Script berbayar. Klik Payment untuk membeli via WhatsApp; admin akan memberi akses ke akunmu.",
                 "Login dulu supaya tombol Salin muncul setelah akses diberikan.",
                 "Auto farm memakai alur battle resmi game. Biarkan window Roblox tetap terbuka agar anti-AFK bekerja.",
@@ -134,7 +134,7 @@
                 "Auto farm tidak mati sendiri: gagal 6x jeda 8 detik lalu lanjut; auto resume setelah re-inject"
             ],
             "notes": [
-                "Script berbayar dan hanya untuk akun yang sudah membeli. Dilarang membagikan link/script ke orang lain â€” mohon hargai admin.",
+                "Script berbayar dan hanya untuk akun yang sudah membeli. Dilarang membagikan link/script ke orang lain — mohon hargai admin.",
                 "Klik Payment untuk membeli via WhatsApp; admin akan memberi akses ke akunmu.",
                 "Auto farm berjalan setelah tutorial game selesai (OnboardingStage = Done).",
                 "Latihan Strength berguna untuk menaikkan damage sebelum farming zone lebih tinggi.",
@@ -187,7 +187,7 @@
                 "Anti AFK, setting tersimpan, GUI IPUY HUB (bubble/hotkey), PC & mobile"
             ],
             "notes": [
-                "BERBAYAR â€” akses via payment/admin hub.",
+                "BERBAYAR — akses via payment/admin hub.",
                 "Auto farm tidak menyala otomatis; nyalakan manual di tab Farm.",
                 "Farm berjalan setelah tutorial game selesai (OnboardingStage = Done).",
                 "Claim UGC tetap gate server: hanya bisa saat akun eligible/Top 10 (CanClaim=true).",
@@ -351,7 +351,7 @@
             "version": "1.0.0",
             "updated": "2026-12-11",
             "description": "Ubah tampilan karakter secara client-side: copy avatar lewat username, Korblox, horns, crown, headless, mata Deathwalker.",
-            "image": "assets/thumbs/ipuy-visual.svg",
+            "image": "assets/thumbs/ipuy-visual-changer.png",
             "raw": "scripts/ipuy-visual-changer.lua",
             "tags": [
                 "visual",
@@ -394,7 +394,7 @@
             "version": "1.0.0",
             "updated": "2026-12-10",
             "description": "Fly universal untuk PC & mobile. GUI simpel: toggle, slider kecepatan, tombol naik/turun.",
-            "image": "assets/thumbs/ipuy-fly.svg",
+            "image": "assets/thumbs/ipuy-fly-universal.png",
             "raw": "scripts/ipuy-fly-universal.lua",
             "tags": [
                 "fly",
@@ -432,7 +432,7 @@
             "category": "Utility",
             "version": "0.3.1",
             "updated": "2026-12-13",
-            "description": "Create Your Avatar: helper Free UGC â€” auto claim quest, auto try-on katalog untuk points, target UGC, auto buy saat poin cukup, plus thumbnail/Copy ID/Copy Link.",
+            "description": "Create Your Avatar: helper Free UGC — auto claim quest, auto try-on katalog untuk points, target UGC, auto buy saat poin cukup, plus thumbnail/Copy ID/Copy Link.",
             "image": "https://tr.rbxcdn.com/180DAY-2f374debd52185af34ccb9283a1a582a/512/512/Image/Png/noFilter",
             "paid": true,
             "tags": [
@@ -448,7 +448,7 @@
             "features": [
                 "Tracker 4 UGC: Santa Hat, Gingerbread Buddy, Reindeer Antlers, Christmas Tree Sword + thumbnail, cost, stock",
                 "Copy ID & Copy Link untuk UGC yang dipilih",
-                "Auto Claim All Quests tiap Â±1,2 detik",
+                "Auto Claim All Quests tiap ±1,2 detik",
                 "Auto try-on katalog + auto emote + auto like player untuk quest harian",
                 "Auto beli UGC target saat points cukup; retry kalau masih terkunci playtime/stock",
                 "Pilihan target UGC + tracker Points / Try-on / Stock",
@@ -464,7 +464,7 @@
                 "Auto favorite item saat try-on (quest Favorite)",
                 "Auto wear premade outfit, emote, like player, claim quest",
                 "Try-on tetap jalan walau points sudah cukup (kejar milestone Try 1000)",
-                "Emote/like tiap Â±1,2s dan outfit tiap Â±2s",
+                "Emote/like tiap ±1,2s dan outfit tiap ±2s",
                 "Save outfit sampai 50, Publish outfit 5",
                 "Like hanya ke player yang belum di-like (hindari spam 'already liked')",
                 "Tombol Hapus Outfit Auto saat slot outfit penuh",
@@ -494,11 +494,11 @@
                 "Auto-confirm hanya mengklik prompt Roblox 0 R$, tidak membeli Robux"
             ],
             "notes": [
-                "Script berbayar dan hanya untuk akun yang sudah membeli. Dilarang membagikan link/script ke orang lain â€” mohon hargai admin.",
+                "Script berbayar dan hanya untuk akun yang sudah membeli. Dilarang membagikan link/script ke orang lain — mohon hargai admin.",
                 "Klik Payment untuk membeli via WhatsApp; admin akan memberi akses ke akunmu.",
                 "Login dulu supaya tombol Salin muncul setelah akses diberikan.",
                 "Santa Hat sedang SOLD OUT. Gingerbread Buddy 1.800 Pts (target default), Reindeer Antlers 3.000, Christmas Tree Sword 4.800.",
-                "Item punya syarat playtime (Gingerbread Â±3 jam) dan stock terbatas; auto-buy akan retry, tapi tidak bisa menjamin stok jika sudah diambil pemain lain.",
+                "Item punya syarat playtime (Gingerbread ±3 jam) dan stock terbatas; auto-buy akan retry, tapi tidak bisa menjamin stok jika sudah diambil pemain lain.",
                 "Biarkan window Roblox tetap terbuka agar anti-AFK dan auto claim berjalan.",
                 "Quest Save/Publish outfit, Favorite, Like received, Streak, Store, Buy item, dan Name Color belum sepenuhnya otomatis (butuh aksi/uang/player lain).",
                 "Quest yang belum auto: Like received, Streak, Store, Buy item, Name Color.",
@@ -550,7 +550,7 @@
             "category": "Utility",
             "version": "1.16.2",
             "updated": "2026-12-17",
-            "description": "IPUY Seasols: helper Advent Calendar Find the Seasouls â€” tracker UGC harian (thumbnail, stock, ID, copy), highlight ornament anti-kedip, auto fly/noclip, auto pasang, auto star, auto SCUBA di Ocean, auto claim, door GUI, panel IPUY HUB.",
+            "description": "IPUY Seasols: helper Advent Calendar Find the Seasouls — tracker UGC harian (thumbnail, stock, ID, copy), highlight ornament anti-kedip, auto fly/noclip, auto pasang, auto star, auto SCUBA di Ocean, auto claim, door GUI, panel IPUY HUB.",
             "image": "assets/thumbs/ipuy-xmas.png",
             "paid": true,
             "price": 5000,
@@ -598,7 +598,7 @@
                 "Panel IPUY HUB v1.16: tab Main / Quest / UGC / Door / Settings, hero 3:1, toggle switch, bubble drag, hotkey Insert, low graphics toggle"
             ],
             "notes": [
-                "v1.16.1: SCUBA auto aktif saat Ocean â€” Scuba=true saja belum cukup, butuh ScubaActive=true; urutan BridgeEquipVeh(Scuba) lalu BridgeScuba, plus auto tekan PLAY saat Spawn nil.",
+                "v1.16.1: SCUBA auto aktif saat Ocean — Scuba=true saja belum cukup, butuh ScubaActive=true; urutan BridgeEquipVeh(Scuba) lalu BridgeScuba, plus auto tekan PLAY saat Spawn nil.",
                 "v1.16.2: fix ESP hilang/kedip (game menyapu instance ESP di model; dipindah ke gethui + reuse per model) dan auto fly yang diam saat target >150 stud.",
                 "UGC Advent harian dan stock terbatas. Thumbnail/stock auto update saat UGC keluar.",
                 "Ornament keluar satu per satu dari server (Intervalo 120 detik), tidak bisa dipercepat script.",
@@ -610,7 +610,7 @@
             "ugcCount": 24,
             "ugcLabel": "UGC Advent harian",
             "ugcItems": [
-                "24 slot door Advent Â· 1 UGC per hari (Scan UGC cek semua door)"
+                "24 slot door Advent · 1 UGC per hari (Scan UGC cek semua door)"
             ],
             "ugcAssets": [
                 {
@@ -627,7 +627,7 @@
             "category": "Utility",
             "version": "1.2.2",
             "updated": "2026-12-15",
-            "description": "Cut a Fruit!: helper task UGC berbayar â€” Invite All + Verify, Join Group, buka Like, Claim UGC, status task, Auto Farm EXP (auto setup knife, auto cut, auto box + jual), plus Auto Merge buah (tier up + auto equip), Auto Upgrade (uang in-game) & Auto Rebirth.",
+            "description": "Cut a Fruit!: helper task UGC berbayar — Invite All + Verify, Join Group, buka Like, Claim UGC, status task, Auto Farm EXP (auto setup knife, auto cut, auto box + jual), plus Auto Merge buah (tier up + auto equip), Auto Upgrade (uang in-game) & Auto Rebirth.",
             "image": "assets/thumbs/ipuy-cutafruit.png",
             "tags": [
                 "cut a fruit",
@@ -641,7 +641,7 @@
             "type": "ugc",
             "features": [
                 "Status task UGC: Level, XP, PlayTime, Invite, Group, Claimed",
-                "Tombol Invite All + Verify (remote RequestUGCInviteVerify, selesai Â±40s)",
+                "Tombol Invite All + Verify (remote RequestUGCInviteVerify, selesai ±40s)",
                 "Tombol Join Group Merge Game! (649357111)",
                 "Tombol Like Game: buka halaman + copy link",
                 "Tombol Claim UGC (semua / satu per satu) + pantau UGCClaimResult",
@@ -655,19 +655,19 @@
                 "Toggle Auto Hand: unlock hand slot berikutnya (injak tombol, biaya $ in-game), pasang knife dari Backpack ke slot kosong, roll Knife Roulette (gratis) & beli knife termurah yang kebeli, plus upgrade Hand untuk semua slot unlocked (lebih banyak hand motong buah)"
             ],
             "notes": [
-                "Invite verify dikirim ke server dan butuh Â±40 detik; tidak perlu benar-benar mengundang teman.",
+                "Invite verify dikirim ke server dan butuh ±40 detik; tidak perlu benar-benar mengundang teman.",
                 "Level 25 dan PlayTime 30 menit dicek server; tidak bisa diubah dari client.",
                 "Tombol Like membuka halaman game / copy link; Like tetap harus diklik manual di Roblox.",
                 "Auto Farm EXP: XP didapat dari menjual box (Sell). Cut spam mempercepat isi box; tiap cut buah tier rendah hanya sedikit XP, buah tier tinggi (hasil merge) memberi XP jauh lebih besar.",
                 "Info game: pickup box saat ini hanya berjalan di plot 1 (bug game). Kalau box stuck / tidak bisa diambil di plot lain, rejoin server lain sampai AssignedPlotName = 1; script menampilkan status bila box terkunci.",
-                "Script berbayar dan hanya untuk akun yang sudah membeli. Dilarang membagikan link/script ke orang lain â€” mohon hargai admin.",
+                "Script berbayar dan hanya untuk akun yang sudah membeli. Dilarang membagikan link/script ke orang lain — mohon hargai admin.",
                 "Login dulu supaya tombol Salin muncul setelah akses diberikan.",
                 "Anti-AFK: selain click VirtualUser saat Idled, script menggeser posisi karakter bolak-balik 0.35 stud tiap 25 detik supaya timer AFK game (AfkRejoin, 1140 detik posisi diam) selalu ter-reset walau Auto Farm OFF.",
                 "Auto Upgrade hanya memakai station 1 & 2 (uang in-game $). Station 3 (item pack Robux) dan pembelian Robux TIDAK disentuh.",
                 "Update v1.2.0: Auto Merge + Auto Upgrade SpawnLevel terbukti mempercepat EXP (tier buah naik -> EquipBest auto pasang -> spawner keluarkan buah tier tinggi -> XP per piece & uang jauh lebih besar).",
                 "Auto Rebirth meniru tombol Rebirth: biaya GetCost(Rebirths+1) (Re1->Re2 = $1.000.000), reset uang & merged items; nyalakan hanya kalau sudah siap.",
                 "Auto Hand v1.2.1: unlock slot hand 2..6 pakai biaya in-game ($10/$50/$100/$250/$500), butuh upgrade Knives Rolls di station 2 (maks 5 knife). Knife yang sudah ada di Backpack langsung dipasang otomatis; kalau kosong script roll roulette (gratis) lalu beli knife termurah yang kebeli pakai uang in-game.",
-                "Fix v1.2.2: Auto Upgrade kini membaca harga asli Hand upgrade dari GUI slot ($250/$1.5K/$5K/$10K dst, mendukung suffix K/M/B) dan hanya fire RequestUpgradeHand jika uang in-game cukup â€” mencegah popup 'Buy item 1,000 Cash 4 Robux' dari game saat uang kurang. Upgrade station juga diverifikasi & ada backoff bila ditolak."
+                "Fix v1.2.2: Auto Upgrade kini membaca harga asli Hand upgrade dari GUI slot ($250/$1.5K/$5K/$10K dst, mendukung suffix K/M/B) dan hanya fire RequestUpgradeHand jika uang in-game cukup — mencegah popup 'Buy item 1,000 Cash 4 Robux' dari game saat uang kurang. Upgrade station juga diverifikasi & ada backoff bila ditolak."
             ],
             "paid": true,
             "price": 5000,
