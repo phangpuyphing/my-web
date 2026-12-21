@@ -1,4 +1,4 @@
-/* Auth modal + admin panel */
+/* Auth modal + admin panel (vip-role v2) */
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var authMode = "login";

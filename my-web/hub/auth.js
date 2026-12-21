@@ -1,4 +1,4 @@
-/* Supabase auth + role helper */
+/* Supabase auth + role helper (vip-role v2) */
 (function () {
   var CFG = window.HUB_CONFIG || {};
   var client = null;
