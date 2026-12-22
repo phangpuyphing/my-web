@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>Verifikasi Roblox &middot; IPUY HUB</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px;
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: radial-gradient(60% 50% at 20% 0%, rgba(255,61,154,.22), transparent 70%),
+                radial-gradient(50% 45% at 90% 10%, rgba(139,107,255,.20), transparent 70%),
+                #0b0714; color: #f5f1ff; }
+  .card { width: min(560px, 100%); background: rgba(20,13,32,.92); border: 1px solid rgba(255,255,255,.10);
+    border-radius: 22px; padding: 30px 28px; box-shadow: 0 24px 80px rgba(0,0,0,.45); }
+  .badge { font-size: 38px; line-height: 1; margin-bottom: 14px; }
+  h1 { margin: 0 0 10px; font-size: 24px; letter-spacing: -.02em; }
+  p { margin: 0 0 12px; color: #c9bfd9; line-height: 1.6; font-size: 14.5px; }
+  body.fail #message { color: #ff3d9a; }
+  .panel { margin: 16px 0; padding: 14px 16px; border-radius: 14px;
+    background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); }
+  .row { display: flex; justify-content: space-between; gap: 14px; padding: 6px 0; font-size: 13.5px; }
+  .row span:first-child { color: #9a8fb0; }
+  .row span:last-child { font-weight: 600; word-break: break-all; text-align: right; }
+  a.btn { display: inline-flex; align-items: center; justify-content: center; margin-top: 10px;
+    width: 100%; padding: 13px 16px; border-radius: 14px; font-weight: 700; font-size: 14.5px;
+    color: #1a0620; text-decoration: none; background: linear-gradient(90deg, #ff4fa8, #ff7ac8); }
+  .foot { margin-top: 16px; font-size: 12px; color: #8b7fa3; }
+</style>
+</head>
+<body>
+  <main class="card">
+    <div class="badge" id="badge">&#9989;</div>
+    <h1 id="heading">Verifikasi Roblox</h1>
+    <p id="message" hidden></p>
+    <div class="panel" id="rows" hidden></div>
+    <a class="btn" id="back" href="https://discord.com/channels/1583463050143342614/1583525189071806524" hidden>Kembali ke Discord</a>
+    <div class="foot">IPUY HUB &middot; Verifikasi Roblox</div>
+  </main>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  var ok = q.get("status") === "ok";
+  var title = q.get("title") || "Verifikasi Roblox";
+  var heading = q.get("heading") || (ok ? "Verifikasi berhasil!" : "Verifikasi gagal");
+  var message = q.get("message") || "";
+  var back = q.get("back") === "1";
+  var badge = document.getElementById("badge");
+
+  document.title = title + " \u00b7 IPUY HUB";
+  document.body.classList.toggle("fail", !ok);
+  badge.textContent = ok ? "\u2705" : "\u274C";
+  badge.style.color = ok ? "#4ade80" : "#ff3d9a";
+  document.getElementById("heading").textContent = heading;
+
+  if (message) {
+    var msgEl = document.getElementById("message");
+    msgEl.textContent = message;
+    msgEl.hidden = false;
+  }
+
+  var rows = [];
+  try { rows = JSON.parse(q.get("rows") || "[]"); } catch (e) { rows = []; }
+  var rowsEl = document.getElementById("rows");
+  if (Array.isArray(rows) && rows.length) {
+    rows.forEach(function (pair) {
+      if (!Array.isArray(pair) || pair.length < 2) return;
+      var row = document.createElement("div");
+      row.className = "row";
+      var key = document.createElement("span");
+      key.textContent = String(pair[0]);
+      var val = document.createElement("span");
+      val.textContent = String(pair[1]);
+      row.appendChild(key);
+      row.appendChild(val);
+      rowsEl.appendChild(row);
+    });
+    rowsEl.hidden = false;
+  }
+
+  document.getElementById("back").hidden = !back;
+})();
+</script>
+</body>
+</html>
