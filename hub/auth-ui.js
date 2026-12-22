@@ -110,8 +110,31 @@
     if (m.indexOf("password") !== -1 && m.indexOf("6") !== -1) return "Password minimal 6 karakter.";
     if (m.indexOf("rate") !== -1 || m.indexOf("too many") !== -1) return "Terlalu banyak percobaan. Tunggu sebentar.";
     if (m.indexOf("provider") !== -1 && m.indexOf("not enabled") !== -1) return "Login provider ini belum diaktifkan di Supabase.";
+    if (m.indexOf("confirmation email") !== -1 || m.indexOf("sending") !== -1) return "Gagal kirim email konfirmasi (SMTP belum diatur). Hubungi admin.";
+    if (m.indexOf("redirect") !== -1 && m.indexOf("not allowed") !== -1) return "URL hub belum masuk daftar redirect Supabase.";
+    if (m.indexOf("signups not allowed") !== -1 || m.indexOf("signup is disabled") !== -1) return "Pendaftaran akun baru sedang ditutup di Supabase.";
     if (m.indexOf("supabase belum") !== -1) return "Login belum dikonfigurasi.";
     return msg || "Terjadi kesalahan. Coba lagi.";
+  }
+
+  /* Tombol OAuth yang provider-nya belum diaktifkan di Supabase dimatikan
+     biar nggak nge-redirect ke halaman error. */
+  function refreshProviders() {
+    var CFG = window.HUB_CONFIG || {};
+    if (!CFG.SUPABASE_URL) return;
+    fetch(CFG.SUPABASE_URL.replace(/\/$/, "") + "/auth/v1/settings", {
+      headers: { apikey: CFG.SUPABASE_ANON_KEY || "" }
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      var ext = (j && j.external) || {};
+      [["oauthDiscord", "discord"], ["oauthGoogle", "google"]].forEach(function (pair) {
+        var btn = $(pair[0]);
+        if (!btn) return;
+        var ok = ext[pair[1]] === true;
+        btn.disabled = !ok;
+        btn.classList.toggle("is-off", !ok);
+        btn.title = ok ? "" : "Provider ini belum diaktifkan di Supabase.";
+      });
+    }).catch(function () {});
   }
 
   function handleSubmit(e) {
@@ -119,7 +142,7 @@
     var api = authApi();
     var email = ($("authEmail") ? $("authEmail").value : "").trim();
     var pass = $("authPass") ? $("authPass").value : "";
-    var pass2 = $("authPass2") ? $("authPass2").value : "";
+    var pass2 = $("regPass2") ? $("regPass2").value : "";
     var name = $("regName") ? $("regName").value.trim() : "";
     var submit = $("authSubmit");
 
@@ -711,6 +734,7 @@
   function init() {
     bindAuth();
     bindAdmin();
+    refreshProviders();
     document.addEventListener("keydown", function (e) {
       if (e.key !== "Escape") return;
       var a = $("authModal"), d = $("adminModal");
