@@ -347,11 +347,41 @@ async function callback(req: Request) {
   return page({ ok: true, title: "Verifikasi berhasil", heading: "Verifikasi berhasil!", body: rows, showBack: true });
 }
 
+async function listLinked(req: Request) {
+  if (!VERIFY_BOT_SECRET) return json({ error: "server_not_configured" }, 500);
+  const provided = req.headers.get("x-bot-secret") || "";
+  if (!safeEqual(provided, VERIFY_BOT_SECRET)) return json({ error: "forbidden" }, 403);
+
+  const body = await readJson(req);
+  const guildId = String(body?.guild_id || "").trim();
+  if (guildId !== DISCORD_GUILD_ID) return json({ error: "wrong_guild" }, 403);
+
+  const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
+  const ids: string[] = [];
+  for (let page = 0; page < 20; page++) {
+    const { data, error } = await admin
+      .from("discord_links")
+      .select("discord_id")
+      .eq("guild_id", guildId)
+      .range(page * 1000, page * 1000 + 999);
+    if (error) {
+      console.error("discord-verify: list links failed", error.message);
+      return json({ error: "list_failed" }, 500);
+    }
+    const rows = (data || []) as Array<{ discord_id: string }>;
+    for (const row of rows) ids.push(String(row.discord_id));
+    if (rows.length < 1000) break;
+  }
+  return json({ discord_ids: ids });
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method === "POST") {
     const ct = req.headers.get("content-type") || "";
     if (!ct.includes("application/json")) return json({ error: "content_type" }, 415);
+    const action = new URL(req.url).searchParams.get("action") || "";
+    if (action === "links") return listLinked(req);
     return startVerification(req);
   }
   if (req.method === "GET") return callback(req);
