@@ -40,6 +40,6 @@ window.HUB_CONFIG = {
   // CAPTCHA (Supabase -> Authentication -> Attack Protection).
   // Provider: "turnstile" atau "hcaptcha". Site key diisi dari dashboard provider;
   // secret key HANYA diisi di Supabase, jangan di file ini.
-  CAPTCHA_PROVIDER: "",
-  CAPTCHA_SITE_KEY: ""
+  CAPTCHA_PROVIDER: "turnstile",
+  CAPTCHA_SITE_KEY: "0x4AAAAAAG8SI3-mIEk7ezZH"
 };
