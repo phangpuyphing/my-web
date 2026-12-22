@@ -6,7 +6,7 @@
 <title>Loader Script — IPUY HUB</title>
 <meta name="theme-color" content="#0b0714" />
 <link rel="icon" type="image/png" href="assets/favicon.png" />
-<link rel="stylesheet" href="style.css?v=33" />
+<link rel="stylesheet" href="style.css?v=40" />
 <style>
 .unlock-wrap{position:relative;z-index:1;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:28px 18px}
 .unlock-card{width:min(100%,620px);background:var(--panel);border:1px solid var(--line-2);border-radius:22px;box-shadow:var(--shadow);overflow:hidden}
@@ -48,6 +48,7 @@
   </section>
 </main>
 
+<script src="config.js?v=16"></script>
 <script>
 (function () {
   var body = document.getElementById("unlockBody");
@@ -61,8 +62,16 @@
     errBox.hidden = false;
   }
 
-  var id = new URLSearchParams(location.search).get("id") || "";
+  var qs = new URLSearchParams(location.search);
+  var id = qs.get("id") || "";
+  var token = qs.get("t") || "";
   if (!id) { fail("ID script tidak ditemukan."); return; }
+  if (!token) {
+    fail("Link loader belum lengkap. Ambil script lewat tombol Buka Script supaya link sponsor baru dibuat.");
+    return;
+  }
+  var endpoint = String((window.HUB_CONFIG || {}).FREE_GATE_ENDPOINT || "").trim();
+  if (!endpoint) { fail("Endpoint loader gratis belum dikonfigurasi."); return; }
 
   fetch("scripts.json?v=" + Date.now(), { cache: "no-store" })
     .then(function (r) { if (!r.ok) throw new Error("gagal"); return r.json(); })
@@ -74,24 +83,32 @@
       }
       if (!s) { fail("Script tidak ada di katalog."); return; }
       if (s.paid) { fail("Script berbayar harus diambil lewat akun yang sudah login di hub."); return; }
-      var raw = s.raw || ("scripts/" + s.id + ".lua");
-      var url = new URL(raw, location.href).href;
-      var line = 'loadstring(game:HttpGet("' + url + '"))()';
-      loaderEl.textContent = line;
-      noteEl.textContent = s.name + " · v" + (s.version || "1.0.0") + " — tempel satu baris di bawah ke executor Roblox.";
-      body.hidden = false;
 
-      copyBtn.addEventListener("click", function () {
-        if (!navigator.clipboard) { copyBtn.textContent = "Clipboard tidak tersedia"; return; }
-        navigator.clipboard.writeText(line).then(function () {
-          copyBtn.textContent = "Loader disalin!";
-          setTimeout(function () { copyBtn.textContent = "Salin Loader"; }, 1600);
-        }).catch(function () {
-          copyBtn.textContent = "Gagal menyalin";
+      var loaderUrl = endpoint + "?id=" + encodeURIComponent(id) + "&t=" + encodeURIComponent(token);
+      return fetch(loaderUrl, { cache: "no-store" }).then(function (r) {
+        if (!r.ok) throw new Error("loader");
+        return r.text();
+      }).then(function (source) {
+        if (!source || !source.trim()) throw new Error("empty");
+        var line = 'loadstring(game:HttpGet("' + loaderUrl + '"))()';
+        loaderEl.textContent = line;
+        noteEl.textContent = s.name + " \u00b7 v" + (s.version || "1.0.0") + " \u2014 tempel satu baris di bawah ke executor Roblox. Link ini berlaku 30 menit; kalau basi, ambil ulang dari halaman script.";
+        body.hidden = false;
+
+        copyBtn.addEventListener("click", function () {
+          if (!navigator.clipboard) { copyBtn.textContent = "Clipboard tidak tersedia"; return; }
+          navigator.clipboard.writeText(line).then(function () {
+            copyBtn.textContent = "Loader disalin!";
+            setTimeout(function () { copyBtn.textContent = "Salin Loader"; }, 1600);
+          }).catch(function () {
+            copyBtn.textContent = "Gagal menyalin";
+          });
         });
       });
     })
-    .catch(function () { fail("Gagal memuat katalog script."); });
+    .catch(function () {
+      fail("Link loader kedaluwarsa atau sudah tidak berlaku. Ambil ulang lewat tombol Buka Script di katalog.");
+    });
 })();
 </script>
 </body>
