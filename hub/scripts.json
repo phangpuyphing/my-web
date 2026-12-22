@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-22T06:05:00Z",
+  "generated": "2026-12-22T06:20:00Z",
   "scripts": [
     {
       "id": "ipuy-bfa",
@@ -844,6 +844,51 @@
         "Hentikan lewat tombol STOP sebelum keluar map."
       ],
       "file": "ipuy-mir.lua",
+      "map": "assets/maps/ipuy-mir.svg?v=1",
+      "ugcCount": 1,
+      "ugcLabel": "Limited UGC gratis (0 Robux, stok 500)",
+      "ugcItems": [
+        "GL!T4ED"
+      ],
+      "ugcAssets": [
+        {
+          "name": "GL!T4ED",
+          "id": 92583475012497
+        }
+      ]
+    },
+    {
+      "id": "ipuy-mir-free",
+      "name": "Mir Spasibo - Auto Farm (Free)",
+      "game": "Mir Spasibo",
+      "gameUrl": "https://www.roblox.com/games/71748051263408",
+      "category": "Utility",
+      "version": "1.0.0",
+      "updated": "2026-12-22",
+      "description": "Mir Spasibo versi gratis: auto farm teleport zona 1-2 dengan sapuan 4 arah yang lebih lambat, auto deposit, dan upgrade speed/tank saja. Tanpa auto model, rebirth, anomaly, atau helper UGC.",
+      "image": "assets/thumbs/ipuy-mir.svg?v=1",
+      "paid": false,
+      "tags": [
+        "mir spasibo",
+        "auto farm",
+        "free",
+        "teleport farm"
+      ],
+      "type": "ugc",
+      "features": [
+        "Teleport farm zona 1-2 saja (zona 3-4 butuh pull tinggi, dilewati)",
+        "Sapuan 4 arah dengan jeda lebih panjang (coverage lebih kecil dari versi paid)",
+        "Auto deposit ke shute saat tank penuh",
+        "Auto upgrade speed dan tank saja",
+        "Anti-idle basic",
+        "Panel IPUY HUB 3:1, hotkey Insert, minimize bubble"
+      ],
+      "notes": [
+        "Versi dinerf dari kartu paid. Tidak ada auto beli model, auto rebirth, auto anomaly, auto locator/core/claim UGC.",
+        "Semua aksi lewat ReplicatedStorage.Core.Net (NooAction); server tetap pegang progresi dan syarat UGC.",
+        "Butuh executor dengan require module game (Real, Delta, Arceus X, dll)."
+      ],
+      "raw": "scripts/ipuy-mir-free.lua",
       "map": "assets/maps/ipuy-mir.svg?v=1",
       "ugcCount": 1,
       "ugcLabel": "Limited UGC gratis (0 Robux, stok 500)",
