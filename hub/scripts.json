@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-22T06:20:00Z",
+  "generated": "2026-12-22T06:35:00Z",
   "scripts": [
     {
       "id": "ipuy-bfa",
@@ -813,7 +813,7 @@
       "version": "1.0.0",
       "updated": "2026-12-22",
       "description": "Mir Spasibo (Мир Спасибо): teleport auto farm sapuan 360 derajat, auto deposit di shute, auto upgrade di Workshop, auto beli model, auto rebirth, auto anomaly, plus helper UGC lengkap (locator, fokus blok target, klaim). Semua lewat aksi resmi Core.Net.",
-      "image": "assets/thumbs/ipuy-mir.svg?v=1",
+      "image": "assets/thumbs/ipuy-mir.png?v=1",
       "paid": true,
       "price": 5000,
       "tags": [
@@ -866,7 +866,7 @@
       "version": "1.0.0",
       "updated": "2026-12-22",
       "description": "Mir Spasibo versi gratis: auto farm teleport zona 1-2 dengan sapuan 4 arah yang lebih lambat, auto deposit, dan upgrade speed/tank saja. Tanpa auto model, rebirth, anomaly, atau helper UGC.",
-      "image": "assets/thumbs/ipuy-mir.svg?v=1",
+      "image": "assets/thumbs/ipuy-mir.png?v=1",
       "paid": false,
       "tags": [
         "mir spasibo",
