@@ -614,6 +614,7 @@ end
 
 -- ============================================================ GUI
 local viewport = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280, 720)
+local isMobile = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 local W = 400
 local HERO_H = 112
 local INFO_H = 86
@@ -660,10 +661,36 @@ local function stroke(o, color, th)
     return s
 end
 
+local function computeScale()
+    local s = 1
+    if viewport.X < W + 24 then
+        s = math.clamp((viewport.X - 12) / W, 0.6, 1)
+    end
+    if viewport.Y < H + 20 then
+        s = math.min(s, math.clamp((viewport.Y - 12) / H, 0.6, 1))
+    end
+    return s
+end
+
 local function makeDraggable(frame, handle)
     local dragging = false
     local dragStart = nil
     local startPos = nil
+    -- Panel tetap di dalam layar walau di-drag mepet tepi (penting di layar HP).
+    local function clampCenter(px, py)
+        local sc = computeScale()
+        local halfW = (W * sc) / 2 + 4
+        local halfH = (H * sc) / 2 + 4
+        local minX, maxX = halfW, viewport.X - halfW
+        if minX > maxX then
+            minX, maxX = viewport.X / 2, viewport.X / 2
+        end
+        local minY, maxY = halfH, viewport.Y - halfH
+        if minY > maxY then
+            minY, maxY = viewport.Y / 2, viewport.Y / 2
+        end
+        return math.clamp(px, minX, maxX), math.clamp(py, minY, maxY)
+    end
     handle.InputBegan:Connect(function(input)
         if input.UserInputType == Enum.UserInputType.MouseButton1
             or input.UserInputType == Enum.UserInputType.Touch then
@@ -682,11 +709,14 @@ local function makeDraggable(frame, handle)
             and (input.UserInputType == Enum.UserInputType.MouseMovement
                 or input.UserInputType == Enum.UserInputType.Touch) then
             local delta = input.Position - dragStart
+            local baseX = viewport.X * startPos.X.Scale + startPos.X.Offset
+            local baseY = viewport.Y * startPos.Y.Scale + startPos.Y.Offset
+            local cx, cy = clampCenter(baseX + delta.X, baseY + delta.Y)
             frame.Position = UDim2.new(
                 startPos.X.Scale,
-                startPos.X.Offset + delta.X,
+                cx - viewport.X * startPos.X.Scale,
                 startPos.Y.Scale,
-                startPos.Y.Offset + delta.Y
+                cy - viewport.Y * startPos.Y.Scale
             )
         end
     end)
@@ -706,13 +736,7 @@ local function buildGui()
         ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
     }, parent)
 
-    local scale = 1
-    if viewport.X < W + 24 then
-        scale = math.clamp((viewport.X - 12) / W, 0.6, 1)
-    end
-    if viewport.Y < H + 20 then
-        scale = math.min(scale, math.clamp((viewport.Y - 12) / H, 0.6, 1))
-    end
+    local scale = computeScale()
 
     local main = mk("Frame", {
         Name = "Main",
@@ -984,7 +1008,9 @@ local function buildGui()
         BackgroundTransparency = 1,
         Position = UDim2.fromOffset(12, FOOT_TOP),
         Size = UDim2.new(1, -24, 0, 16),
-        Text = "free card  -  untuk akses penuh pakai kartu PAID  -  Insert sembunyikan",
+        Text = isMobile
+            and "free card  -  akses penuh pakai kartu PAID  -  tap F buka/tutup"
+            or "free card  -  untuk akses penuh pakai kartu PAID  -  Insert sembunyikan",
         Font = FONT,
         TextSize = 9,
         TextColor3 = COL.dim,
