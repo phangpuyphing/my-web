@@ -84,11 +84,13 @@
     });
   }
 
-  function signIn(email, pass) {
+  function signIn(email, pass, captchaToken) {
     if (!client) return Promise.resolve({ error: { message: "Supabase belum dikonfigurasi" } });
-    return client.auth.signInWithPassword({ email: email, password: pass });
+    var payload = { email: email, password: pass };
+    if (captchaToken) payload.options = { captchaToken: captchaToken };
+    return client.auth.signInWithPassword(payload);
   }
-  function signUp(email, pass, name) {
+  function signUp(email, pass, name, captchaToken) {
     if (!client) return Promise.resolve({ error: { message: "Supabase belum dikonfigurasi" } });
     var here = location.origin + location.pathname;
     var payload = {
@@ -96,6 +98,7 @@
       password: pass,
       options: { emailRedirectTo: here, data: { display_name: name || "" } }
     };
+    if (captchaToken) payload.options.captchaToken = captchaToken;
     return client.auth.signUp(payload);
   }
   function signInWithOAuth(provider) {
@@ -106,10 +109,12 @@
       options: { redirectTo: here }
     });
   }
-  function resetPassword(email) {
+  function resetPassword(email, captchaToken) {
     if (!client) return Promise.resolve({ error: { message: "Supabase belum dikonfigurasi" } });
     var here = location.origin + location.pathname;
-    return client.auth.resetPasswordForEmail(email, { redirectTo: here });
+    var opts = { redirectTo: here };
+    if (captchaToken) opts.captchaToken = captchaToken;
+    return client.auth.resetPasswordForEmail(email, opts);
   }
   function signOut() { if (client) return client.auth.signOut(); }
 
