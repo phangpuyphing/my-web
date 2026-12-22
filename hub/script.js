@@ -560,6 +560,7 @@ function openCode(s, text) {
 var adTimerHandle = null;
 
 function openScriptNow(s) {
+  if (!s || !s.paid) { if (s) startAdGate(s); return; }
   toast("Menyiapkan loader " + s.name + "…");
   var load = window.HUB_AUTH && HUB_AUTH.loaderForAsync
     ? HUB_AUTH.loaderForAsync(s)
@@ -575,75 +576,96 @@ function openScriptNow(s) {
 
 function startAdGate(s) {
   var m = $("adModal");
-  if (!m) { openScriptNow(s); return; }
+  if (!m) { toast("Modal sponsor tidak ditemukan.", "err"); return; }
   closeModal("detailModal");
   var cfg = window.HUB_CONFIG || {};
   var links = cfg.AD_LINKS || {};
   var gateLink = String(links[s.id] || "").trim();
+  var endpoint = String(cfg.FREE_GATE_ENDPOINT || "").trim();
   var btn = $("adContinue");
   var count = $("adCount");
   var textEl = document.querySelector("#adModal .ad-body p");
   var countWrap = count ? count.parentNode : null;
+  var scriptEl = $("adScript");
+  var currentLink = "";
 
-  if (gateLink) {
-    var win = window.open(gateLink, "_blank");
-    if (win) { try { win.opener = null; } catch (e) {} }
-    $("adScript").textContent = s.name + " · v" + (s.version || "1.0.0");
-    if (textEl) textEl.textContent = "Selesaikan halaman sponsor di tab baru. Setelah selesai, kamu otomatis diarahkan ke halaman loader script ini. Kalau tab sponsor tertutup, klik tombol di bawah.";
-    if (countWrap) countWrap.hidden = true;
-    btn.disabled = false;
-    btn.textContent = "Buka Ulang Sponsor";
-    btn.onclick = function () {
-      var w = window.open(gateLink, "_blank");
-      if (w) { try { w.opener = null; } catch (e) {} }
-    };
-    m.hidden = false;
-    document.body.style.overflow = "hidden";
-    clearInterval(adTimerHandle);
-    adTimerHandle = null;
-    return;
+  // Popup harus dibuka sinkron di dalam klik; fetch link baru jalan setelahnya.
+  var pendingWin = null;
+  try { pendingWin = window.open("about:blank", "_blank"); } catch (e) { pendingWin = null; }
+  if (pendingWin) {
+    try { pendingWin.opener = null; pendingWin.document.title = "Menyiapkan sponsor..."; } catch (e) {}
   }
 
-  var link = String(cfg.AD_DIRECT_LINK || "").trim();
-  if (link) {
-    var win2 = window.open(link, "_blank");
-    if (win2) { try { win2.opener = null; } catch (e) {} }
-  }
-  if (textEl) textEl.textContent = "Script gratis ini dibuka lewat dukungan iklan. Jendela sponsor sedang dibuka — tunggu sebentar. Kalau tab iklan tidak muncul, matikan popup blocker lalu klik Ambil lagi.";
-  if (countWrap) countWrap.hidden = false;
-  $("adScript").textContent = s.name + " · v" + (s.version || "1.0.0");
-  var left = Math.max(1, parseInt(cfg.AD_GATE_SECONDS, 10) || 6);
-  count.textContent = String(left);
-  btn.disabled = true;
-  btn.textContent = "Tunggu " + left + " detik";
+  if (scriptEl) scriptEl.textContent = s.name + " · v" + (s.version || "1.0.0");
+  if (countWrap) countWrap.hidden = true;
   m.hidden = false;
   document.body.style.overflow = "hidden";
   clearInterval(adTimerHandle);
-  adTimerHandle = setInterval(function () {
-    left -= 1;
-    if (left > 0) {
-      count.textContent = String(left);
-      btn.textContent = "Tunggu " + left + " detik";
-      return;
+  adTimerHandle = null;
+
+  function closePending() {
+    if (pendingWin && !pendingWin.closed) { try { pendingWin.close(); } catch (e) {} }
+    pendingWin = null;
+  }
+
+  function openGate(url, reuseWin) {
+    if (!url) return;
+    if (reuseWin && reuseWin && !reuseWin.closed) {
+      try { reuseWin.location.href = url; return; } catch (e) {}
     }
-    clearInterval(adTimerHandle);
-    adTimerHandle = null;
-    count.textContent = "0";
+    var win = window.open(url, "_blank");
+    if (win) { try { win.opener = null; } catch (e) {} }
+  }
+
+  function showGate(url) {
+    currentLink = url || "";
+    var ready = !!currentLink;
+    if (textEl) textEl.textContent = ready
+      ? "Selesaikan halaman sponsor di tab baru. Setelah selesai, kamu otomatis diarahkan ke halaman loader script ini. Link berlaku 30 menit dan berubah tiap klik."
+      : "Link sponsor gagal dibuat. Cek koneksi lalu klik Coba Lagi.";
     btn.disabled = false;
-    btn.textContent = "Ambil Loader";
-  }, 1000);
-  btn.onclick = function () {
-    if (btn.disabled) return;
-    closeModal("adModal");
-    openScriptNow(s);
-  };
+    btn.textContent = ready ? "Buka Sponsor" : "Coba Lagi";
+    btn.onclick = function () {
+      if (ready && currentLink) { openGate(currentLink, null); return; }
+      requestGate();
+    };
+  }
+
+  function requestGate() {
+    btn.disabled = true;
+    btn.textContent = "Menyiapkan link sponsor...";
+    if (textEl) textEl.textContent = "Membuat link sponsor baru untuk script ini...";
+    var fallback = gateLink || "";
+    var req = endpoint
+      ? fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: s.id })
+        }).then(function (r) {
+          if (!r.ok) throw new Error("gate " + r.status);
+          return r.json();
+        }).then(function (j) {
+          if (!j || !j.url) throw new Error("gate empty");
+          return String(j.url);
+        })
+      : Promise.reject(new Error("no endpoint"));
+    req.catch(function () { return fallback; }).then(function (url) {
+      if (!url) { closePending(); showGate(""); toast("Link sponsor belum tersedia.", "err"); return; }
+      var w = pendingWin;
+      pendingWin = null;
+      showGate(url);
+      openGate(url, w);
+    });
+  }
+
+  requestGate();
 }
 
 function openScript(id) {
   var s = findScript(id);
   if (!s) return;
   if (!hasAccess(s)) { window.open(buyLink(s), "_blank", "noopener"); return; }
-  if (!s.paid) { if (s.gate === false) { openScriptNow(s); return; } startAdGate(s); return; }
+  if (!s.paid) { startAdGate(s); return; }
   openScriptNow(s);
 }
 
