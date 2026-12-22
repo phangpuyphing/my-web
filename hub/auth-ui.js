@@ -117,6 +117,9 @@
           "expired-callback": function () { captchaState.token = ""; captchaStatus("Verifikasi kedaluwarsa, centang ulang.", true); },
           "error-callback": function () { captchaState.token = ""; clearCaptchaTimer(); captchaStatus("Verifikasi Cloudflare gagal dimuat. Matikan adblock / cek koneksi lalu muat ulang.", true); }
         });
+        setTimeout(function () {
+          if (captchaState.widgetId !== null && !captchaState.token) captchaStatus("");
+        }, 1800);
       } catch (e) { captchaState.token = ""; clearCaptchaTimer(); captchaStatus("Verifikasi Cloudflare gagal dimuat. Muat ulang halaman.", true); }
     }).catch(function () { captchaState.token = ""; clearCaptchaTimer(); captchaStatus("Script verifikasi Cloudflare gagal dimuat. Cek koneksi lalu muat ulang.", true); });
   }
