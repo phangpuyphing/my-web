@@ -39,7 +39,25 @@
   function authApi() { return window.HUB_AUTH || null; }
 
   /* ================= CAPTCHA (Turnstile / hCaptcha) ================= */
-  var captchaState = { provider: "", widgetId: null, token: "", scriptPromise: null };
+  var captchaState = { provider: "", widgetId: null, token: "", scriptPromise: null, loadTimer: null };
+
+  function captchaStatus(text, bad) {
+    var el = $("captchaStatus");
+    if (!el) return;
+    el.textContent = text || "";
+    el.className = "captcha-status" + (bad ? " bad" : "");
+  }
+  function clearCaptchaTimer() {
+    if (captchaState.loadTimer) { clearTimeout(captchaState.loadTimer); captchaState.loadTimer = null; }
+  }
+  function armCaptchaTimer() {
+    clearCaptchaTimer();
+    captchaState.loadTimer = setTimeout(function () {
+      if (!captchaState.token) {
+        captchaStatus("Verifikasi Cloudflare belum selesai dimuat. Cek koneksi / matikan adblock, lalu muat ulang halaman.", true);
+      }
+    }, 12000);
+  }
 
   function captchaCfg() {
     var CFG = window.HUB_CONFIG || {};
@@ -71,33 +89,43 @@
     });
     return captchaState.scriptPromise;
   }
-  function onCaptchaToken(t) { captchaState.token = t || ""; }
+  function onCaptchaToken(t) { captchaState.token = t || ""; if (captchaState.token) { clearCaptchaTimer(); captchaStatus(""); } }
   function renderCaptcha() {
     var box = $("captchaBox"), host = $("captchaWidget");
     var cfg = captchaCfg();
     if (!box || !host) return;
-    if (!cfg) { box.hidden = true; host.innerHTML = ""; return; }
+    if (!cfg) { box.hidden = true; host.innerHTML = ""; captchaStatus(""); return; }
     box.hidden = false;
-    if (captchaState.widgetId !== null && captchaState.provider === cfg.provider) { resetCaptcha(); return; }
+    captchaStatus("Memuat verifikasi Cloudflare...");
+    if (captchaState.widgetId !== null && captchaState.provider === cfg.provider) {
+      captchaState.token = "";
+      armCaptchaTimer();
+      var lib0 = captchaLib(cfg.provider);
+      try { if (lib0 && lib0.reset) lib0.reset(captchaState.widgetId); } catch (e) {}
+      return;
+    }
     host.innerHTML = "";
     captchaState.provider = cfg.provider;
     captchaState.token = "";
+    armCaptchaTimer();
     loadCaptchaScript(cfg).then(function (lib) {
       try {
         captchaState.widgetId = lib.render(host, {
           sitekey: cfg.siteKey,
           theme: "dark",
           callback: onCaptchaToken,
-          "expired-callback": function () { captchaState.token = ""; },
-          "error-callback": function () { captchaState.token = ""; }
+          "expired-callback": function () { captchaState.token = ""; captchaStatus("Verifikasi kedaluwarsa, centang ulang.", true); },
+          "error-callback": function () { captchaState.token = ""; clearCaptchaTimer(); captchaStatus("Verifikasi Cloudflare gagal dimuat. Matikan adblock / cek koneksi lalu muat ulang.", true); }
         });
-      } catch (e) { captchaState.token = ""; }
-    }).catch(function () { captchaState.token = ""; });
+      } catch (e) { captchaState.token = ""; clearCaptchaTimer(); captchaStatus("Verifikasi Cloudflare gagal dimuat. Muat ulang halaman.", true); }
+    }).catch(function () { captchaState.token = ""; clearCaptchaTimer(); captchaStatus("Script verifikasi Cloudflare gagal dimuat. Cek koneksi lalu muat ulang.", true); });
   }
   function resetCaptcha() {
     var cfg = captchaCfg();
     captchaState.token = "";
-    if (!cfg || captchaState.widgetId === null) return;
+    if (!cfg) return;
+    armCaptchaTimer();
+    if (captchaState.widgetId === null) return;
     var lib = captchaLib(cfg.provider);
     try { if (lib && lib.reset) lib.reset(captchaState.widgetId); } catch (e) {}
   }
@@ -293,6 +321,9 @@
     var api = authApi();
     if (!api || !api.signInWithOAuth) return;
     if (!api.configOk || !api.configOk()) { setMsg("Login belum dikonfigurasi."); return; }
+    var needCaptcha = !!captchaCfg();
+    var captchaToken = needCaptcha ? currentCaptchaToken() : "";
+    if (needCaptcha && !captchaToken) { setMsg("Selesaikan verifikasi keamanan dulu."); return; }
     setMsg("Mengalihkan ke " + label + "…", true);
     api.signInWithOAuth(provider).then(function (r) {
       if (r && r.error) setMsg(translateAuthError(r.error.message));
