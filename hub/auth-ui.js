@@ -80,6 +80,7 @@
       ? 'Sudah punya akun? <button type="button" class="link-btn" data-auth-switch="login">Masuk di sini</button>'
       : 'Belum punya akun? <button type="button" class="link-btn" data-auth-switch="register">Daftar gratis</button>';
     if ($("authPass")) $("authPass").setAttribute("autocomplete", reg ? "new-password" : "current-password");
+    if ($("regPass2")) $("regPass2").value = "";
     setMsg("");
     updateMeter();
   }
