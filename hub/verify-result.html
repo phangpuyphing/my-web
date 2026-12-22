@@ -4,6 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="robots" content="noindex" />
+<meta name="referrer" content="no-referrer" />
 <title>Verifikasi Roblox &middot; IPUY HUB</title>
 <style>
   :root { color-scheme: dark; }
@@ -37,7 +38,7 @@
     <h1 id="heading">Verifikasi Roblox</h1>
     <p id="message" hidden></p>
     <div class="panel" id="rows" hidden></div>
-    <a class="btn" id="back" href="https://discord.com/channels/1583463050143342614/1583525189071806524" hidden>Kembali ke Discord</a>
+    <a class="btn" id="back" href="https://discord.com/channels/1583463050143342614/1583525189071806524" rel="noreferrer" hidden>Kembali ke Discord</a>
     <div class="foot">IPUY HUB &middot; Verifikasi Roblox</div>
   </main>
 <script>
@@ -82,6 +83,11 @@
   }
 
   document.getElementById("back").hidden = !back;
+
+  // ID akun sudah dirender ke DOM; bersihin query dari address bar & history.
+  if (location.search) {
+    try { history.replaceState(null, "", location.pathname); } catch (e) { /* ignore */ }
+  }
 })();
 </script>
 </body>
