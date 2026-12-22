@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Kebijakan Privasi — IPUY HUB</title>
+<meta name="description" content="Kebijakan privasi IPUY HUB: data apa yang dikumpulkan, untuk apa, dan bagaimana disimpan." />
+<link rel="icon" href="assets/ipuy-hub-logo.png" />
+<style>
+  :root{
+    --bg:#14040f; --card:#26061a; --line:rgba(255,120,190,.22);
+    --text:#fff6fa; --dim:#d6a8c4; --pink:#ff4fa3;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; min-height:100vh; background:
+      radial-gradient(900px 600px at 15% -10%, rgba(255,79,163,.18), transparent 60%),
+      radial-gradient(700px 500px at 95% 10%, rgba(126,60,255,.18), transparent 60%),
+      var(--bg);
+    color:var(--text);
+    font:16px/1.7 "Segoe UI",system-ui,-apple-system,sans-serif;
+    padding:40px 20px 80px;
+  }
+  .wrap{max-width:760px;margin:0 auto}
+  .brand{display:flex;align-items:center;gap:12px;margin-bottom:26px}
+  .brand img{width:56px;height:56px;object-fit:contain}
+  .brand b{font-size:19px;letter-spacing:.4px}
+  h1{font-size:30px;line-height:1.25;margin:0 0 6px}
+  .sub{color:var(--dim);margin:0 0 28px;font-size:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px 24px;margin-bottom:16px}
+  h2{font-size:17px;margin:0 0 10px;color:var(--pink)}
+  p,li{color:#f3e2ec}
+  ul{margin:8px 0 0;padding-left:20px}
+  li{margin:6px 0}
+  a{color:var(--pink)}
+  .foot{color:var(--dim);font-size:13px;margin-top:26px}
+  .back{display:inline-block;margin-bottom:18px;color:var(--dim);text-decoration:none;font-size:14px}
+  .back:hover{color:var(--pink)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="./">← Kembali ke IPUY HUB</a>
+  <div class="brand">
+    <img src="assets/ipuy-hub-logo.png" alt="IPUY HUB" />
+    <b>IPUY HUB</b>
+  </div>
+
+  <h1>Kebijakan Privasi</h1>
+  <p class="sub">Berlaku sejak 22 Desember 2026</p>
+
+  <div class="card">
+    <h2>1. Data yang kami simpan</h2>
+    <ul>
+      <li><b>Email</b> — dipakai sebagai identitas akun dan untuk masuk.</li>
+      <li><b>Nama panggilan</b> — ditampilkan di halaman akun.</li>
+      <li><b>Status akses</b> — daftar script yang sudah kamu beli atau dapatkan.</li>
+      <li><b>Waktu masuk terakhir</b> — untuk menjaga sesi login tetap aman.</li>
+    </ul>
+    <p>Kami tidak menyimpan password dalam bentuk terbaca. Password di-hash oleh penyedia autentikasi (Supabase).</p>
+  </div>
+
+  <div class="card">
+    <h2>2. Login lewat Google atau Discord</h2>
+    <p>Kalau kamu memilih masuk lewat Google atau Discord, kami hanya menerima email, nama tampilan, dan ID akun dari penyedia tersebut. Kami tidak mendapat akses ke pesan, kontak, atau data lain di akun itu.</p>
+  </div>
+
+  <div class="card">
+    <h2>3. Untuk apa datanya dipakai</h2>
+    <ul>
+      <li>Menentukan script mana yang boleh kamu buka.</li>
+      <li>Menampilkan riwayat pembelian dan status akses.</li>
+      <li>Mencegah penyalahgunaan akses dan duplikasi akun.</li>
+    </ul>
+    <p>Data tidak dijual, tidak disewakan, dan tidak dibagikan ke pihak ketiga untuk iklan.</p>
+  </div>
+
+  <div class="card">
+    <h2>4. Di mana data disimpan</h2>
+    <p>Data akun disimpan di Supabase (PostgreSQL) dan diakses lewat koneksi terenkripsi HTTPS. Situs hub ini sendiri di-hosting sebagai halaman statis di GitHub Pages, yang tidak menyimpan data akun.</p>
+  </div>
+
+  <div class="card">
+    <h2>5. Cookie dan penyimpanan lokal</h2>
+    <p>Kami memakai penyimpanan lokal browser hanya untuk menyimpan sesi login (token akses) supaya kamu tidak perlu masuk ulang setiap membuka halaman. Tidak ada cookie iklan atau pelacak pihak ketiga.</p>
+  </div>
+
+  <div class="card">
+    <h2>6. Menghapus akun</h2>
+    <p>Kamu bisa meminta penghapusan akun beserta data akses yang tersimpan kapan saja lewat Discord atau WhatsApp yang tertera di halaman utama. Permintaan diproses maksimal 7 hari kerja.</p>
+  </div>
+
+  <div class="card">
+    <h2>7. Perubahan kebijakan</h2>
+    <p>Kalau ada perubahan pada kebijakan ini, versi terbaru akan dipublikasikan di halaman ini dengan tanggal berlaku yang diperbarui.</p>
+  </div>
+
+  <div class="card">
+    <h2>8. Kontak</h2>
+    <p>Pertanyaan soal privasi: <a href="https://discord.gg/9x2dPjQn" target="_blank" rel="noopener">Discord IPUY HUB</a> atau WhatsApp <a href="https://wa.me/6285640935762" target="_blank" rel="noopener">+62 856-4093-5762</a>.</p>
+  </div>
+
+  <p class="foot">IPUY HUB — satu akun untuk semua script.</p>
+</div>
+</body>
+</html>
