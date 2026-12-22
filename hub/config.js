@@ -27,7 +27,8 @@ window.HUB_CONFIG = {
     "ipuy-giftsplosion": "https://loot-link.com/s?FMcB6RkW",
     "ipuy-nba-event": "https://lootdest.org/s?OyUePzDm",
     "ipuy-pixelblade": "https://lootdest.org/s?Yfx49oGC",
-    "ipuy-mir-free": "https://loot-link.com/s?iD2KuJha"
+    "ipuy-mir-free": "https://loot-link.com/s?iD2KuJha",
+    "ipuy-wonder-chase": "https://loot-link.com/s?kF2UgscT"
   },
 
   // Opsional: URL worker publik untuk cek stok UGC Roblox.
