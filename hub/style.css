@@ -491,3 +491,9 @@ html::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,#ff74c6,#a
 .pager-nav{padding:0 14px}
 .pager-dots{color:rgba(255,255,255,.5);padding:0 2px;user-select:none}
 @media(max-width:520px){.pager-nav{padding:0 10px;font-size:.78rem}.pager-btn{min-width:34px;height:34px}}
+
+/* admin user pagination */
+.admin-pager{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin-top:14px;font-size:.8rem;color:var(--muted)}
+.admin-pager[hidden]{display:none}
+.admin-pager .btn-sm{padding:6px 12px;font-size:.78rem}
+.admin-pager .btn:disabled{opacity:.4;cursor:not-allowed}
