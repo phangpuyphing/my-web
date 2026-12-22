@@ -38,6 +38,95 @@
   }
   function authApi() { return window.HUB_AUTH || null; }
 
+  /* ================= CAPTCHA (Turnstile / hCaptcha) ================= */
+  var captchaState = { provider: "", widgetId: null, token: "", scriptPromise: null };
+
+  function captchaCfg() {
+    var CFG = window.HUB_CONFIG || {};
+    var provider = String(CFG.CAPTCHA_PROVIDER || "").toLowerCase();
+    var siteKey = String(CFG.CAPTCHA_SITE_KEY || "");
+    if ((provider !== "turnstile" && provider !== "hcaptcha") || !siteKey) return null;
+    return { provider: provider, siteKey: siteKey };
+  }
+  function captchaLib(provider) {
+    return window[provider === "turnstile" ? "turnstile" : "hcaptcha"] || null;
+  }
+  function loadCaptchaScript(cfg) {
+    if (captchaState.scriptPromise) return captchaState.scriptPromise;
+    captchaState.scriptPromise = new Promise(function (resolve, reject) {
+      var src = cfg.provider === "turnstile"
+        ? "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
+        : "https://js.hcaptcha.com/1/api.js?render=explicit";
+      var s = document.createElement("script");
+      s.src = src;
+      s.async = true;
+      s.defer = true;
+      s.onload = function () {
+        var lib = captchaLib(cfg.provider);
+        if (lib && lib.render) resolve(lib);
+        else { captchaState.scriptPromise = null; reject(new Error("captcha lib missing")); }
+      };
+      s.onerror = function () { captchaState.scriptPromise = null; reject(new Error("captcha script failed")); };
+      document.head.appendChild(s);
+    });
+    return captchaState.scriptPromise;
+  }
+  function onCaptchaToken(t) { captchaState.token = t || ""; }
+  function renderCaptcha() {
+    var box = $("captchaBox"), host = $("captchaWidget");
+    var cfg = captchaCfg();
+    if (!box || !host) return;
+    if (!cfg) { box.hidden = true; host.innerHTML = ""; return; }
+    box.hidden = false;
+    if (captchaState.widgetId !== null && captchaState.provider === cfg.provider) { resetCaptcha(); return; }
+    host.innerHTML = "";
+    captchaState.provider = cfg.provider;
+    captchaState.token = "";
+    loadCaptchaScript(cfg).then(function (lib) {
+      try {
+        captchaState.widgetId = lib.render(host, {
+          sitekey: cfg.siteKey,
+          theme: "dark",
+          callback: onCaptchaToken,
+          "expired-callback": function () { captchaState.token = ""; },
+          "error-callback": function () { captchaState.token = ""; }
+        });
+      } catch (e) { captchaState.token = ""; }
+    }).catch(function () { captchaState.token = ""; });
+  }
+  function resetCaptcha() {
+    var cfg = captchaCfg();
+    captchaState.token = "";
+    if (!cfg || captchaState.widgetId === null) return;
+    var lib = captchaLib(cfg.provider);
+    try { if (lib && lib.reset) lib.reset(captchaState.widgetId); } catch (e) {}
+  }
+  function currentCaptchaToken() {
+    var cfg = captchaCfg();
+    if (!cfg) return "";
+    if (captchaState.token) return captchaState.token;
+    var lib = captchaLib(cfg.provider);
+    try {
+      if (lib && lib.getResponse && captchaState.widgetId !== null) {
+        captchaState.token = lib.getResponse(captchaState.widgetId) || "";
+      }
+    } catch (e) {}
+    return captchaState.token;
+  }
+
+  /* Password policy untuk pendaftaran baru. */
+  var COMMON_PASSWORDS = {
+    "password": 1, "password1": 1, "password123": 1, "12345678": 1, "123456789": 1,
+    "1234567890": 1, "qwerty123": 1, "qwertyui": 1, "iloveyou": 1, "admin123": 1,
+    "welcome1": 1, "abc12345": 1, "letmein1": 1, "ipuyhub1": 1, "rahasia123": 1
+  };
+  function passwordProblem(pass) {
+    if (pass.length < 8) return "Password minimal 8 karakter.";
+    if (!/[A-Za-z]/.test(pass) || !/\d/.test(pass)) return "Password harus kombinasi huruf dan angka.";
+    if (COMMON_PASSWORDS[String(pass).toLowerCase()]) return "Password terlalu mudah ditebak.";
+    return "";
+  }
+
   function setMsg(t, ok) {
     var m = $("authMsg");
     if (!m) return;
@@ -54,6 +143,7 @@
     if (!m) return;
     m.hidden = false;
     document.body.style.overflow = "hidden";
+    renderCaptcha();
     setTimeout(function () { if ($("authEmail")) $("authEmail").focus(); }, 60);
   }
 
@@ -61,6 +151,7 @@
     var m = $("authModal");
     if (m) m.hidden = true;
     if (!document.querySelector(".modal:not([hidden])")) document.body.style.overflow = "";
+    resetCaptcha();
     setMsg("");
   }
 
@@ -90,10 +181,10 @@
   function passScore(v) {
     if (!v) return 0;
     var s = 0;
-    if (v.length >= 6) s++;
-    if (v.length >= 10) s++;
+    if (v.length >= 8) s++;
+    if (v.length >= 12) s++;
     if (/[A-Z]/.test(v) && /[a-z]/.test(v)) s++;
-    if (/\d/.test(v) || /[^A-Za-z0-9]/.test(v)) s++;
+    if (/\d/.test(v) && /[^A-Za-z0-9]/.test(v)) s++;
     return Math.min(s, 4);
   }
 
@@ -112,6 +203,7 @@
     if (m.indexOf("already registered") !== -1 || m.indexOf("already been registered") !== -1) return "Email ini sudah terdaftar. Coba masuk.";
     if (m.indexOf("password") !== -1 && m.indexOf("6") !== -1) return "Password minimal 6 karakter.";
     if (m.indexOf("rate") !== -1 || m.indexOf("too many") !== -1) return "Terlalu banyak percobaan. Tunggu sebentar.";
+    if (m.indexOf("captcha") !== -1) return "Verifikasi keamanan gagal. Muat ulang halaman lalu coba lagi.";
     if (m.indexOf("provider") !== -1 && m.indexOf("not enabled") !== -1) return "Login provider ini belum diaktifkan di Supabase.";
     if (m.indexOf("confirmation email") !== -1 || m.indexOf("sending") !== -1) return "Gagal kirim email konfirmasi (SMTP belum diatur). Hubungi admin.";
     if (m.indexOf("redirect") !== -1 && m.indexOf("not allowed") !== -1) return "URL hub belum masuk daftar redirect Supabase.";
@@ -151,8 +243,17 @@
 
     if (!api || !api.configOk || !api.configOk()) { setMsg("Login belum dikonfigurasi."); return; }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setMsg("Format email belum benar."); return; }
-    if (pass.length < 6) { setMsg("Password minimal 6 karakter."); return; }
-    if (authMode === "register" && pass !== pass2) { setMsg("Ulangi password belum sama."); return; }
+    if (authMode === "register") {
+      var problem = passwordProblem(pass);
+      if (problem) { setMsg(problem); return; }
+      if (pass !== pass2) { setMsg("Ulangi password belum sama."); return; }
+    } else if (pass.length < 6) {
+      setMsg("Password minimal 6 karakter.");
+      return;
+    }
+    var needCaptcha = !!captchaCfg();
+    var captchaToken = needCaptcha ? currentCaptchaToken() : "";
+    if (needCaptcha && !captchaToken) { setMsg("Selesaikan verifikasi keamanan dulu."); return; }
 
     function busy(on) {
       if (!submit) return;
@@ -163,8 +264,9 @@
     setMsg("");
 
     if (authMode === "register") {
-      api.signUp(email, pass, name).then(function (r) {
+      api.signUp(email, pass, name, captchaToken).then(function (r) {
         busy(false);
+        resetCaptcha();
         if (r && r.error) { setMsg(translateAuthError(r.error.message)); return; }
         if (r && r.data && r.data.session) {
           setMsg("Akun dibuat. Selamat datang!", true);
@@ -175,14 +277,15 @@
           if ($("authEmail")) $("authEmail").value = email;
           setMsg("Akun dibuat. Cek email untuk konfirmasi, lalu masuk.", true);
         }
-      }).catch(function (err) { busy(false); setMsg(translateAuthError(err && err.message)); });
+      }).catch(function (err) { busy(false); resetCaptcha(); setMsg(translateAuthError(err && err.message)); });
     } else {
-      api.signIn(email, pass).then(function (r) {
+      api.signIn(email, pass, captchaToken).then(function (r) {
         busy(false);
+        resetCaptcha();
         if (r && r.error) { setMsg(translateAuthError(r.error.message)); return; }
         setMsg("Berhasil masuk. Mengalihkan…", true);
         setTimeout(closeAuth, 450);
-      }).catch(function (err) { busy(false); setMsg(translateAuthError(err && err.message)); });
+      }).catch(function (err) { busy(false); resetCaptcha(); setMsg(translateAuthError(err && err.message)); });
     }
   }
 
@@ -201,10 +304,14 @@
     var email = ($("authEmail") ? $("authEmail").value : "").trim();
     if (!api || !api.resetPassword) return;
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setMsg("Isi email dulu, lalu tekan Lupa password."); return; }
-    api.resetPassword(email).then(function (r) {
+    var needCaptcha = !!captchaCfg();
+    var captchaToken = needCaptcha ? currentCaptchaToken() : "";
+    if (needCaptcha && !captchaToken) { setMsg("Selesaikan verifikasi keamanan dulu."); return; }
+    api.resetPassword(email, captchaToken).then(function (r) {
+      resetCaptcha();
       if (r && r.error) { setMsg(translateAuthError(r.error.message)); return; }
       setMsg("Link reset password sudah dikirim ke email kamu.", true);
-    }).catch(function (err) { setMsg(translateAuthError(err && err.message)); });
+    }).catch(function (err) { resetCaptcha(); setMsg(translateAuthError(err && err.message)); });
   }
 
   /* ================= ADMIN PANEL ================= */
