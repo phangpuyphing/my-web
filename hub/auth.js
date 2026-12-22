@@ -289,7 +289,22 @@
 
   function listUsers() {
     if (!client) return Promise.resolve({ data: [] });
-    return client.from("profiles").select("id,email,is_admin,is_vip,created_at").order("created_at", { ascending: false }).limit(500);
+    var PAGE = 1000;
+    var CAP = 10000;
+    var rows = [];
+    function next(offset) {
+      return Promise.resolve(client.from("profiles")
+        .select("id,email,is_admin,is_vip,created_at")
+        .order("created_at", { ascending: false })
+        .range(offset, offset + PAGE - 1)).then(function (r) {
+          if (r && r.error) return { data: rows, error: r.error };
+          var batch = Array.isArray(r && r.data) ? r.data : [];
+          rows = rows.concat(batch);
+          if (batch.length < PAGE || rows.length >= CAP) return { data: rows };
+          return next(rows.length);
+        });
+    }
+    return next(0);
   }
   function setVip(userId, enabled) {
     if (!client) return Promise.resolve({ error: { message: "Supabase belum dikonfigurasi" } });
