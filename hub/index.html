@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="id">
 <head>
 <meta charset="UTF-8" />
@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0b0714" /><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" /><meta http-equiv="Pragma" content="no-cache" /><meta http-equiv="Expires" content="0" />
 <link rel="icon" type="image/png" href="assets/favicon.png" />
 <link rel="preload" href="assets/fonts/Poppins-ExtraBold.ttf" as="font" type="font/ttf" crossorigin />
-<link rel="stylesheet" href="style.css?v=37" />
+<link rel="stylesheet" href="style.css?v=38" />
 </head>
 <body>
 <div class="bg" aria-hidden="true"></div>
@@ -359,6 +359,11 @@
               <tbody id="userList"><tr><td colspan="5" class="muted">Memuat penggunaâ€¦</td></tr></tbody>
             </table>
           </div>
+          <div class="admin-pager" id="userPager" hidden>
+            <button class="btn btn-ghost btn-sm" type="button" id="userPrev">‹ Sebelumnya</button>
+            <span id="userPageInfo"></span>
+            <button class="btn btn-ghost btn-sm" type="button" id="userNext">Berikutnya ›</button>
+          </div>
         </section>
 
         <section class="admin-panel" id="panel-access">
@@ -436,8 +441,8 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js?v=12"></script>
-<script src="auth.js?v=14"></script>
-<script src="auth-ui.js?v=28"></script>
+<script src="auth.js?v=15"></script>
+<script src="auth-ui.js?v=29"></script>
 <script src="script.js?v=36"></script>
 </body>
 </html>
