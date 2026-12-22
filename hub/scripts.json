@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-22T04:45:00Z",
+  "generated": "2026-12-22T05:52:00Z",
   "scripts": [
     {
       "id": "ipuy-bfa",
@@ -900,7 +900,8 @@
           "name": "GL!T4ED",
           "id": 92583475012497
         }
-      ]
+      ],
+      "gate": false
     },
     {
       "id": "ipuy-giftsplosion",

@@ -643,7 +643,7 @@ function openScript(id) {
   var s = findScript(id);
   if (!s) return;
   if (!hasAccess(s)) { window.open(buyLink(s), "_blank", "noopener"); return; }
-  if (!s.paid) { startAdGate(s); return; }
+  if (!s.paid) { if (s.gate === false) { openScriptNow(s); return; } startAdGate(s); return; }
   openScriptNow(s);
 }
 
