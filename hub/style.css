@@ -261,6 +261,8 @@ html::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,#ff74c6,#a
 .oauth-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .btn-oauth{background:rgba(255,255,255,.05);border-color:var(--line-2);color:var(--text);padding:11px 14px}
 .btn-oauth:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.32)}
+.btn-oauth:disabled,.btn-oauth.is-off{opacity:.38;cursor:not-allowed;filter:grayscale(.6)}
+.btn-oauth:disabled:hover,.btn-oauth.is-off:hover{background:rgba(255,255,255,.05);border-color:var(--line-2)}
 .divider{display:flex;align-items:center;gap:12px;margin:18px 0;color:#7e729e;font-size:.74rem;font-weight:600;letter-spacing:.4px}
 .divider::before,.divider::after{content:"";flex:1;height:1px;background:var(--line)}
 .field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
