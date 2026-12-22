@@ -35,5 +35,11 @@ window.HUB_CONFIG = {
   STOCK_ENDPOINT: "",
 
   // Bucket private di Supabase Storage tempat script berbayar disimpan
-  PAID_BUCKET: "paid-scripts"
+  PAID_BUCKET: "paid-scripts",
+
+  // CAPTCHA (Supabase -> Authentication -> Attack Protection).
+  // Provider: "turnstile" atau "hcaptcha". Site key diisi dari dashboard provider;
+  // secret key HANYA diisi di Supabase, jangan di file ini.
+  CAPTCHA_PROVIDER: "",
+  CAPTCHA_SITE_KEY: ""
 };
