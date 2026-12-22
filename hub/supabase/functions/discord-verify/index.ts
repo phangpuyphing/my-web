@@ -15,6 +15,10 @@ const DISCORD_VERIFY_ROLE_ID = Deno.env.get("DISCORD_VERIFY_ROLE_ID") || "158347
 const DISCORD_VERIFY_CHANNEL_ID = Deno.env.get("DISCORD_VERIFY_CHANNEL_ID") || "1583525189071806524";
 
 const VERIFY_BOT_SECRET = Deno.env.get("VERIFY_BOT_SECRET") || "";
+// Supabase gateway memaksa respons HTML dari functions jadi text/plain, jadi
+// halaman hasil dirender oleh static page di GitHub Pages (text/html asli).
+const VERIFY_RESULT_URL = Deno.env.get("VERIFY_RESULT_URL") ||
+  "https://phangpuyphing.github.io/my-web/hub/verify-result.html";
 const STATE_TTL_MS = 10 * 60 * 1000;
 
 const cors = {
@@ -46,77 +50,33 @@ function randomState() {
   return Array.from(bytes).map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-function esc(value: unknown) {
-  return String(value ?? "").replace(/[&<>"']/g, (ch) => {
-    switch (ch) {
-      case "&": return "&amp;";
-      case "<": return "&lt;";
-      case ">": return "&gt;";
-      case "\"": return "&quot;";
-      default: return "&#39;";
-    }
-  });
-}
-
-function page(opts: { ok: boolean; title: string; heading: string; body: string; showBack?: boolean }) {
-  const accent = opts.ok ? "#4ade80" : "#ff3d9a";
-  const badge = opts.ok ? "✅" : "⚠️";
-  const channelUrl = `https://discord.com/channels/${DISCORD_GUILD_ID}/${DISCORD_VERIFY_CHANNEL_ID}`;
-  const html = `<!doctype html>
-<html lang="id">
-<head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="robots" content="noindex" />
-<title>${esc(opts.title)} · IPUY HUB</title>
-<style>
-  :root { color-scheme: dark; }
-  * { box-sizing: border-box; }
-  body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px;
-    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-    background: radial-gradient(60% 50% at 20% 0%, rgba(255,61,154,.22), transparent 70%),
-                radial-gradient(50% 45% at 90% 10%, rgba(139,107,255,.20), transparent 70%),
-                #0b0714; color: #f5f1ff; }
-  .card { width: min(560px, 100%); background: rgba(20,13,32,.92); border: 1px solid rgba(255,255,255,.10);
-    border-radius: 22px; padding: 30px 28px; box-shadow: 0 24px 80px rgba(0,0,0,.45); }
-  .badge { font-size: 38px; line-height: 1; margin-bottom: 14px; }
-  h1 { margin: 0 0 10px; font-size: 24px; letter-spacing: -.02em; }
-  p { margin: 0 0 12px; color: #c9bfd9; line-height: 1.6; font-size: 14.5px; }
-  .accent { color: ${accent}; }
-  .panel { margin: 16px 0; padding: 14px 16px; border-radius: 14px;
-    background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); }
-  .row { display: flex; justify-content: space-between; gap: 14px; padding: 6px 0; font-size: 13.5px; }
-  .row span:first-child { color: #9a8fb0; }
-  .row span:last-child { font-weight: 600; word-break: break-all; text-align: right; }
-  a.btn { display: inline-flex; align-items: center; justify-content: center; margin-top: 10px;
-    width: 100%; padding: 13px 16px; border-radius: 14px; font-weight: 700; font-size: 14.5px;
-    color: #1a0620; text-decoration: none; background: linear-gradient(90deg, #ff4fa8, #ff7ac8); }
-  .foot { margin-top: 16px; font-size: 12px; color: #8b7fa3; }
-</style>
-</head>
-<body>
-  <main class="card">
-    <div class="badge">${badge}</div>
-    <h1>${esc(opts.heading)}</h1>
-    ${opts.body}
-    ${opts.showBack ? `<a class="btn" href="${channelUrl}">Kembali ke Discord</a>` : ""}
-    <div class="foot">IPUY HUB · Verifikasi Roblox</div>
-  </main>
-</body>
-</html>`;
-  return new Response(html, {
-    status: 200,
+function page(opts: {
+  ok: boolean;
+  title: string;
+  heading: string;
+  message?: string;
+  rows?: Array<[string, string]>;
+  showBack?: boolean;
+}) {
+  const q = new URLSearchParams();
+  q.set("status", opts.ok ? "ok" : "fail");
+  q.set("title", opts.title);
+  q.set("heading", opts.heading);
+  if (opts.message) q.set("message", opts.message);
+  if (opts.rows && opts.rows.length) q.set("rows", JSON.stringify(opts.rows));
+  if (opts.showBack) q.set("back", "1");
+  return new Response(null, {
+    status: 302,
     headers: {
-      "Content-Type": "text/html; charset=utf-8",
+      Location: `${VERIFY_RESULT_URL}?${q.toString()}`,
       "Cache-Control": "no-store",
       "Referrer-Policy": "no-referrer",
-      "X-Content-Type-Options": "nosniff",
     },
   });
 }
 
 function failPage(title: string, heading: string, body: string, showBack = true) {
-  return page({ ok: false, title, heading, body: `<p class="accent">${esc(body)}</p>`, showBack });
+  return page({ ok: false, title, heading, message: body, showBack });
 }
 
 async function readJson(req: Request) {
@@ -317,6 +277,7 @@ async function callback(req: Request) {
         headers: {
           Authorization: `Bot ${DISCORD_BOT_TOKEN}`,
           "X-Audit-Log-Reason": "Roblox verification",
+          "Content-Type": "application/json",
         },
         signal: AbortSignal.timeout(12000),
       },
@@ -336,15 +297,20 @@ async function callback(req: Request) {
     );
   }
 
-  const rows = `
-    <div class="panel">
-      <div class="row"><span>Akun Roblox</span><span>@${esc(robloxUsername)}</span></div>
-      <div class="row"><span>Nama tampilan</span><span>${esc(robloxDisplay)}</span></div>
-      <div class="row"><span>Roblox ID</span><span>${esc(robloxId)}</span></div>
-      <div class="row"><span>Discord ID</span><span>${esc(discordId)}</span></div>
-    </div>
-    <p>Role <strong>✅ Verified</strong> sudah diberikan. Akses channel publik, info hub, support, dan voice sekarang terbuka.</p>`;
-  return page({ ok: true, title: "Verifikasi berhasil", heading: "Verifikasi berhasil!", body: rows, showBack: true });
+  const rows: Array<[string, string]> = [
+    ["Akun Roblox", `@${robloxUsername}`],
+    ["Nama tampilan", robloxDisplay],
+    ["Roblox ID", robloxId],
+    ["Discord ID", discordId],
+  ];
+  return page({
+    ok: true,
+    title: "Verifikasi berhasil",
+    heading: "Verifikasi berhasil!",
+    message: "Role \u2705 Verified sudah diberikan. Akses channel publik, info hub, support, dan voice sekarang terbuka.",
+    rows,
+    showBack: true,
+  });
 }
 
 async function listLinked(req: Request) {
@@ -358,12 +324,12 @@ async function listLinked(req: Request) {
 
   const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
   const ids: string[] = [];
-  for (let page = 0; page < 20; page++) {
+  for (let batch = 0; batch < 20; batch++) {
     const { data, error } = await admin
       .from("discord_links")
       .select("discord_id")
       .eq("guild_id", guildId)
-      .range(page * 1000, page * 1000 + 999);
+      .range(batch * 1000, batch * 1000 + 999);
     if (error) {
       console.error("discord-verify: list links failed", error.message);
       return json({ error: "list_failed" }, 500);
