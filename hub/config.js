@@ -31,6 +31,9 @@ window.HUB_CONFIG = {
     "ipuy-wonder-chase": "https://loot-link.com/s?kF2UgscT"
   },
 
+  // Edge Function yang bikin link LootLabs baru (anti-bypass) tiap klik + loader tervalidasi.
+  FREE_GATE_ENDPOINT: "https://abmwxstlvuccuzamsfqp.supabase.co/functions/v1/free-gate",
+
   // Opsional: URL worker publik untuk cek stok UGC Roblox.
   // Kalau kosong, situs memakai proxy publik baca-saja.
   STOCK_ENDPOINT: "",
