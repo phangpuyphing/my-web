@@ -497,3 +497,7 @@ html::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,#ff74c6,#a
 .admin-pager[hidden]{display:none}
 .admin-pager .btn-sm{padding:6px 12px;font-size:.78rem}
 .admin-pager .btn:disabled{opacity:.4;cursor:not-allowed}
+/* auth captcha */
+.captcha-box{display:flex;justify-content:center;margin:2px 0 12px;min-height:65px}
+.captcha-box[hidden]{display:none}
+.captcha-box iframe{max-width:100%}
