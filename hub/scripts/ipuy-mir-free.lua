@@ -42,6 +42,9 @@ local CFG = {
     PostWait = 0.35,
     CellPause = 0.35,
     MinFireGap = 0.16,
+    SuctionRefresh = 0.32,
+    FarmPasses = 2,
+    PassMinGain = 1,
     MaxZone = 2,
     UpgradeFields = { "speed", "tank" },
     HitKey = Enum.KeyCode.Insert,
@@ -128,6 +131,37 @@ local S = {
     conns = {},
 }
 genv.IPUY_MIR_SPASIBO_FREE = S
+
+-- ==== sinkron blok mati dari instance klien (kalau script di-reload di tengah sesi)
+local function hydrateDead()
+    local added = 0
+    pcall(function()
+        local conns = getconnections(game:GetService("RunService").RenderStepped)
+        if type(conns) ~= "table" then
+            return
+        end
+        for _, c in ipairs(conns) do
+            local fn = c.Function
+            if type(fn) == "function" then
+                local ups = debug.getupvalues(fn)
+                if type(ups) == "table" then
+                    for _, v in ipairs(ups) do
+                        if type(v) == "table" and rawget(v, "suctionRows") ~= nil and type(v.dead) == "table" then
+                            for id, isDead in pairs(v.dead) do
+                                if isDead and not S.dead[id] then
+                                    S.dead[id] = true
+                                    added = added + 1
+                                end
+                            end
+                            return
+                        end
+                    end
+                end
+            end
+        end
+    end)
+    return added
+end
 
 local MAX_LOG = 50
 S.logs = {}
@@ -293,6 +327,7 @@ local function buildCells(st)
 end
 
 local function rebuildQueue()
+    hydrateDead()
     S.forceRebuild = false
     local st = S.state
     if not st then
@@ -435,6 +470,8 @@ local function doUpgrades()
 end
 
 local function sweep4(hrp, x, y, z)
+    -- Server mematikan suction sendiri setelah ~1 detik; kirim ulang selama menyapu.
+    local nextFire = 0
     local steps = CFG.RotSteps
     for i = 0, steps - 1 do
         if not S.running then
@@ -446,6 +483,11 @@ local function sweep4(hrp, x, y, z)
         end)
         if not ok then
             return
+        end
+        if os.clock() >= nextFire then
+            fire("suction", true)
+            S.suctionOn = true
+            nextFire = os.clock() + CFG.SuctionRefresh
         end
         task.wait(CFG.RotStepTime)
     end
@@ -465,17 +507,31 @@ local function farmCell(c, st)
         S.suctionOn = true
     end
     task.wait(CFG.SettleTime)
-    sweep4(hrp, c.x, CFG.TeleportY, c.z)
-    task.wait(CFG.PostWait)
-    task.wait(CFG.CellPause)
-    local st2 = S.state or st
-    local gained = (tonumber(st2.cleaned) or before) - before
+    local maxPass = math.max(1, tonumber(CFG.FarmPasses) or 2)
+    local minGain = math.max(1, tonumber(CFG.PassMinGain) or 1)
+    local passes = 0
+    local gained = 0
+    repeat
+        passes = passes + 1
+        local passBefore = tonumber((S.state or st).cleaned) or before
+        sweep4(hrp, c.x, CFG.TeleportY, c.z)
+        task.wait(CFG.PostWait)
+        local now = tonumber((S.state or st).cleaned) or passBefore
+        local passGain = now - passBefore
+        gained = now - before
+        if passGain < minGain then
+            break
+        end
+    until passes >= maxPass or not S.running
     if gained < 0 then
         gained = 0
     end
+    task.wait(CFG.CellPause)
     S.stats.cells = S.stats.cells + 1
     S.stats.blocks = S.stats.blocks + gained
+    S.cellYield = gained
     S.cellDone[c.key] = true
+    return gained
 end
 
 local function loop()
@@ -485,6 +541,10 @@ local function loop()
     S.forceRebuild = true
     S.queue = {}
     S.qi = 1
+    local synced = hydrateDead()
+    if synced > 0 then
+        log("sinkron blok mati: " .. synced)
+    end
     statusText("mulai: ambil state game...")
     if not S.state then
         refreshState()
@@ -511,10 +571,6 @@ local function loop()
                 local c = nextCell()
                 if c then
                     statusText(string.format("farm Zona %d  -  sel %d/%d", c.zone, S.qi - 1, #S.queue))
-                    if S.suctionOn then
-                        fire("suction", false)
-                        S.suctionOn = false
-                    end
                     farmCell(c, st)
                 else
                     task.wait(0.5)
