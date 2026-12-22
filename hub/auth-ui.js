@@ -7,6 +7,8 @@
   var selectedUserId = "";
   var adminLoaded = false;
   var adminTab = "overview";
+  var userPage = 1;
+  var USER_PAGE_SIZE = 25;
 
   function toast(msg, kind) { if (window.HUB_TOAST) window.HUB_TOAST(msg, kind); }
   function esc(t) {
@@ -429,10 +431,22 @@
       if (!q) return true;
       return ((u.email || "") + " " + (u.id || "")).toLowerCase().indexOf(q) !== -1;
     });
-    if ($("userCount")) $("userCount").textContent = list.length + " dari " + users.length + " pengguna";
+    var totalPages = Math.max(1, Math.ceil(list.length / USER_PAGE_SIZE));
+    if (userPage > totalPages) userPage = totalPages;
+    if (userPage < 1) userPage = 1;
+    var start = (userPage - 1) * USER_PAGE_SIZE;
+    var pageList = list.slice(start, start + USER_PAGE_SIZE);
+    if ($("userCount")) $("userCount").textContent = (list.length ? (start + 1) + "–" + (start + pageList.length) + " dari " : "0 dari ") + users.length + " pengguna";
+    var pager = $("userPager");
+    if (pager) {
+      pager.hidden = list.length <= USER_PAGE_SIZE;
+      if ($("userPageInfo")) $("userPageInfo").textContent = "Halaman " + userPage + " / " + totalPages;
+      if ($("userPrev")) $("userPrev").disabled = userPage <= 1;
+      if ($("userNext")) $("userNext").disabled = userPage >= totalPages;
+    }
     if (!list.length) { body.innerHTML = '<tr><td colspan="5" class="muted">Tidak ada pengguna yang cocok.</td></tr>'; return; }
     var me = (authApi() && authApi().getUser && authApi().getUser()) || null;
-    body.innerHTML = list.map(function (u) {
+    body.innerHTML = pageList.map(function (u) {
       var email = u.email || "(tanpa email)";
       var initial = email.charAt(0).toUpperCase();
       var count = allEnts.filter(function (e) { return e.user_id === u.id; }).length;
@@ -622,7 +636,9 @@
       else toast("Clipboard tidak tersedia.", "err");
     });
 
-    if ($("userSearch")) $("userSearch").addEventListener("input", renderUsersTab);
+    if ($("userSearch")) $("userSearch").addEventListener("input", function () { userPage = 1; renderUsersTab(); });
+    if ($("userPrev")) $("userPrev").addEventListener("click", function () { if (userPage > 1) { userPage -= 1; renderUsersTab(); } });
+    if ($("userNext")) $("userNext").addEventListener("click", function () { userPage += 1; renderUsersTab(); });
     if ($("userList")) $("userList").addEventListener("change", function (e) {
       var cb = e.target.closest(".user-vip");
       if (!cb) return;
