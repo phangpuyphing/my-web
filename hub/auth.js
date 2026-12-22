@@ -144,16 +144,13 @@
   }
 
   function loaderFor(script) {
-    if (script && script.paid) {
-      var url = scriptEndpoint(script);
-      return url ? 'loadstring(game:HttpGet("' + url + '"))()' : "";
-    }
-    var raw = script && script.raw ? script.raw : "scripts/" + script.id + ".lua";
-    return 'loadstring(game:HttpGet("' + new URL(raw, location.href).href + '"))()';
+    if (!script || !script.paid) return "";
+    var url = scriptEndpoint(script);
+    return url ? 'loadstring(game:HttpGet("' + url + '"))()' : "";
   }
 
   function loaderForAsync(script) {
-    if (!script || !script.paid) return Promise.resolve(loaderFor(script));
+    if (!script || !script.paid) return Promise.reject(new Error("Script gratis dibuka lewat link sponsor."));
     if (!hasAccess(script)) return Promise.reject(new Error("Akses script ini belum aktif."));
     if (!String(CFG.SCRIPT_ENDPOINT || "").trim()) {
       return Promise.reject(new Error("Endpoint script berbayar belum diatur."));
