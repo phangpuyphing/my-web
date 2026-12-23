@@ -39,7 +39,7 @@
         "Item reward (Best Chef! Hat / Show Tix Backpack) hanya bisa diklaim setelah progres show/guest terpenuhi di server."
       ],
       "file": "ipuy-masak.lua",
-      "map": "assets/maps/ipuy-masak.svg?v=1",
+      "map": "assets/maps/ipuy-masak.svg?v=2",
       "ugcCount": 2,
       "ugcLabel": "UGC reward server (Best Chef! Hat, Show Tix Backpack)",
       "ugcItems": [
@@ -88,7 +88,7 @@
         "Jalankan setelah masuk Masak untuk Kucing!; tekan JOIN QUEUE lalu COOK NEXT STEP tiap langkah."
       ],
       "raw": "scripts/ipuy-masak-free.lua",
-      "map": "assets/maps/ipuy-masak.svg?v=1",
+      "map": "assets/maps/ipuy-masak.svg?v=2",
       "ugcCount": 2,
       "ugcLabel": "UGC reward server (Best Chef! Hat, Show Tix Backpack)",
       "ugcItems": [
