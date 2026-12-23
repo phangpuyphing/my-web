@@ -3,66 +3,58 @@
   "scripts": [
     {
       "id": "ipuy-stargirl-ugc",
-      "name": "Stargirl Free UGC Helper",
+      "name": "Stargirl Winter Quest UGC Helper",
       "game": "[1 Jam!] Gadis Bintang",
       "gameUrl": "https://www.roblox.com/games/75423017280677",
       "category": "Utility",
-      "version": "1.0.3",
+      "version": "2.0.0",
       "updated": "2026-12-24",
-      "description": "Helper free UGC untuk [1 Jam!] Gadis Bintang: pantau syarat grup dan playtime 2 jam, refresh status, lalu klaim free puffer begitu server menyatakan siap.",
+      "description": "Helper Winter Quest untuk [1 Jam!] Gadis Bintang: baca progres Tier 1-3, auto pakai item katalog dan simpan outfit, auto koleksi golden star di dekat karakter, lalu klaim hadiah Winter Hair begitu server menyatakan eligible.",
       "image": "assets/thumbs/ipuy-stargirl-ugc.png?v=1",
       "paid": false,
       "tags": [
         "stargirl",
         "gadis bintang",
         "free ugc",
-        "puffer",
+        "winter quest",
+        "winter hair",
+        "golden star",
         "ugc helper",
         "mobile",
         "free"
       ],
       "type": "ugc",
       "features": [
-        "Header panel bisa digeser bebas (mouse + sentuhan)",
-        "Gabung Group: prompt resmi; kalau prompt nyangkut otomatis buka halaman grup + salin link",
-        "Prompt gabung group Stargirl langsung dari panel",
-        "Progress bar playtime menuju syarat 2 jam",
-        "Status sisa copy dan kesiapan klaim",
-        "Tombol Claim manual dan Auto Claim saat sudah eligible",
-        "Tracker Exclusive Gold Puffer (4 dari 5 hat)",
-        "Panel IPUY HUB FREE: drag, collapse, close ke bubble",
+        "Baca state Winter Quest langsung dari server: Tier 1-3, objective, level, dan jumlah golden star",
+        "Auto Quest: pakai item katalog berbeda sampai objective Wear selesai",
+        "Auto Quest: simpan outfit ke wardrobe otomatis",
+        "Auto Quest: dekati golden star lalu koleksi saat objective Collect golden stars aktif",
+        "Tombol Claim manual dan Auto Claim hanya aktif saat server bilang eligible + claim dibuka + stock tersedia",
+        "Prompt gabung group Stargirl + salin link komunitas",
+        "Tombol Quest buat buka/tutup panel Winter Quest bawaan game",
+        "Header panel bisa digeser bebas (mouse + sentuhan), collapse, close ke bubble",
         "UI responsif untuk PC, tablet, dan HP (portrait/landscape)"
       ],
       "notes": [
         "Jalankan setelah masuk [1 Jam!] Gadis Bintang di Roblox.",
-        "Syarat grup dan playtime tetap divalidasi oleh server game.",
-        "Klik Refresh kalau status belum muncul; Auto Refresh berjalan tiap 15 detik.",
-        "Free puffer dan gold puffer hanya bisa diklaim kalau akun memenuhi syarat.",
-        "Pesan error prompt grup tampil rapi di baris Status dan tidak lagi meluber dari baris Copies.",
-        "Kalau prompt Join nyangkut, panel buka halaman komunitas Stargirl di browser dan menyalin linknya; klik Join di halaman itu lalu tekan Refresh Status."
+        "Progress quest, level, dan klaim UGC tetap divalidasi server game.",
+        "Reach Level 9 naik lewat XP dari koleksi golden star dan aktivitas main normal; panel nampilin progresnya.",
+        "Kalau golden star habis, panel nunggu respawn lalu lanjut koleksi otomatis.",
+        "Auto Claim cuma nembak klaim saat server lapor eligible, claimEnabled, stockStatus available, dan belum claimed.",
+        "Kalau panel nunjukin Error/timeout, tekan Refresh; koneksi quest di-retry otomatis tiap beberapa detik."
       ],
       "raw": "scripts/ipuy-stargirl-ugc.lua",
-      "map": "assets/maps/ipuy-stargirl-ugc.svg?v=1",
-      "ugcCount": 2,
-      "ugcLabel": "UGC reward server (Free Pink Puffer, Exclusive Gold Puffer)",
+      "map": "assets/maps/ipuy-stargirl-ugc.svg?v=2",
+      "ugcCount": 1,
+      "ugcLabel": "UGC reward Winter Quest (Winter Hair)",
       "ugcItems": [
         {
-          "name": "Topi Bulu Puffer Merah Muda Bayi",
-          "id": "87893769534721"
-        },
-        {
-          "name": "Topi Bulu Puffer Emas Metalik",
-          "id": "104528834170572"
+          "name": "Winter Hair (Winter Quest reward)"
         }
       ],
       "ugcAssets": [
         {
-          "name": "Topi Bulu Puffer Merah Muda Bayi",
-          "id": "87893769534721"
-        },
-        {
-          "name": "Topi Bulu Puffer Emas Metalik",
-          "id": "104528834170572"
+          "name": "Winter Hair (Winter Quest reward)"
         }
       ]
     },
