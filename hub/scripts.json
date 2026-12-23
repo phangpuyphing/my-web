@@ -1100,7 +1100,7 @@
       "game": "Catalog Avatar Creator",
       "gameUrl": "https://www.roblox.com/games/7041939546/Catalog-Avatar-Creator",
       "category": "Utility",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "updated": "2026-12-23",
       "description": "Catalog Avatar Creator free points helper. Claims Favorite, Group and Like rewards directly through FreePointsRemoteFunction, retries until accepted, and tracks points/tier in a small panel.",
       "image": "assets/thumbs/ipuy-cac-free-points.png?v=1",
@@ -1123,7 +1123,8 @@
         "Separate single claim buttons: Favorite +5, Group +5, Like +5 with [OK] markers",
         "Watch Ad: requests the +2 repeatable ad reward when ads are available",
         "Live Points, Tier and Robux-spent tracker",
-        "Draggable dark panel, minimize and close, works on PC and mobile"
+        "Draggable dark panel, minimize and close, works on PC and mobile",
+        "Responsive mobile/PC: UI auto-scales and centers to viewport, touch-friendly draggable panel"
       ],
       "notes": [
         "Jalankan di Catalog Avatar Creator setelah karakter spawn.",
