@@ -912,7 +912,7 @@
         "Ambil gift otomatis dengan fallback bila diperlukan",
         "Tangani respawn saat karakter tumbang",
         "Auto keluar dan antre lagi setelah gift habis",
-        "Berhenti di target 50 gift dengan status progres di panel"
+        "Berhenti di target gift sesuai pengaturan dengan status progres di panel"
       ],
       "notes": [
         "Kecepatan gerak mengikuti batas wajar agar lolos validasi server.",
