@@ -510,9 +510,31 @@ function openDetail(id) {
   var free = !s.paid;
   var promo = isPromoFree(s);
   var access = hasAccess(s);
-  $("detailMap").src = s.map;
-  $("detailMap").alt = "UGC Map " + (s.game || s.name);
-  $("detailThumb").src = resolveUrl(s.image);
+  var mapImg = $("detailMap");
+  var thumbSrc = resolveUrl(s.image || "");
+  var mapSrc = resolveUrl(s.map || s.image || "");
+  mapImg.onerror = function () {
+    mapImg.onerror = null;
+    if (thumbSrc && mapImg.getAttribute("data-fb") !== "1") {
+      mapImg.setAttribute("data-fb", "1");
+      mapImg.src = thumbSrc;
+    } else {
+      mapImg.style.visibility = "hidden";
+    }
+  };
+  mapImg.removeAttribute("data-fb");
+  if (mapSrc) {
+    mapImg.style.visibility = "visible";
+    mapImg.src = mapSrc;
+  } else {
+    mapImg.removeAttribute("src");
+    mapImg.style.visibility = "hidden";
+  }
+  mapImg.alt = "UGC Map " + (s.game || s.name);
+  var thumbImg = $("detailThumb");
+  thumbImg.onerror = function () { thumbImg.style.visibility = "hidden"; };
+  thumbImg.style.visibility = thumbSrc ? "visible" : "hidden";
+  if (thumbSrc) thumbImg.src = thumbSrc;
   $("detailType").textContent = TYPE_LABEL[s.type] || "Script";
   $("detailType").className = "badge type-" + s.type;
   $("detailPrice").textContent = free ? "Gratis" : promo ? "Gratis Promo" : rupiah(s.price || 5000);
