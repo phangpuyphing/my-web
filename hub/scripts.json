@@ -7,7 +7,7 @@
       "game": "[1 Jam!] Gadis Bintang",
       "gameUrl": "https://www.roblox.com/games/75423017280677",
       "category": "Utility",
-      "version": "2.0.1",
+      "version": "2.0.2",
       "updated": "2026-12-24",
       "description": "Helper Winter Quest untuk [1 Jam!] Gadis Bintang: baca progres Tier 1-3, auto pakai item katalog dan simpan outfit, auto koleksi golden star di dekat karakter, lalu klaim hadiah Winter Hair begitu server menyatakan eligible.",
       "image": "assets/thumbs/ipuy-stargirl-ugc.png?v=1",
@@ -30,6 +30,7 @@
         "Auto Star: dekati golden star lalu koleksi otomatis saat objective aktif",
         "Auto Claim: klaim hanya saat server bilang eligible + claim dibuka + stock tersedia",
         "Auto Group: prompt gabung group Stargirl otomatis kalau akun belum join",
+        "Anti AFK: pulse input tiap 60 detik plus guard Idled biar sesi gak kena idle-kick",
         "Semua toggle default ON begitu script di-load, bisa dimatiin per tombol",
         "Tombol Quest buat buka/tutup panel Winter Quest bawaan game",
         "Header panel bisa digeser bebas (mouse + sentuhan), collapse, close ke bubble",
@@ -41,10 +42,11 @@
         "Reach Level 9 naik lewat XP dari koleksi golden star dan aktivitas main normal; panel nampilin progresnya.",
         "Kalau golden star habis, panel nunggu respawn lalu lanjut koleksi otomatis.",
         "Auto Claim cuma nembak klaim saat server lapor eligible, claimEnabled, stockStatus available, dan belum claimed.",
-        "Kalau panel nunjukin Error/timeout, tekan Refresh; koneksi quest di-retry otomatis tiap beberapa detik."
+        "Kalau panel nunjukin Error/timeout, tekan Refresh; koneksi quest di-retry otomatis tiap beberapa detik.",
+        "Anti AFK cuma nahan idle-kick Roblox; kalau server pindah karena update map, tetap load ulang script."
       ],
       "raw": "scripts/ipuy-stargirl-ugc.lua",
-      "map": "assets/maps/ipuy-stargirl-ugc.svg?v=2",
+      "map": "assets/maps/ipuy-stargirl-ugc.svg?v=3",
       "ugcCount": 1,
       "ugcLabel": "UGC reward Winter Quest (Winter Hair)",
       "ugcItems": [
