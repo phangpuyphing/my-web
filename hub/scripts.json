@@ -7,7 +7,7 @@
       "game": "[1 Jam!] Gadis Bintang",
       "gameUrl": "https://www.roblox.com/games/75423017280677",
       "category": "Utility",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "updated": "2026-12-24",
       "description": "Helper free UGC untuk [1 Jam!] Gadis Bintang: pantau syarat grup dan playtime 2 jam, refresh status, lalu klaim free puffer begitu server menyatakan siap.",
       "image": "assets/thumbs/ipuy-stargirl-ugc.png?v=1",
@@ -24,6 +24,7 @@
       "type": "ugc",
       "features": [
         "Header panel bisa digeser bebas (mouse + sentuhan)",
+        "Gabung Group: prompt resmi; kalau prompt nyangkut otomatis buka halaman grup + salin link",
         "Prompt gabung group Stargirl langsung dari panel",
         "Progress bar playtime menuju syarat 2 jam",
         "Status sisa copy dan kesiapan klaim",
@@ -37,7 +38,8 @@
         "Syarat grup dan playtime tetap divalidasi oleh server game.",
         "Klik Refresh kalau status belum muncul; Auto Refresh berjalan tiap 15 detik.",
         "Free puffer dan gold puffer hanya bisa diklaim kalau akun memenuhi syarat.",
-        "Pesan error prompt grup tampil rapi di baris Status dan tidak lagi meluber dari baris Copies."
+        "Pesan error prompt grup tampil rapi di baris Status dan tidak lagi meluber dari baris Copies.",
+        "Kalau prompt Join nyangkut, panel buka halaman komunitas Stargirl di browser dan menyalin linknya; klik Join di halaman itu lalu tekan Refresh Status."
       ],
       "raw": "scripts/ipuy-stargirl-ugc.lua",
       "map": "assets/maps/ipuy-stargirl-ugc.svg?v=1",
