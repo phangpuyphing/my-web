@@ -2,70 +2,70 @@
 <defs>
 <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#140b22"/><stop offset=".55" stop-color="#0d0718"/><stop offset="1" stop-color="#2a0c2e"/></linearGradient>
 <linearGradient id="rline" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff4fa8"/><stop offset="1" stop-color="#ffd36e"/></linearGradient>
-<radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ff4fa8" stop-opacity=".32"/><stop offset="1" stop-color="#ff4fa8" stop-opacity="0"/></radialGradient>
-<pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.3" fill="#ffffff" opacity=".08"/></pattern>
+<radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ff4fa8" stop-opacity=".26"/><stop offset="1" stop-color="#ff4fa8" stop-opacity="0"/></radialGradient>
+<pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.3" fill="#ffffff" opacity=".07"/></pattern>
 </defs>
 <rect width="800" height="450" rx="26" fill="url(#bg)"/>
 <rect width="800" height="450" rx="26" fill="url(#dots)"/>
-<rect x="30" y="26" width="740" height="398" rx="20" fill="none" stroke="url(#rline)" stroke-opacity=".45" stroke-width="2"/>
-<text x="52" y="66" font-size="24" font-weight="800" fill="#ffffff">Masak untuk Kucing!</text>
-<text x="52" y="88" font-size="12" font-weight="600" fill="#ffd0e4" opacity=".85">LiveWire forged path map · 13 langkah resep live</text>
-<rect x="612" y="40" width="140" height="30" rx="15" fill="#ff4fa8"/>
-<text x="682" y="60" text-anchor="middle" font-size="12" font-weight="800" fill="#170a1c">AUTO COOK</text>
+<circle cx="640" cy="360" r="220" fill="url(#glow)"/>
+<rect x="30" y="18" width="740" height="414" rx="20" fill="none" stroke="url(#rline)" stroke-opacity=".4" stroke-width="2"/>
 
+<!-- safe zone: top 70px left clear for catalog badges and close button -->
 <g font-size="12" font-weight="700" fill="#ffffff">
-  <rect x="52" y="112" width="128" height="46" rx="12" fill="#241b31" stroke="#ff4fa8" stroke-opacity=".65"/>
-  <text x="116" y="131" text-anchor="middle">cold</text><text x="116" y="147" text-anchor="middle" font-size="10" fill="#ffd0e4" opacity=".8">x -.12 → .20</text>
+  <rect x="44" y="78" width="128" height="52" rx="12" fill="#241b31" stroke="#ff4fa8" stroke-opacity=".65"/>
+  <text x="108" y="100" text-anchor="middle">cold</text><text x="108" y="116" text-anchor="middle" font-size="10" fill="#ffd0e4" opacity=".8">x -.12 → .20</text>
 
-  <rect x="196" y="112" width="128" height="46" rx="12" fill="#241b31" stroke="#ff4fa8" stroke-opacity=".65"/>
-  <text x="260" y="131" text-anchor="middle">get1 – get4</text><text x="260" y="147" text-anchor="middle" font-size="10" fill="#ffd0e4" opacity=".8">RecipeRegistry.slot</text>
+  <rect x="186" y="78" width="128" height="52" rx="12" fill="#241b31" stroke="#ff4fa8" stroke-opacity=".65"/>
+  <text x="250" y="100" text-anchor="middle">get1 – get4</text><text x="250" y="116" text-anchor="middle" font-size="10" fill="#ffd0e4" opacity=".8">RecipeRegistry.slot</text>
 
-  <rect x="340" y="112" width="128" height="46" rx="12" fill="#241b31" stroke="#ff4fa8" stroke-opacity=".65"/>
-  <text x="404" y="131" text-anchor="middle">egg → split</text><text x="404" y="147" text-anchor="middle" font-size="10" fill="#ffd0e4" opacity=".8">rise 0.2 / 0.3</text>
+  <rect x="328" y="78" width="128" height="52" rx="12" fill="#241b31" stroke="#ff4fa8" stroke-opacity=".65"/>
+  <text x="392" y="100" text-anchor="middle">egg → split</text><text x="392" y="116" text-anchor="middle" font-size="10" fill="#ffd0e4" opacity=".8">rise 0.2 / 0.3</text>
 
-  <rect x="484" y="112" width="128" height="46" rx="12" fill="#241b31" stroke="#ff4fa8" stroke-opacity=".65"/>
-  <text x="548" y="131" text-anchor="middle">pour</text><text x="548" y="147" text-anchor="middle" font-size="10" fill="#ffd0e4" opacity=".8">x .26, z → 1.8</text>
+  <rect x="470" y="78" width="128" height="52" rx="12" fill="#241b31" stroke="#ff4fa8" stroke-opacity=".65"/>
+  <text x="534" y="100" text-anchor="middle">pour</text><text x="534" y="116" text-anchor="middle" font-size="10" fill="#ffd0e4" opacity=".8">x .26, z → 1.8</text>
 
-  <rect x="628" y="112" width="120" height="46" rx="12" fill="#241b31" stroke="#ff4fa8" stroke-opacity=".65"/>
-  <text x="688" y="131" text-anchor="middle">flour</text><text x="688" y="147" text-anchor="middle" font-size="10" fill="#ffd0e4" opacity=".8">x .10 → -.30</text>
+  <rect x="612" y="78" width="144" height="52" rx="12" fill="#241b31" stroke="#ff4fa8" stroke-opacity=".65"/>
+  <text x="684" y="100" text-anchor="middle">flour</text><text x="684" y="116" text-anchor="middle" font-size="10" fill="#ffd0e4" opacity=".8">x .10 → -.30</text>
 
-  <rect x="52" y="186" width="128" height="46" rx="12" fill="#241b31" stroke="#ff4fa8" stroke-opacity=".65"/>
-  <text x="116" y="205" text-anchor="middle">mix</text><text x="116" y="221" text-anchor="middle" font-size="10" fill="#ffd0e4" opacity=".8">circle r .2, 48 seg</text>
+  <rect x="44" y="148" width="128" height="52" rx="12" fill="#241b31" stroke="#ff4fa8" stroke-opacity=".65"/>
+  <text x="108" y="170" text-anchor="middle">mix</text><text x="108" y="186" text-anchor="middle" font-size="10" fill="#ffd0e4" opacity=".8">circle r .2, 48 seg</text>
 
-  <rect x="196" y="186" width="128" height="46" rx="12" fill="#241b31" stroke="#ff4fa8" stroke-opacity=".65"/>
-  <text x="260" y="205" text-anchor="middle">cut</text><text x="260" y="221" text-anchor="middle" font-size="10" fill="#ffd0e4" opacity=".8">x -.24 → .24</text>
+  <rect x="186" y="148" width="128" height="52" rx="12" fill="#241b31" stroke="#ff4fa8" stroke-opacity=".65"/>
+  <text x="250" y="170" text-anchor="middle">cut</text><text x="250" y="186" text-anchor="middle" font-size="10" fill="#ffd0e4" opacity=".8">x -.24 → .24</text>
 
-  <rect x="340" y="186" width="128" height="46" rx="12" fill="#241b31" stroke="#ff4fa8" stroke-opacity=".65"/>
-  <text x="404" y="205" text-anchor="middle">batter</text><text x="404" y="221" text-anchor="middle" font-size="10" fill="#ffd0e4" opacity=".8">z → 1.6</text>
+  <rect x="328" y="148" width="128" height="52" rx="12" fill="#241b31" stroke="#ff4fa8" stroke-opacity=".65"/>
+  <text x="392" y="170" text-anchor="middle">batter</text><text x="392" y="186" text-anchor="middle" font-size="10" fill="#ffd0e4" opacity=".8">z → 1.6</text>
 
-  <rect x="484" y="186" width="128" height="58" rx="12" fill="#3a1029" stroke="#ffd36e" stroke-width="2"/>
-  <text x="548" y="207" text-anchor="middle" fill="#ffd36e">pan · heat 3.8s</text><text x="548" y="222" text-anchor="middle" font-size="10" fill="#ffe6b0">start = now - 3.8</text><text x="548" y="236" text-anchor="middle" font-size="10" fill="#ffe6b0">golden: 3.8 ≤ el ≤ 5.3</text>
+  <rect x="470" y="142" width="128" height="64" rx="12" fill="#3a1029" stroke="#ffd36e" stroke-width="2"/>
+  <text x="534" y="162" text-anchor="middle" fill="#ffd36e">pan · heat 3.8s</text>
+  <text x="534" y="178" text-anchor="middle" font-size="10" fill="#ffe6b0">start = now - 3.8</text>
+  <text x="534" y="193" text-anchor="middle" font-size="10" fill="#ffe6b0">golden: 3.8 ≤ el ≤ 5.3</text>
 
-  <rect x="628" y="186" width="120" height="46" rx="12" fill="#241b31" stroke="#ff4fa8" stroke-opacity=".65"/>
-  <text x="688" y="205" text-anchor="middle">stack</text><text x="688" y="221" text-anchor="middle" font-size="10" fill="#ffd0e4" opacity=".8">x -.30 → -.05</text>
+  <rect x="612" y="148" width="144" height="52" rx="12" fill="#241b31" stroke="#ff4fa8" stroke-opacity=".65"/>
+  <text x="684" y="170" text-anchor="middle">stack</text><text x="684" y="186" text-anchor="middle" font-size="10" fill="#ffd0e4" opacity=".8">x -.30 → -.05</text>
 
-  <rect x="52" y="260" width="222" height="46" rx="12" fill="#241b31" stroke="#ff4fa8" stroke-opacity=".65"/>
-  <text x="163" y="279" text-anchor="middle">maple</text><text x="163" y="295" text-anchor="middle" font-size="10" fill="#ffd0e4" opacity=".8">x -.57 → .31, z → 1.103</text>
+  <rect x="44" y="218" width="224" height="52" rx="12" fill="#241b31" stroke="#ff4fa8" stroke-opacity=".65"/>
+  <text x="156" y="240" text-anchor="middle">maple</text><text x="156" y="256" text-anchor="middle" font-size="10" fill="#ffd0e4" opacity=".8">x -.57 → .31, z → 1.103</text>
 
-  <rect x="290" y="260" width="222" height="46" rx="12" fill="#241b31" stroke="#ff4fa8" stroke-opacity=".65"/>
-  <text x="401" y="279" text-anchor="middle">finish</text><text x="401" y="295" text-anchor="middle" font-size="10" fill="#ffd0e4" opacity=".8">flavor 1 hanya role A</text>
+  <rect x="284" y="218" width="224" height="52" rx="12" fill="#241b31" stroke="#ff4fa8" stroke-opacity=".65"/>
+  <text x="396" y="240" text-anchor="middle">finish</text><text x="396" y="256" text-anchor="middle" font-size="10" fill="#ffd0e4" opacity=".8">flavor 1 hanya role A</text>
 
-  <rect x="528" y="260" width="220" height="46" rx="12" fill="#1c3a2a" stroke="#6cff8c" stroke-opacity=".7"/>
-  <text x="638" y="279" text-anchor="middle">served · idx 17</text><text x="638" y="295" text-anchor="middle" font-size="10" fill="#c6ffd6" opacity=".85">quality final dari server</text>
+  <rect x="524" y="218" width="232" height="52" rx="12" fill="#1c3a2a" stroke="#6cff8c" stroke-opacity=".7"/>
+  <text x="640" y="240" text-anchor="middle">served · idx 17</text><text x="640" y="256" text-anchor="middle" font-size="10" fill="#c6ffd6" opacity=".85">quality final dari server</text>
 </g>
 
 <g stroke="#ff4fa8" stroke-opacity=".45" stroke-width="1.6" fill="none">
-  <path d="M180 135 H190"/><path d="M324 135 H334"/><path d="M468 135 H478"/><path d="M612 135 H622"/>
-  <path d="M688 158 V180"/><path d="M628 209 H620" transform="translate(0,0)"/>
-  <path d="M484 209 H474"/><path d="M340 209 H334"/><path d="M196 209 H190"/>
-  <path d="M116 232 V254"/>
-  <path d="M274 283 H284"/><path d="M512 283 H522"/>
+  <path d="M172 104 H182"/><path d="M314 104 H324"/><path d="M456 104 H466"/><path d="M598 104 H608"/>
+  <path d="M172 174 H182"/><path d="M314 174 H324"/><path d="M456 174 H466"/><path d="M598 174 H608"/>
+  <path d="M268 244 H280"/><path d="M508 244 H520"/>
+  <path d="M108 130 V144"/><path d="M392 130 V144"/>
 </g>
 
-<text x="52" y="348" font-size="11" fill="#ffd0e4" opacity=".75">Server menilai kualitas dari state dish + timing; script hanya mengirim payload move yang sama dengan sentuhan asli.</text>
+<text x="44" y="298" font-size="11" fill="#ffd0e4" opacity=".78">Server menilai kualitas dari state dish + timing; script mengirim payload move yang sama dengan sentuhan asli.</text>
 
-<rect x="52" y="368" width="696" height="40" rx="12" fill="#160e22" stroke="#ffffff" stroke-opacity=".12"/>
-<text x="68" y="393" font-size="12" font-weight="700" fill="#ffffff">Reward UGC (server-authoritative)</text>
-<text x="732" y="393" text-anchor="end" font-size="11" fill="#ffd0e4" opacity=".85">Best Chef! Hat · Show Tix Backpack</text>
-<rect x="1.2" y="1.2" width="797.6" height="447.6" rx="25" fill="none" stroke="#ff4fa8" stroke-opacity=".35" stroke-width="2.4"/>
+<rect x="44" y="314" width="712" height="42" rx="12" fill="#160e22" stroke="#ffffff" stroke-opacity=".12"/>
+<text x="60" y="340" font-size="12" font-weight="700" fill="#ffffff">Reward UGC (server-authoritative)</text>
+<text x="740" y="340" text-anchor="end" font-size="11" fill="#ffd0e4" opacity=".85">Best Chef! Hat · Show Tix Backpack</text>
+<text x="44" y="388" font-size="10" fill="#ffffff" opacity=".4" letter-spacing="1.4">IPUY HUB · MASAK UNTUK KUCING! · LIVE COOK MAP</text>
+<text x="756" y="388" text-anchor="end" font-size="10" fill="#ffffff" opacity=".4" letter-spacing="1.4">PAID FULL v1.0.0</text>
 </svg>
