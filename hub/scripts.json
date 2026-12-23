@@ -1,6 +1,67 @@
 {
-  "generated": "2026-12-23",
+  "generated": "2026-12-24",
   "scripts": [
+    {
+      "id": "ipuy-stargirl-ugc",
+      "name": "Stargirl Free UGC Helper",
+      "game": "[1 Jam!] Gadis Bintang",
+      "gameUrl": "https://www.roblox.com/games/75423017280677",
+      "category": "Utility",
+      "version": "1.0.0",
+      "updated": "2026-12-24",
+      "description": "Helper free UGC untuk [1 Jam!] Gadis Bintang: pantau syarat grup dan playtime 2 jam, refresh status, lalu klaim free puffer begitu server menyatakan siap.",
+      "image": "assets/thumbs/ipuy-stargirl-ugc.png?v=1",
+      "paid": false,
+      "tags": [
+        "stargirl",
+        "gadis bintang",
+        "free ugc",
+        "puffer",
+        "ugc helper",
+        "mobile",
+        "free"
+      ],
+      "type": "ugc",
+      "features": [
+        "Prompt gabung group Stargirl langsung dari panel",
+        "Progress bar playtime menuju syarat 2 jam",
+        "Status sisa copy dan kesiapan klaim",
+        "Tombol Claim manual dan Auto Claim saat sudah eligible",
+        "Tracker Exclusive Gold Puffer (4 dari 5 hat)",
+        "Panel IPUY HUB FREE: drag, collapse, close ke bubble",
+        "UI responsif untuk PC, tablet, dan HP (portrait/landscape)"
+      ],
+      "notes": [
+        "Jalankan setelah masuk [1 Jam!] Gadis Bintang di Roblox.",
+        "Syarat grup dan playtime tetap divalidasi oleh server game.",
+        "Klik Refresh kalau status belum muncul; Auto Refresh berjalan tiap 15 detik.",
+        "Free puffer dan gold puffer hanya bisa diklaim kalau akun memenuhi syarat."
+      ],
+      "raw": "scripts/ipuy-stargirl-ugc.lua",
+      "map": "assets/maps/ipuy-stargirl-ugc.svg?v=1",
+      "ugcCount": 2,
+      "ugcLabel": "UGC reward server (Free Pink Puffer, Exclusive Gold Puffer)",
+      "ugcItems": [
+        {
+          "name": "Topi Bulu Puffer Merah Muda Bayi",
+          "id": "87893769534721"
+        },
+        {
+          "name": "Topi Bulu Puffer Emas Metalik",
+          "id": "104528834170572"
+        }
+      ],
+      "ugcAssets": [
+        {
+          "name": "Topi Bulu Puffer Merah Muda Bayi",
+          "id": "87893769534721"
+        },
+        {
+          "name": "Topi Bulu Puffer Emas Metalik",
+          "id": "104528834170572"
+        }
+      ]
+    },
     {
       "id": "ipuy-masak",
       "name": "Masak untuk Kucing! - Auto Cook + Auto Queue (Paid)",
