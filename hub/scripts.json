@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-23T02:10:00Z",
+  "generated": "2026-12-23",
   "scripts": [
     {
       "id": "ipuy-bfa",
@@ -1093,6 +1093,48 @@
           "id": "79784081382957"
         }
       ]
+    },
+    {
+      "id": "ipuy-cac-free-points",
+      "name": "Catalog Avatar Creator - Free Points Bug",
+      "game": "Catalog Avatar Creator",
+      "gameUrl": "https://www.roblox.com/games/7041939546/Catalog-Avatar-Creator",
+      "category": "Utility",
+      "version": "1.0.0",
+      "updated": "2026-12-23",
+      "description": "Catalog Avatar Creator free points helper. Claims Favorite, Group and Like rewards directly through FreePointsRemoteFunction, retries until accepted, and tracks points/tier in a small panel.",
+      "image": "assets/thumbs/ipuy-cac-free-points.png?v=1",
+      "map": "assets/maps/ipuy-cac-free-points.svg?v=1",
+      "raw": "scripts/ipuy-cac-free-points.lua",
+      "paid": false,
+      "tags": [
+        "catalog avatar creator",
+        "free points",
+        "loyalty",
+        "free ugc",
+        "auto claim",
+        "ugc",
+        "points"
+      ],
+      "type": "ugc",
+      "features": [
+        "Claim All: runs ClaimFavorite, ClaimGroup and ConfirmLike (+15 one-time points per account)",
+        "Auto Claim: keeps retrying pending claims until accepted (0.9s action delay)",
+        "Separate single claim buttons: Favorite +5, Group +5, Like +5 with [OK] markers",
+        "Watch Ad: requests the +2 repeatable ad reward when ads are available",
+        "Live Points, Tier and Robux-spent tracker",
+        "Draggable dark panel, minimize and close, works on PC and mobile"
+      ],
+      "notes": [
+        "Jalankan di Catalog Avatar Creator setelah karakter spawn.",
+        "ClaimFavorite dan ClaimGroup tidak memverifikasi favorite/group di server; ConfirmLike dicek tapi retry lolos di percobaan kedua.",
+        "Free points dari Favorite, Group dan Like hanya sekali per akun (total 15 poin).",
+        "Watch Ad hanya jalan saat server mengembalikan iklan tersedia; SubscribeRobloxPlus tidak dipanggil otomatis."
+      ],
+      "ugcCount": 0,
+      "ugcLabel": "Bukan UGC",
+      "ugcItems": [],
+      "ugcAssets": []
     }
   ]
 }
