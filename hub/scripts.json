@@ -1032,7 +1032,7 @@
       "game": "[Free UGC] BBC Wonder Chase",
       "gameUrl": "https://www.roblox.com/games/16351911381",
       "category": "Utility",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "updated": "2026-12-23",
       "description": "Wonder Chase instant UGC helper + auto coins. Fires CheckUGCAward for the active limited UGC with a selectable target, auto-retries while stock is 0, opens a direct 0 Robux purchase prompt, and farms coins via AddCoins.",
       "image": "assets/thumbs/ipuy-wonder-chase.png?v=1",
@@ -1051,7 +1051,7 @@
       "type": "ugc",
       "features": [
         "Instant UGC: fires DataManagementService.RF.CheckUGCAward once for the selected active UGC",
-        "Auto Claim: retries while stock is 0 or the server rate-limit cooldown is active",
+        "Auto Claim: fast retry at 0.85s, backs off to 1.8s when the server reports cooldown",
         "Target selector: cycles active UGC (PROCUgc10, PROCUgc11, PROCUgc12)",
         "Buy 0R$: direct MarketplaceService:PromptPurchase for the selected asset (executor permitting)",
         "Auto Coins: AddCoins loop at 100 coins per tick with live balance refresh",
@@ -1059,7 +1059,7 @@
       ],
       "notes": [
         "Jalankan di dalam Wonder Chase setelah karakter spawn.",
-        "CheckUGCAward dibatasi rate limit server; Auto Claim menunggu 2.6 detik tiap percobaan.",
+        "CheckUGCAward dibatasi rate limit server; Auto Claim retry cepat 0.85 detik dan backoff 1.8 detik saat cooldown.",
         "Out of stock for current period berarti stok periode sekarang 0; biarkan Auto Claim ON sampai stok buka.",
         "PromptPurchase diblokir di sebagian executor (Real); pakai Instant UGC / Auto Claim di sana."
       ],
