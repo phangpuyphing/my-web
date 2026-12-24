@@ -286,7 +286,7 @@
       "version": "1.0.0",
       "updated": "2026-12-24",
       "description": "Tumbuhkan Telur Mega! (place 83943037290715): auto loop beli telur -> taruh nest -> hold & release -> inkubasi -> buka siap, auto jual creature low saat slot penuh, auto upgrade Pen dan Luck, pantau Limited UGC Festive Egg Buddy + kirim ClaimReward saat eligible, panel kontrol IPUY HUB.",
-      "image": "assets/thumbs/ipuy-telur-mega.png?v=2",
+      "image": "assets/thumbs/ipuy-telur-mega.png?v=3",
       "paid": true,
       "price": 5000,
       "tags": [
@@ -347,7 +347,7 @@
       "version": "1.0.0",
       "updated": "2026-12-24",
       "description": "Versi gratis Tumbuhkan Telur Mega!: helper manual satu klik untuk beli telur Meadow, taruh nest, hold + release, inkubasi tool, buka siap, dan jual low. Tanpa Auto Loop, auto upgrade, auto jual, atau auto klaim UGC.",
-      "image": "assets/thumbs/ipuy-telur-mega.png?v=2",
+      "image": "assets/thumbs/ipuy-telur-mega.png?v=3",
       "paid": false,
       "tags": [
         "tumbuhkan telur mega",
