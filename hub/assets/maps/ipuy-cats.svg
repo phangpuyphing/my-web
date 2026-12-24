@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450" font-family="Poppins, Montserrat, Segoe UI, sans-serif">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#160b20"/><stop offset=".55" stop-color="#0d0716"/><stop offset="1" stop-color="#28102b"/></linearGradient>
+<linearGradient id="rline" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff4fa8"/><stop offset="1" stop-color="#ffd36e"/></linearGradient>
+<radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ff4fa8" stop-opacity=".28"/><stop offset="1" stop-color="#ff4fa8" stop-opacity="0"/></radialGradient>
+<pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.3" fill="#ffffff" opacity=".07"/></pattern>
+</defs>
+<rect width="800" height="450" rx="26" fill="url(#bg)"/>
+<rect width="800" height="450" rx="26" fill="url(#dots)"/>
+<circle cx="650" cy="348" r="215" fill="url(#glow)"/>
+<rect x="30" y="18" width="740" height="414" rx="20" fill="none" stroke="url(#rline)" stroke-opacity=".42" stroke-width="2"/>
+
+<g opacity=".9">
+  <path d="M692 58 L708 34 L718 58 L744 64 L724 80 L730 106 L706 92 L682 106 L688 80 L668 64 Z" fill="none" stroke="#ffd36e" stroke-width="2" stroke-linejoin="round"/>
+  <circle cx="706" cy="70" r="3" fill="#ffd36e"/>
+</g>
+
+<g>
+  <rect x="44" y="76" width="128" height="88" rx="14" fill="#241b31" stroke="#ff4fa8" stroke-opacity=".65"/>
+  <text x="108" y="104" text-anchor="middle" font-size="11" font-weight="700" fill="#ffd36e" letter-spacing="1.2">01</text>
+  <text x="108" y="128" text-anchor="middle" font-size="13" font-weight="800" fill="#ffffff">Ambil Telur</text>
+  <text x="108" y="147" text-anchor="middle" font-size="9.5" font-weight="600" fill="#ffd0e4" opacity=".82">lockpick otomatis</text>
+
+  <rect x="186" y="76" width="128" height="88" rx="14" fill="#241b31" stroke="#ff4fa8" stroke-opacity=".65"/>
+  <text x="250" y="104" text-anchor="middle" font-size="11" font-weight="700" fill="#ffd36e" letter-spacing="1.2">02</text>
+  <text x="250" y="128" text-anchor="middle" font-size="13" font-weight="800" fill="#ffffff">Hatch Telur</text>
+  <text x="250" y="147" text-anchor="middle" font-size="9.5" font-weight="600" fill="#ffd0e4" opacity=".82">biaya &amp; inkubator dicek</text>
+
+  <rect x="328" y="76" width="128" height="88" rx="14" fill="#241b31" stroke="#ff4fa8" stroke-opacity=".65"/>
+  <text x="392" y="104" text-anchor="middle" font-size="11" font-weight="700" fill="#ffd36e" letter-spacing="1.2">03</text>
+  <text x="392" y="128" text-anchor="middle" font-size="13" font-weight="800" fill="#ffffff">Inkubasi</text>
+  <text x="392" y="147" text-anchor="middle" font-size="9.5" font-weight="600" fill="#ffd0e4" opacity=".82">tunggu siap otomatis</text>
+
+  <rect x="470" y="76" width="128" height="88" rx="14" fill="#3a1029" stroke="#ffd36e" stroke-width="2"/>
+  <text x="534" y="104" text-anchor="middle" font-size="11" font-weight="700" fill="#ffd36e" letter-spacing="1.2">04</text>
+  <text x="534" y="128" text-anchor="middle" font-size="13" font-weight="800" fill="#ffffff">Buka Siap</text>
+  <text x="534" y="147" text-anchor="middle" font-size="9.5" font-weight="600" fill="#ffe6b0" opacity=".9">klaim hasil inkubator</text>
+
+  <rect x="612" y="76" width="144" height="88" rx="14" fill="#1c3a2a" stroke="#6cff8c" stroke-opacity=".7"/>
+  <text x="684" y="104" text-anchor="middle" font-size="11" font-weight="700" fill="#9dffb6" letter-spacing="1.2">05</text>
+  <text x="684" y="128" text-anchor="middle" font-size="13" font-weight="800" fill="#ffffff">Klaim Cash</text>
+  <text x="684" y="147" text-anchor="middle" font-size="9.5" font-weight="600" fill="#c6ffd6" opacity=".85">offline + 49 slot</text>
+</g>
+
+<g stroke="#ff4fa8" stroke-opacity=".45" stroke-width="1.8" fill="none">
+  <path d="M174 120 H184"/><path d="M316 120 H326"/><path d="M458 120 H468"/><path d="M600 120 H610"/>
+</g>
+
+<rect x="44" y="188" width="712" height="58" rx="14" fill="#160e22" stroke="#ff4fa8" stroke-opacity=".35"/>
+<text x="66" y="212" font-size="12" font-weight="800" fill="#ffffff" letter-spacing=".4">AUTO COLLECT CATS - SEMUA TAHAP BERJALAN OTOMATIS</text>
+<text x="66" y="232" font-size="10.5" font-weight="600" fill="#ffd0e4" opacity=".8">Ambil telur, hatch, buka inkubator, klaim cash, topi, dan upgrade HatchCost dalam satu panel.</text>
+
+<g>
+  <rect x="44" y="266" width="224" height="64" rx="12" fill="#241b31" stroke="#ffffff" stroke-opacity=".12"/>
+  <text x="60" y="290" font-size="12" font-weight="800" fill="#ffffff">Panel Kontrol</text>
+  <text x="60" y="308" font-size="10" font-weight="600" fill="#ffd0e4" opacity=".8">Toggle Auto Ambil / Hatch / Buka / Klaim</text>
+  <text x="60" y="321" font-size="9" font-weight="600" fill="#ffd0e4" opacity=".65">Minimize - Close - Drag - Hotkey Insert</text>
+
+  <rect x="282" y="266" width="224" height="64" rx="12" fill="#241b31" stroke="#ffffff" stroke-opacity=".12"/>
+  <text x="298" y="290" font-size="12" font-weight="800" fill="#ffffff">Status Real-time</text>
+  <text x="298" y="308" font-size="10" font-weight="600" fill="#ffd0e4" opacity=".8">Cash, inkubator, slot, telur, Index</text>
+  <text x="298" y="321" font-size="9" font-weight="600" fill="#ffd0e4" opacity=".65">Langsung terlihat di panel</text>
+
+  <rect x="520" y="266" width="236" height="64" rx="12" fill="#241b31" stroke="#ffffff" stroke-opacity=".12"/>
+  <text x="536" y="290" font-size="12" font-weight="800" fill="#ffffff">Filter &amp; Upgrade</text>
+  <text x="536" y="308" font-size="10" font-weight="600" fill="#ffd0e4" opacity=".8">Kandang, rarity minimum, buang otomatis</text>
+  <text x="536" y="321" font-size="9" font-weight="600" fill="#ffd0e4" opacity=".65">Responsif untuk PC &amp; mobile</text>
+</g>
+
+<rect x="44" y="350" width="712" height="42" rx="12" fill="#160e22" stroke="#ffffff" stroke-opacity=".12"/>
+<text x="60" y="376" font-size="12" font-weight="700" fill="#ffffff">Reward server-authoritative</text>
+<text x="740" y="376" text-anchor="end" font-size="11" fill="#ffd0e4" opacity=".85">Cat Hat - offline cash - hasil inkubator</text>
+<text x="44" y="418" font-size="10" fill="#ffffff" opacity=".4" letter-spacing="1.4">IPUY HUB - COLLECT CATS - FEATURE MAP</text>
+<text x="756" y="418" text-anchor="end" font-size="10" fill="#ffffff" opacity=".4" letter-spacing="1.4">PAID FULL v1.0.0</text>
+</svg>
