@@ -278,6 +278,113 @@
       "ugcAssets": []
     },
     {
+      "id": "ipuy-telur-mega",
+      "name": "Tumbuhkan Telur Mega! - Auto Egg Loop & Limited UGC (Paid)",
+      "game": "Tumbuhkan Telur Mega!",
+      "gameUrl": "https://www.roblox.com/games/83943037290715",
+      "category": "Utility",
+      "version": "1.0.0",
+      "updated": "2026-12-24",
+      "description": "Tumbuhkan Telur Mega! (place 83943037290715): auto loop beli telur -> taruh nest -> hold & release -> inkubasi -> buka siap, auto jual creature low saat slot penuh, auto upgrade Pen dan Luck, pantau Limited UGC Festive Egg Buddy + kirim ClaimReward saat eligible, panel kontrol IPUY HUB.",
+      "image": "assets/thumbs/ipuy-telur-mega.svg?v=1",
+      "paid": true,
+      "price": 5000,
+      "tags": [
+        "tumbuhkan telur mega",
+        "telur mega",
+        "egg mega",
+        "auto egg",
+        "auto hatch",
+        "limited ugc",
+        "festive egg buddy",
+        "daily eggs",
+        "auto claim",
+        "mobile"
+      ],
+      "type": "ugc",
+      "features": [
+        "Auto Loop: beli telur di conveyor -> taruh nest -> hold aman 1.55s -> release -> inkubasi -> buka siap",
+        "Auto Buka: membuka semua PenEgg siap lewat IncubationService:Open dengan verifikasi CreatureId",
+        "Auto Jual Low: menjual creature hatched dengan income terendah saat slot pen penuh",
+        "Auto Pen: upgrade PenLevel memakai PenCost dari EggConfig saat cash cukup",
+        "Auto Luck: upgrade LuckLevel memakai LuckCost dari EggConfig",
+        "Auto UGC: pantau Window, Rank, Claimable; kirim ClaimReward(CampaignId) hanya saat Claimable tersedia",
+        "Pilihan telur: Auto (termahal mampu) / Meadow / Sunny / Ember / Ocean / Frost / Jungle / Pharaoh / Storm / Lava / Cosmic",
+        "Hold timing 1.25s - 1.95s, default 1.55s aman di bawah jendela crack",
+        "Anti AFK: pulse input berkala tanpa mengganggu panel",
+        "Manual lengkap: Beli, Taruh Nest, Hold+Release, Inkubasi Tool, Buka Siap, Jual Low, Upgrade Pen, Upgrade Luck, Klaim UGC, Proses 1 Telur",
+        "Panel IPUY HUB: drag judul, minimize, close, toggle Insert, status real-time",
+        "Skala UI responsif untuk PC dan mobile"
+      ],
+      "notes": [
+        "Butuh executor dengan getconnections untuk menekan tombol GUI.",
+        "Jalankan setelah karakter spawn di Tumbuhkan Telur Mega! dan data Replica selesai dimuat.",
+        "Semua aksi mengikuti state server lewat Replica + Knit service; script memverifikasi hasil sebelum lanjut.",
+        "Klaim UGC hanya dikirim saat server menandai Claimable (Top 10 Daily Eggs); tidak ada bypass paksa.",
+        "Aktifkan toggle otomatis sesuai kebutuhan lewat panel IPUY HUB."
+      ],
+      "file": "ipuy-telur-mega.lua",
+      "map": "assets/maps/ipuy-telur-mega.svg?v=1",
+      "ugcCount": 1,
+      "ugcLabel": "Limited UGC harian (Top 10)",
+      "ugcItems": [
+        {
+          "name": "Festive Egg Buddy / Teman Telur Pesta (GlowEggBuddy)"
+        }
+      ],
+      "ugcAssets": [
+        {
+          "name": "Festive Egg Buddy / Teman Telur Pesta (GlowEggBuddy)"
+        }
+      ]
+    },
+    {
+      "id": "ipuy-telur-mega-free",
+      "name": "Tumbuhkan Telur Mega! - Helper Manual (Free)",
+      "game": "Tumbuhkan Telur Mega!",
+      "gameUrl": "https://www.roblox.com/games/83943037290715",
+      "category": "Utility",
+      "version": "1.0.0",
+      "updated": "2026-12-24",
+      "description": "Versi gratis Tumbuhkan Telur Mega!: helper manual satu klik untuk beli telur Meadow, taruh nest, hold + release, inkubasi tool, buka siap, dan jual low. Tanpa Auto Loop, auto upgrade, auto jual, atau auto klaim UGC.",
+      "image": "assets/thumbs/ipuy-telur-mega.svg?v=1",
+      "paid": false,
+      "tags": [
+        "tumbuhkan telur mega",
+        "telur mega",
+        "egg mega",
+        "helper manual",
+        "free",
+        "auto hatch",
+        "mobile"
+      ],
+      "type": "ugc",
+      "features": [
+        "Beli Telur Meadow manual: satu klik membeli satu telur Meadow dari conveyor",
+        "Taruh Nest manual: satu klik menaruh telur dari bag ke nest",
+        "Hold + Release manual: satu klik menjalankan hold 1.45s lalu release",
+        "Inkubasi Tool manual: satu klik menginkubasi egg tool pertama di dekat Pen",
+        "Buka Siap manual: membuka telur yang sudah siap",
+        "Jual Low manual: menjual creature hatched dengan income terendah",
+        "Anti AFK toggle",
+        "Panel IPUY HUB FREE: drag judul, minimize, close, hotkey Insert",
+        "Skala UI responsif untuk PC dan mobile"
+      ],
+      "notes": [
+        "Versi dinerf dari kartu Paid. Tanpa Auto Loop penuh, Auto Buka, Auto Jual otomatis, Auto Pen/Luck, Auto Klaim UGC, atau pilihan telur selain Meadow.",
+        "Butuh executor dengan getconnections untuk menekan tombol GUI.",
+        "Jalankan setelah karakter spawn di Tumbuhkan Telur Mega!.",
+        "Urutan manual: Beli -> Taruh Nest -> Hold + Release -> Inkubasi Tool -> Buka Siap. Slot penuh? Jual Low dulu.",
+        "Untuk otomatisasi penuh, gunakan versi PAID di IPUY HUB."
+      ],
+      "raw": "scripts/ipuy-telur-mega-free.lua",
+      "map": "assets/maps/ipuy-telur-mega.svg?v=1",
+      "ugcCount": 0,
+      "ugcLabel": "Bukan UGC",
+      "ugcItems": [],
+      "ugcAssets": []
+    },
+    {
       "id": "ipuy-bfa",
       "name": "Battle For Animals - Limited UGC",
       "game": "Battle For Animals",
