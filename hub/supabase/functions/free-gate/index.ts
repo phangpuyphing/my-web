@@ -33,6 +33,8 @@ const FREE_LINKS: Record<string, string> = {
   "ipuy-wonder-chase": "https://loot-link.com/s?kF2UgscT",
   "ipuy-cac-free-points": "https://loot-link.com/s?kF2UgscT",
   "ipuy-masak-free": "https://loot-link.com/s?kF2UgscT",
+  "ipuy-stargirl-ugc": "https://loot-link.com/s?kF2UgscT",
+  "ipuy-cats-free": "https://loot-link.com/s?kF2UgscT",
 };
 
 const cors = {
