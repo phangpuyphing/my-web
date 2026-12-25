@@ -207,11 +207,15 @@
           return r.json();
         });
       }
-      return read(apiUrl("script_overrides?select=script_id,price,hidden,file,free_from,free_until"))
+      return read(apiUrl("script_overrides?select=script_id,price,paid,hidden,file,free_from,free_until"))
         .then(function (data) {
           if (data) return { data: data, fallback: false };
-          return read(apiUrl("script_overrides?select=script_id,price,hidden"))
-            .then(function (d2) { return { data: d2 || [], fallback: true }; });
+          return read(apiUrl("script_overrides?select=script_id,price,hidden,file,free_from,free_until"))
+            .then(function (d2) {
+              if (d2) return { data: d2, fallback: true };
+              return read(apiUrl("script_overrides?select=script_id,price,hidden"))
+                .then(function (d3) { return { data: d3 || [], fallback: true }; });
+            });
         })
         .catch(function () { return { data: [], fallback: true }; });
     });
@@ -224,7 +228,7 @@
     return whenReady().then(freshToken).then(function (token) {
       if (!token) return { error: { message: "Sesi login tidak ditemukan. Masuk ulang sebagai admin." } };
       // Merge with the current row so partial saves (e.g. only hidden) do not wipe price/file/free windows.
-      return fetch(apiUrl("script_overrides?select=price,hidden,file,free_from,free_until&script_id=eq." + encodeURIComponent(scriptId)), {
+      return fetch(apiUrl("script_overrides?select=price,paid,hidden,file,free_from,free_until&script_id=eq." + encodeURIComponent(scriptId)), {
         headers: restHeaders({ Accept: "application/json" }),
         cache: "no-store"
       }).then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; })
@@ -232,6 +236,7 @@
           var cur = Array.isArray(rows) && rows[0] ? rows[0] : {};
           var row = { script_id: scriptId, updated_at: new Date().toISOString() };
           row.price = patch && patch.price !== undefined ? patch.price : (cur.price == null ? null : cur.price);
+          row.paid = patch && typeof patch.paid === "boolean" ? patch.paid : (typeof cur.paid === "boolean" ? cur.paid : null);
           row.hidden = patch && patch.hidden !== undefined ? !!patch.hidden : !!cur.hidden;
           row.file = patch && patch.file !== undefined ? (patch.file || null) : (cur.file || null);
           row.free_from = patch && patch.free_from !== undefined ? (patch.free_from || null) : (cur.free_from || null);
@@ -269,7 +274,8 @@
           p_hidden: row.hidden === undefined ? false : row.hidden,
           p_file: row.file === undefined ? null : row.file,
           p_free_from: row.free_from === undefined ? null : row.free_from,
-          p_free_until: row.free_until === undefined ? null : row.free_until
+          p_free_until: row.free_until === undefined ? null : row.free_until,
+          p_paid: row.paid
         })
       }).then(function (r) {
         return r.text().then(function (txt) {

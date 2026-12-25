@@ -737,6 +737,7 @@
         btn.disabled = true;
         api.saveOverride(id, {
           hidden: hidden,
+          paid: paid,
           price: paid ? price : 0,
           free_from: promo ? freeFrom : null,
           free_until: promo ? freeUntil : null

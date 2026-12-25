@@ -87,8 +87,12 @@ function loadRemoteOverrides() {
     var map = {};
     rows.forEach(function (row) {
       if (!row || !row.script_id) return;
+      var paid;
+      if (typeof row.paid === "boolean") paid = row.paid;
+      else if (row.price != null && row.price !== "") paid = Number(row.price) > 0;
       map[row.script_id] = {
         price: row.price == null ? undefined : row.price,
+        paid: paid,
         hidden: !!row.hidden,
         file: row.file || undefined,
         free_from: row.free_from || undefined,
