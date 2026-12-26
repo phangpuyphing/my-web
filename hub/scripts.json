@@ -554,6 +554,62 @@
     },
     {
       "id": "ipuy-pfa",
+      "name": "Punch For Animals - Limited UGC",
+      "game": "Punch For Animals",
+      "gameUrl": "https://www.roblox.com/games/120401631274570",
+      "category": "Utility",
+      "version": "2.1.0",
+      "updated": "2026-12-18",
+      "description": "Punch For Animals: pelacak Limited UGC, auto farm cepat, timing pukulan otomatis, auto jual pet, auto klaim reward, dan server hop.",
+      "image": "assets/thumbs/ipuy-pfa.png?v=2",
+      "paid": true,
+      "tags": [
+        "punch for animals",
+        "limited ugc",
+        "auto farm",
+        "turbo",
+        "ugc",
+        "pfa"
+      ],
+      "type": "ugc",
+      "features": [
+        "Pelacak Limited UGC: item, ID, wins, rank, Top 100, likes",
+        "Auto farm cepat dengan urutan lempar, battle, dan tempatkan pet",
+        "Timing pukulan otomatis untuk hasil pukulan optimal",
+        "Mode Aman dengan tempo lebih santai, bisa dipilih di tab Farm",
+        "Auto jual pet saat kandang penuh",
+        "Latihan Strength otomatis",
+        "Auto klaim reward Limited UGC dan reward harian",
+        "Server hop, anti-AFK, pengaturan tersimpan, panel responsif PC dan mobile"
+      ],
+      "notes": [
+        "Script berbayar (Rp5.000); tombol salin butuh akses dari admin.",
+        "Semua fitur default OFF saat pertama di-inject; nyalakan sendiri di panel.",
+        "Mode cepat bisa dimatikan untuk bermain lebih aman.",
+        "Farm berjalan setelah tutorial game selesai."
+      ],
+      "price": 5000,
+      "file": "ipuy-pfa.lua",
+      "map": "assets/maps/ipuy-pfa.svg?v=3",
+      "ugcCount": 2,
+      "ugcLabel": "Limited UGC harian",
+      "ugcItems": [
+        "Champion Belt",
+        "Meat Bait Fishing Cap"
+      ],
+      "ugcAssets": [
+        {
+          "name": "Champion Belt",
+          "id": 89256205574016
+        },
+        {
+          "name": "Meat Bait Fishing Cap",
+          "id": 83152860941576
+        }
+      ]
+    },
+    {
+      "id": "ipuy-pfa-sharks",
       "name": "Punch For Sharks! - Auto Limited UGC (Paid)",
       "game": "Punch For Sharks!",
       "gameUrl": "https://www.roblox.com/games/136032207836841",
@@ -591,7 +647,7 @@
         "Farm berjalan setelah tutorial game selesai."
       ],
       "price": 5000,
-      "file": "ipuy-pfa.lua",
+      "file": "ipuy-pfa-sharks.lua",
       "map": "assets/maps/ipuy-pfa.svg?v=3",
       "ugcCount": 2,
       "ugcLabel": "Limited UGC harian",
@@ -611,7 +667,7 @@
       ]
     },
     {
-      "id": "ipuy-pfa-free",
+      "id": "ipuy-pfa-sharks-free",
       "name": "Punch For Sharks! - Limited UGC Helper (Free)",
       "game": "Punch For Sharks!",
       "gameUrl": "https://www.roblox.com/games/136032207836841",
@@ -621,7 +677,7 @@
       "description": "Punch For Sharks! versi gratis: satu putaran Limited UGC per klik (lempar, battle, Hit puncak, Ultimate, catch) dengan jeda 2 detik. Tombol ke CastSpot, refresh info Wins/Power, panel IPUY mobile-safe. Versi PAID menambah auto farm penuh, tracker, dan auto klaim.",
       "image": "assets/thumbs/ipuy-pfa.png?v=3",
       "paid": false,
-      "raw": "scripts/ipuy-pfa-free.lua",
+      "raw": "scripts/ipuy-pfa-sharks-free.lua",
       "tags": [
         "punch for sharks",
         "pfa",
