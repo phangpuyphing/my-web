@@ -45,6 +45,23 @@ function loaderForUrl(target: string) {
   return `loadstring(game:HttpGet(${JSON.stringify(target)}))()`;
 }
 
+async function downloadSource(admin: any, scriptId: string, file: string) {
+  const first = await admin.storage.from(BUCKET).download(file);
+  if (!first.error && first.data) {
+    const text = await first.data.text();
+    if (text.trim()) return text;
+  }
+  // Scripts started in the free/ folder before being switched to paid.
+  if (file === `${scriptId}.lua`) {
+    const alt = await admin.storage.from(BUCKET).download(`free/${scriptId}.lua`);
+    if (!alt.error && alt.data) {
+      const text = await alt.data.text();
+      if (text.trim()) return text;
+    }
+  }
+  return null;
+}
+
 async function sha256Hex(value: string) {
   const digest = await crypto.subtle.digest("SHA-256", encoder.encode(value));
   return Array.from(new Uint8Array(digest))
@@ -105,9 +122,8 @@ serve(async (req) => {
     if (rec.s !== scriptId) return reply("ticket mismatch", 403);
     const file = typeof rec.f === "string" ? rec.f : "";
     if (!safeFile(file)) return reply("invalid file", 400);
-    const { data: blob, error: dlError } = await admin.storage.from(BUCKET).download(file);
-    if (dlError || !blob) return reply("script not found", 404);
-    const source = await blob.text();
+    const source = await downloadSource(admin, scriptId, file);
+    if (!source) return reply("script not found", 404);
     const who = typeof rec.w === "string" && rec.w ? rec.w : "member";
     const stamp = `-- IPUY HUB license: ${who} - ${new Date().toISOString()}\n`;
     return reply(stamp + source);
@@ -190,9 +206,8 @@ serve(async (req) => {
   }
 
   // Legacy direct mode for cached clients; expires with the user's JWT.
-  const { data: blob, error: dlError } = await admin.storage.from(BUCKET).download(file);
-  if (dlError || !blob) return reply("script not found", 404);
-  const source = await blob.text();
+  const source = await downloadSource(admin, scriptId, file);
+  if (!source) return reply("script not found", 404);
   const stamp = `-- IPUY HUB license: ${who} - ${new Date().toISOString()}\n`;
   return reply(stamp + source);
 });
