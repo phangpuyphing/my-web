@@ -1388,7 +1388,7 @@
       "game": "The Morgue Shift",
       "gameUrl": "https://www.roblox.com/games/122093998639862",
       "category": "Event",
-      "version": "1.0.5",
+      "version": "1.0.6",
       "updated": "2026-12-26",
       "description": "Morgue Shift (place 122093998639862): auto SantaQuest tiap window 30 menit UTC, auto prestart shift Classic dari lobby, naik lift normal tanpa CFrame, ambil 3 gift di Santa, auto ambil pickup CandyCane (lantai 2) dan Gingerbread (lantai 1) selama window buka, antar ke Penerima_* aktif, plus anti-AFK, Auto Lobby default ON, dan auto-reload yang aman dipakai lewat autoexecute executor.",
       "image": "assets/thumbs/ipuy-morgue.png?v=2",
@@ -1414,6 +1414,7 @@
         "Auto Pickup: ambil pickup CandyCane (lantai 2) dan Gingerbread (lantai 1) di SantaQuest, hold prompt 3 detik",
         "Pantau pickup: collector jalan ulang selama window buka, jadi pickup yang spawn belakangan tetap keambil",
         "Rute legit: MoveTo dan naik lift normal, tanpa CFrame teleport biar aman dari anti-cheat",
+        "Fix pintu: cek ActionText Close sebelum trigger (pintu sudah kebuka tidak ditutup lagi), lalu lanjut jalan keluar kamar",
         "Auto Retry: kalau pintu kamar belum kebuka, ulang rute sampai berhasil",
         "Anti-AFK: reset idle tiap 55 detik plus hook Idled, aman ditinggal idle di shift",
         "Auto Reload: queue_on_teleport nyari file script otomatis (root workspace / autoexecute, .lua atau .luau), aman untuk autoexecute executor",
@@ -1421,6 +1422,7 @@
         "Panel IPUY HUB: toggle Auto Candy Cane + Auto Gingerbread, status window, ESP marker, kursor bebas saat panel buka di PC, log aktivitas, hotkey Insert"
       ],
       "notes": [
+        "v1.0.6: openDoor tidak toggle pintu yang sudah terbuka, jadi tidak stuck di pintu kamar.",
         "Window SantaQuest tiap 30 menit UTC (durasi 5 menit); script nunggu otomatis di shift.",
         "Auto Lobby default ON: setelah window tutup, script balik lobby dan nunggu window berikutnya otomatis.",
         "Autoexecute: semua fitur auto jalan langsung; script nyari file sendiri buat queue_on_teleport, jadi tetap reload setelah teleport walau disimpan di folder autoexecute.",
