@@ -70,6 +70,34 @@
     errBox.hidden = false;
   }
 
+  // Mobile webview sering tidak punya navigator.clipboard; fallback textarea + execCommand.
+  function legacyCopy(text) {
+    return new Promise(function (resolve, reject) {
+      try {
+        var ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.top = "-1000px";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        if (ta.setSelectionRange) ta.setSelectionRange(0, text.length);
+        var ok = document.execCommand("copy");
+        document.body.removeChild(ta);
+        if (ok) resolve(); else reject(new Error("copy gagal"));
+      } catch (e) { reject(e); }
+    });
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).catch(function () { return legacyCopy(text); });
+    }
+    return legacyCopy(text);
+  }
+
   var qs = new URLSearchParams(location.search);
   var id = qs.get("id") || "";
   var token = qs.get("t") || "";
@@ -98,17 +126,20 @@
         return r.text();
       }).then(function (source) {
         if (!source || !source.trim()) throw new Error("empty");
-        var line = 'loadstring(game:HttpGet("' + loaderUrl + '"))()';
+        // Satu baris, transport berlapis (HttpGet / request / http_request / syn.request)
+        // + fallback load() untuk executor mobile yang fungsi globalnya beda.
+        var line = "(function()local u=" + JSON.stringify(loaderUrl) + " local e=(type(getfenv)==\"function\" and getfenv()) or _G local s=nil local h=game.HttpGet or game.HttpGetAsync if type(h)==\"function\" then local ok,d=pcall(h,game,u) if ok and type(d)==\"string\" and #d>50 then s=d end end if not s then local q=(type(e.request)==\"function\" and e.request) or (type(e.http_request)==\"function\" and e.http_request) or (type(e.syn)==\"table\" and type(e.syn.request)==\"function\" and e.syn.request) if q then local ok,r=pcall(q,{Url=u,Method=\"GET\"}) if ok and type(r)==\"table\" and type(r.Body)==\"string\" and #r.Body>50 then s=r.Body end end end if type(s)~=\"string\" or #s<50 then error(\"[IPUY HUB] gagal download script - cek koneksi lalu ambil ulang loader\") end local l=e.loadstring or e.load if type(l)~=\"function\" then error(\"[IPUY HUB] executor tidak menyediakan loadstring\") end local f,err=l(s) if type(f)~=\"function\" then error(\"[IPUY HUB] \"..tostring(err)) end return f() end)()";
         noteEl.textContent = s.name + " \u00b7 v" + (s.version || "1.0.0") + " \u2014 loader siap. Klik Salin Loader lalu tempel ke executor Roblox. Link ini berlaku 30 menit; kalau basi, ambil ulang dari halaman script.";
         body.hidden = false;
 
         copyBtn.addEventListener("click", function () {
-          if (!navigator.clipboard) { copyBtn.textContent = "Clipboard tidak tersedia"; return; }
-          navigator.clipboard.writeText(line).then(function () {
+          copyText(line).then(function () {
             copyBtn.textContent = "Loader disalin!";
             setTimeout(function () { copyBtn.textContent = "Salin Loader"; }, 1600);
           }).catch(function () {
-            copyBtn.textContent = "Gagal menyalin";
+            copyBtn.textContent = "Salin manual (muncul popup)";
+            try { window.prompt("Browser blokir clipboard. Salin manual loader ini:", line); } catch (e) {}
+            setTimeout(function () { copyBtn.textContent = "Salin Loader"; }, 2200);
           });
         });
       });
