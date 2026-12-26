@@ -139,8 +139,9 @@
     var endpoint = String(CFG.SCRIPT_ENDPOINT || "").replace(/\/$/, "");
     if (!endpoint) return "";
     var sep = endpoint.indexOf("?") === -1 ? "?" : "&";
-    return endpoint + sep + "script=" + encodeURIComponent(script.id)
-      + "&token=" + encodeURIComponent(state.token || "");
+    var url = endpoint + sep + "script=" + encodeURIComponent(script.id);
+    if (state.token) url += "&token=" + encodeURIComponent(state.token);
+    return url;
   }
 
   function loaderFor(script) {
@@ -179,7 +180,7 @@
       return Promise.reject(new Error("Endpoint script berbayar belum diatur."));
     }
     return whenReady().then(freshToken).then(function (token) {
-      if (!token) throw new Error("Masuk dulu untuk membuka script ini.");
+      if (!token && !isFreeNow(script)) throw new Error("Masuk dulu untuk membuka script ini.");
       return loaderFor(script);
     });
   }
