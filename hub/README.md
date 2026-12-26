@@ -14,7 +14,7 @@ Website katalog script & UGC Roblox. Semua data item ada di `scripts.json`, jadi
 | `config.js` | Konfigurasi publik: URL Supabase, anon key, WhatsApp admin, link Discord |
 | `scripts.json` | Daftar script/UGC |
 | `assets/` | Logo IPUY HUB, favicon, font, thumbnail, `maps/` berisi UGC Map tiap item |
-| `scripts/` | File `.lua` untuk script gratis |
+| `scripts/` | (kosong) Script gratis disajikan dari bucket privat via `free-gate` |
 | `supabase/` | SQL schema, admin guard, edge function `get-script` |
 
 ## Field `scripts.json`
@@ -65,7 +65,7 @@ Klik tombol **Admin** setelah login sebagai admin. Isinya:
 
 ## Catatan deploy
 
-1. Upload folder `hub/` ke hosting/GitHub Pages. Jangan pernah taruh `.lua` berbayar di `hub/scripts/`.
+1. Upload folder `hub/` ke hosting/GitHub Pages. Jangan taruh file `.lua` apa pun di `hub/scripts/`; source script hanya di bucket privat.
 2. Pastikan `config.js` berisi URL + anon key Supabase yang benar.
 3. Jalankan `supabase/schema.sql`, `supabase/admin-guard.sql`, `supabase/script-overrides.sql`, dan `supabase/storage-policies.sql` bila database baru.
 4. Upload file `.lua` berbayar ke bucket private `paid-scripts` (`supabase/upload-paid.py` atau Dashboard Storage).
