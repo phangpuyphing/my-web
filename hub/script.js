@@ -175,6 +175,7 @@ var STOCK_TTL = 120000;
 var STOCK_CACHE_KEY = "ipuyhub_stock_v1";
 var STOCK_INFLIGHT = {};
 var DETAIL_UGC_TOKEN = 0;
+var DETAIL_ACCESS_SEQ = 0;
 
 function readStockCache() {
   try {
@@ -542,6 +543,14 @@ function openDetail(id) {
   var free = !s.paid;
   var promo = isPromoFree(s);
   var access = hasAccess(s);
+  if (s.paid && !access && window.HUB_AUTH && HUB_AUTH.refreshAccess) {
+    var ticket = ++DETAIL_ACCESS_SEQ;
+    HUB_AUTH.refreshAccess().then(function () {
+      if (ticket !== DETAIL_ACCESS_SEQ) return;
+      if ($("detailModal").hidden) return;
+      if (hasAccess(s)) openDetail(id);
+    });
+  }
   var mapImg = $("detailMap");
   var thumbSrc = resolveUrl(s.image || "");
   var mapSrc = resolveUrl(s.map || s.image || "");
@@ -714,12 +723,30 @@ function startAdGate(s) {
   requestGate();
 }
 
+function openBuy(s) {
+  if (!s) return;
+  var w = null;
+  try { w = window.open(buyLink(s), "_blank", "noopener"); } catch (e) { w = null; }
+  if (!w) { try { location.href = buyLink(s); } catch (e) {} }
+}
+
 function openScript(id) {
   var s = findScript(id);
   if (!s) return;
-  if (!hasAccess(s)) { window.open(buyLink(s), "_blank", "noopener"); return; }
   if (!s.paid) { startAdGate(s); return; }
-  openScriptNow(s);
+  if (hasAccess(s)) { openScriptNow(s); return; }
+  if (window.HUB_AUTH && HUB_AUTH.ensureAccess) {
+    toast("Memeriksa akses akun…");
+    HUB_AUTH.ensureAccess(s).then(function (ok) {
+      if (ok) openScriptNow(s);
+      else {
+        toast("Akses belum aktif untuk akun ini. Buka detail script untuk cek status.", "err");
+        openBuy(s);
+      }
+    }).catch(function () { openBuy(s); });
+    return;
+  }
+  openBuy(s);
 }
 
 /* ---------- EVENTS ---------- */
@@ -787,10 +814,7 @@ function bindEvents() {
     if (act === "primary") {
       var s = findScript(id);
       if (!s) return;
-      if (s.paid && !hasAccess(s)) {
-        window.open(buyLink(s), "_blank", "noopener");
-        toast("Membuka WhatsApp admin…", "ok");
-      } else openScript(id);
+      openScript(id);
     }
   });
 
@@ -804,7 +828,12 @@ function bindEvents() {
     var s = detail._script || findScript(id);
     if (!s) return;
     if (act === "open") openScript(s.id);
-    if (act === "buy") toast("Membuka WhatsApp admin…", "ok");
+    if (act === "buy") {
+      // Jangan langsung buka WhatsApp: cek ulang VIP/akses dulu supaya akun yang
+      // baru diberi role VIP tidak disuruh bayar gara-gara state lama di browser.
+      e.preventDefault();
+      openScript(s.id);
+    }
     if (act === "copyid") {
       copyText(s.id).then(function () { toast("ID disalin: " + s.id, "ok"); })
         .catch(function () { try { window.prompt("Salin ID manual:", s.id); } catch (e) {} });
