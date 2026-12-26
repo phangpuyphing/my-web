@@ -22,6 +22,10 @@ const UNLOCK_PAGE = "https://phangpuyphing.github.io/my-web/hub/unlock.html";
 const TTL_MS = 30 * 60 * 1000;
 const TICKET_TTL_MS = 10 * 60 * 1000;
 
+const DEFAULT_FREE_LINK = "https://loot-link.com/s?kF2UgscT";
+
+// Every catalog card can be switched to free from the admin panel; missing
+// entries fall back to the default LootLabs campaign link.
 const FREE_LINKS: Record<string, string> = {
   "ipuy-visual-changer": "https://lootdest.org/s?7hfTDLYA",
   "ipuy-fly-universal": "https://lootdest.org/s?FEpmQSI0",
@@ -36,6 +40,21 @@ const FREE_LINKS: Record<string, string> = {
   "ipuy-telur-mega-free": "https://loot-link.com/s?kF2UgscT",
   "ipuy-pfa-sharks-free": "https://loot-link.com/s?kF2UgscT",
   "ipuy-wonder-chase": "https://loot-link.com/s?kF2UgscT",
+  "ipuy-masak": DEFAULT_FREE_LINK,
+  "ipuy-cats": DEFAULT_FREE_LINK,
+  "ipuy-telur-mega": DEFAULT_FREE_LINK,
+  "ipuy-bfa": DEFAULT_FREE_LINK,
+  "ipuy-fapr": DEFAULT_FREE_LINK,
+  "ipuy-ko": DEFAULT_FREE_LINK,
+  "ipuy-pfa": DEFAULT_FREE_LINK,
+  "ipuy-pfa-sharks": DEFAULT_FREE_LINK,
+  "ipuy-gd": DEFAULT_FREE_LINK,
+  "ipuy-avatar-ugc": DEFAULT_FREE_LINK,
+  "ipuy-xmas": DEFAULT_FREE_LINK,
+  "ipuy-cutafruit": DEFAULT_FREE_LINK,
+  "ipuy-fz": DEFAULT_FREE_LINK,
+  "ipuy-mir": DEFAULT_FREE_LINK,
+  "ipuy-morgue": DEFAULT_FREE_LINK,
 };
 
 const cors = {
@@ -183,13 +202,26 @@ async function createGateUrl(id: string) {
   return `${FREE_LINKS[id]}&data=${data}`;
 }
 
-async function loadLatestSource(id: string) {
-  // Private bucket first; GitHub Pages only as fallback for not-yet-synced files.
-  const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
-  const { data: blob, error } = await admin.storage.from(BUCKET).download(`${PREFIX}/${id}.lua`);
-  if (!error && blob) {
-    const text = await blob.text();
-    if (text.trim()) return text;
+function safeFile(name: unknown) {
+  return typeof name === "string" && /^[A-Za-z0-9][A-Za-z0-9._-]{0,80}$/.test(name);
+}
+
+async function loadLatestSource(id: string, admin: any) {
+  // Free scripts live under free/<id>.lua; a paid script switched to free stays
+  // in the bucket root (or its custom override file).
+  const { data: row } = await admin
+    .from("script_overrides")
+    .select("file")
+    .eq("script_id", id)
+    .maybeSingle();
+  const names = [`${PREFIX}/${id}.lua`, `${id}.lua`];
+  if (row && safeFile(row.file)) names.unshift(row.file);
+  for (const name of names) {
+    const { data: blob, error } = await admin.storage.from(BUCKET).download(name);
+    if (!error && blob) {
+      const text = await blob.text();
+      if (text.trim()) return text;
+    }
   }
   try {
     const res = await fetch(
@@ -225,7 +257,8 @@ async function serveLoader(id: string, token: string) {
   if (await freeBlocked(id)) return replyText("script berbayar - buka lewat hub", 403);
   if (!(await verifyToken(id, token))) return replyText("link expired - buka lewat halaman sponsor", 403);
 
-  const source = await loadLatestSource(id);
+  const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
+  const source = await loadLatestSource(id, admin);
   if (!source || !source.trim()) return replyText("script not found", 404);
   return replyText(`-- IPUY HUB free script: ${id} - ${new Date().toISOString()}\n${source}`);
 }
@@ -262,7 +295,7 @@ async function serveTicket(id: string, raw: string) {
   if (!rec || rec.k !== "free" || rec.s !== id) {
     return replyText("link expired - buka lewat halaman sponsor", 403);
   }
-  const source = await loadLatestSource(id);
+  const source = await loadLatestSource(id, admin);
   if (!source || !source.trim()) return replyText("script not found", 404);
   return replyText(`-- IPUY HUB free script: ${id} - ${new Date().toISOString()}\n${source}`);
 }
