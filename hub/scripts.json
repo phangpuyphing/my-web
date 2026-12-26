@@ -1391,7 +1391,7 @@
       "version": "1.0.4",
       "updated": "2026-12-26",
       "description": "Morgue Shift (place 122093998639862): auto SantaQuest tiap window 30 menit UTC, auto prestart shift Classic dari lobby, naik lift normal tanpa CFrame, ambil 3 gift di Santa, auto ambil pickup CandyCane (lantai 2) dan Gingerbread (lantai 1) selama window buka, antar ke Penerima_* aktif, plus anti-AFK dan auto-reload setelah teleport.",
-      "image": "assets/thumbs/ipuy-morgue.png?v=1",
+      "image": "assets/thumbs/ipuy-morgue.png?v=2",
       "paid": true,
       "price": 5000,
       "tags": [
