@@ -5,6 +5,9 @@
   var users = [];
   var allEnts = [];
   var selectedUserId = "";
+  var accessUserCombo = null;
+  var grantScriptCombo = null;
+  var combosReady = false;
   var adminLoaded = false;
   var adminTab = "overview";
   var userPage = 1;
@@ -606,20 +609,222 @@
     }).join("");
   }
 
-  function renderAccessTab() {
-    var userSel = $("accessUser");
-    var scriptSel = $("grantScript");
-    if (userSel) {
-      var current = selectedUserId || userSel.value;
-      userSel.innerHTML = '<option value="">Pilih pengguna…</option>' + users.map(function (u) {
-        return '<option value="' + esc(u.id) + '">' + esc(u.email || u.id) + "</option>";
-      }).join("");
-      if (current) userSel.value = current;
+  function escRe(s) { return String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
+
+  function highlight(text, q) {
+    var s = String(text == null ? "" : text);
+    if (!q) return esc(s);
+    var rx;
+    try { rx = new RegExp(escRe(q), "ig"); } catch (e) { return esc(s); }
+    var out = "", last = 0, m, guard = 0;
+    while ((m = rx.exec(s)) && guard++ < 500) {
+      out += esc(s.slice(last, m.index)) + "<mark>" + esc(m[0]) + "</mark>";
+      last = m.index + m[0].length;
+      if (!m[0].length) rx.lastIndex++;
     }
-    if (scriptSel) {
-      scriptSel.innerHTML = scripts().map(function (s) {
-        return '<option value="' + esc(s.id) + '">' + esc(s.name) + (s.paid ? " — " + rupiah(s.price || 0) : " — Gratis") + "</option>";
+    return out + esc(s.slice(last));
+  }
+
+  function makeCombo(opt) {
+    var root = $(opt.rootId), input = $(opt.inputId), hidden = $(opt.hiddenId),
+        toggle = $(opt.toggleId), menu = $(opt.menuId), clear = opt.clearId ? $(opt.clearId) : null;
+    if (!root || !input || !hidden || !toggle || !menu) return null;
+    var items = [], value = "", label = "", activeIndex = -1, suppressOpen = false;
+    var emptyText = opt.emptyText || "Tidak ada hasil.";
+
+    function q() {
+      var v = input.value.trim().toLowerCase();
+      if (value && v === label.toLowerCase()) return "";
+      return v;
+    }
+    function filtered() {
+      var query = q();
+      if (!query) return items;
+      return items.filter(function (it) { return it.search.indexOf(query) !== -1; });
+    }
+    function syncClear() { if (clear) clear.hidden = !input.value; }
+    function renderMenu() {
+      var list = filtered(), query = q();
+      if (!list.length) {
+        menu.innerHTML = '<div class="combo-empty">' + esc(emptyText) + "</div>";
+        activeIndex = -1;
+        return list;
+      }
+      if (activeIndex >= list.length) activeIndex = list.length - 1;
+      menu.innerHTML = list.map(function (it, i) {
+        return '<button type="button" class="combo-option' + (i === activeIndex ? " active" : "") + (value && it.value === value ? " selected" : "") +
+          '" role="option" data-index="' + i + '" aria-selected="' + (value && it.value === value ? "true" : "false") + '">' +
+          "<b>" + highlight(it.label, query) + "</b>" +
+          (it.sub ? "<span>" + highlight(it.sub, query) + "</span>" : "") +
+          "</button>";
       }).join("");
+      return list;
+    }
+    function openMenu() {
+      root.classList.add("open");
+      menu.hidden = false;
+      input.setAttribute("aria-expanded", "true");
+      renderMenu();
+    }
+    function closeMenu() {
+      root.classList.remove("open");
+      menu.hidden = true;
+      input.setAttribute("aria-expanded", "false");
+      activeIndex = -1;
+    }
+    function setValue(v) {
+      value = v || "";
+      label = "";
+      for (var i = 0; i < items.length; i++) if (items[i].value === value) { label = items[i].label; break; }
+      hidden.value = value;
+      input.value = value ? (label || value) : "";
+      syncClear();
+    }
+    function focusInput() {
+      suppressOpen = true;
+      try { input.focus({ preventScroll: true }); } catch (e) {}
+      suppressOpen = false;
+    }
+    function choose(it) {
+      if (!it) return;
+      value = it.value;
+      label = it.label || it.value;
+      hidden.value = value;
+      input.value = label;
+      syncClear();
+      closeMenu();
+      if (opt.focusAfterPick !== false) {
+        focusInput();
+        try { input.setSelectionRange(label.length, label.length); } catch (e) {}
+      }
+      if (opt.onChange) opt.onChange(it);
+    }
+    function clearValue() {
+      value = ""; label = ""; hidden.value = ""; input.value = "";
+      syncClear(); closeMenu();
+      if (opt.onChange) opt.onChange(null);
+      if (opt.focusAfterPick !== false) focusInput();
+    }
+
+    input.addEventListener("focus", function () {
+      if (!suppressOpen) openMenu();
+      if (value && input.value === label) { try { input.select(); } catch (e) {} }
+    });
+    input.addEventListener("click", function () { if (menu.hidden && !suppressOpen) openMenu(); });
+    input.addEventListener("input", function () {
+      if (value && input.value !== label) { value = ""; label = ""; hidden.value = ""; }
+      activeIndex = 0;
+      openMenu();
+      syncClear();
+    });
+    input.addEventListener("keydown", function (e) {
+      var key = e.key;
+      if (key === "ArrowDown" || key === "ArrowUp") {
+        e.preventDefault();
+        if (menu.hidden) { openMenu(); activeIndex = 0; renderMenu(); return; }
+        var list = filtered();
+        if (!list.length) return;
+        activeIndex = activeIndex < 0 ? 0 : (activeIndex + (key === "ArrowDown" ? 1 : -1) + list.length) % list.length;
+        renderMenu();
+        var cur = menu.querySelector(".combo-option.active");
+        if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: "nearest" });
+      } else if (key === "Enter") {
+        if (!menu.hidden) {
+          e.preventDefault();
+          var fl = filtered();
+          if (activeIndex < 0) activeIndex = 0;
+          if (fl[activeIndex]) choose(fl[activeIndex]);
+        }
+      } else if (key === "Escape") {
+        if (!menu.hidden) {
+          e.preventDefault(); e.stopPropagation();
+          value = hidden.value || "";
+          label = "";
+          for (var i = 0; i < items.length; i++) if (items[i].value === value) { label = items[i].label; break; }
+          input.value = value ? (label || value) : "";
+          syncClear(); closeMenu();
+        }
+      } else if (key === "Tab") {
+        closeMenu();
+      }
+    });
+    menu.addEventListener("mousedown", function (e) { e.preventDefault(); });
+    menu.addEventListener("click", function (e) {
+      var b = e.target.closest(".combo-option");
+      if (!b) return;
+      var list = filtered();
+      var it = list[Number(b.getAttribute("data-index"))];
+      if (it) choose(it);
+    });
+    if (toggle) toggle.addEventListener("click", function () {
+      if (menu.hidden) { input.focus(); if (menu.hidden) openMenu(); }
+      else closeMenu();
+    });
+    if (clear) clear.addEventListener("click", function () { clearValue(); });
+    document.addEventListener("mousedown", function (e) {
+      if (!root.contains(e.target) && !menu.hidden) closeMenu();
+    });
+
+    return {
+      setItems: function (next) {
+        items = next || [];
+        if (value) {
+          var found = false, newLabel = value;
+          for (var i = 0; i < items.length; i++) if (items[i].value === value) { found = true; newLabel = items[i].label; break; }
+          if (!found) { value = ""; hidden.value = ""; input.value = ""; label = ""; }
+          else { label = newLabel; if (document.activeElement !== input) input.value = newLabel; }
+          syncClear();
+        }
+        if (!menu.hidden) renderMenu();
+      },
+      setValue: setValue,
+      getValue: function () { return hidden.value; },
+      open: openMenu,
+      close: closeMenu,
+      items: function () { return items; }
+    };
+  }
+
+  function ensureAccessCombos() {
+    if (combosReady) return;
+    combosReady = true;
+    accessUserCombo = makeCombo({
+      rootId: "accessUserCombo", inputId: "accessUserSearch", hiddenId: "accessUser",
+      toggleId: "accessUserToggle", clearId: "accessUserClear", menuId: "accessUserMenu",
+      emptyText: "Pengguna tidak ditemukan.",
+      onChange: function (it) { selectedUserId = it ? it.value : ""; renderAccessTab(); }
+    });
+    grantScriptCombo = makeCombo({
+      rootId: "grantScriptCombo", inputId: "grantScriptSearch", hiddenId: "grantScript",
+      toggleId: "grantScriptToggle", clearId: "grantScriptClear", menuId: "grantScriptMenu",
+      emptyText: "Script berbayar tidak ditemukan."
+    });
+  }
+
+  function renderAccessTab() {
+    ensureAccessCombos();
+    var paidScripts = scripts().filter(function (s) { return !!s.paid; });
+    if (accessUserCombo) {
+      accessUserCombo.setItems(users.map(function (u) {
+        return {
+          value: u.id,
+          label: u.email || u.id,
+          sub: "ID: " + u.id,
+          search: String((u.email || "") + " " + u.id).toLowerCase()
+        };
+      }));
+      var current = selectedUserId || accessUserCombo.getValue();
+      accessUserCombo.setValue(current);
+    }
+    if (grantScriptCombo) {
+      grantScriptCombo.setItems(paidScripts.map(function (s) {
+        return {
+          value: s.id,
+          label: s.name,
+          sub: s.id + " · " + rupiah(s.price || 0),
+          search: String((s.name || "") + " " + s.id).toLowerCase()
+        };
+      }));
     }
     var list = allEnts.filter(function (e) { return !selectedUserId || e.user_id === selectedUserId; });
     var tbody = $("accessList");
@@ -809,10 +1014,6 @@
       });
     });
 
-    if ($("accessUser")) $("accessUser").addEventListener("change", function () {
-      selectedUserId = $("accessUser").value;
-      renderAccessTab();
-    });
     if ($("grantBtn")) $("grantBtn").addEventListener("click", function () {
       var api = authApi();
       var userId = $("accessUser") ? $("accessUser").value : "";
