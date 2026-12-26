@@ -35,6 +35,7 @@ const FREE_LINKS: Record<string, string> = {
   "ipuy-cats-free": "https://loot-link.com/s?kF2UgscT",
   "ipuy-telur-mega-free": "https://loot-link.com/s?kF2UgscT",
   "ipuy-pfa-sharks-free": "https://loot-link.com/s?kF2UgscT",
+  "ipuy-wonder-chase": "https://loot-link.com/s?kF2UgscT",
 };
 
 const cors = {
@@ -205,9 +206,23 @@ async function loadLatestSource(id: string) {
   return null;
 }
 
+// Admin toggle paid=true/false in script_overrides controls whether a FREE_LINKS entry is gated.
+async function freeBlocked(id: string) {
+  const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
+  const { data, error } = await admin
+    .from("script_overrides")
+    .select("paid,price")
+    .eq("script_id", id)
+    .maybeSingle();
+  if (error || !data) return false;
+  if (typeof data.paid === "boolean") return data.paid === true;
+  return Number(data.price || 0) > 0;
+}
+
 async function serveLoader(id: string, token: string) {
   if (!FREE_LINKS[id]) return replyText("unknown script", 404);
   if (!HMAC_KEY || !SERVICE_KEY) return replyText("server not configured", 500);
+  if (await freeBlocked(id)) return replyText("script berbayar - buka lewat hub", 403);
   if (!(await verifyToken(id, token))) return replyText("link expired - buka lewat halaman sponsor", 403);
 
   const source = await loadLatestSource(id);
@@ -218,6 +233,7 @@ async function serveLoader(id: string, token: string) {
 async function servePeek(id: string, token: string) {
   if (!FREE_LINKS[id]) return replyJson({ error: "unknown script" }, 404);
   if (!HMAC_KEY || !SERVICE_KEY) return replyJson({ error: "server not configured" }, 500);
+  if (await freeBlocked(id)) return replyJson({ error: "script berbayar - buka lewat hub" }, 403);
   if (!(await verifyToken(id, token))) {
     return replyJson({ error: "link expired - buka lewat halaman sponsor" }, 403);
   }
@@ -240,6 +256,7 @@ async function servePeek(id: string, token: string) {
 async function serveTicket(id: string, raw: string) {
   if (!FREE_LINKS[id]) return replyText("unknown script", 404);
   if (!SERVICE_KEY) return replyText("server not configured", 500);
+  if (await freeBlocked(id)) return replyText("script berbayar - buka lewat hub", 403);
   const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
   const rec = await burnTicket(admin, raw);
   if (!rec || rec.k !== "free" || rec.s !== id) {
@@ -313,6 +330,7 @@ serve(async (req) => {
     const body = await req.json().catch(() => null);
     const id = cleanId(body && body.id);
     if (!FREE_LINKS[id]) return replyJson({ error: "unknown script" }, 404);
+    if (await freeBlocked(id)) return replyJson({ error: "script berbayar - buka lewat hub" }, 403);
     const gateUrl = await createGateUrl(id).catch(() => null);
     if (!gateUrl) return replyJson({ error: "gate unavailable" }, 502);
     return replyJson({ url: gateUrl, expires: Date.now() + TTL_MS });
