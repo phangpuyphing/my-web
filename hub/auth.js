@@ -153,6 +153,22 @@
     var cacheId = String(script.id || "script").replace(/[^A-Za-z0-9_-]/g, "_");
     var cache = JSON.stringify(cacheId + ".luau");
     var endpoint = JSON.stringify(url);
+    // Transport berlapis: game:HttpGet, lalu request/http_request/syn.request,
+    // supaya loader tetap jalan di executor PC maupun mobile yang belum punya salah satunya.
+    var fetchLua = [
+      "    local _e=(type(getfenv)==\"function\" and getfenv()) or _G",
+      "    local _h=game.HttpGet or game.HttpGetAsync",
+      "    if type(_h)==\"function\" then",
+      "        local _a,_b=pcall(_h,game,_u)",
+      "        if _a and type(_b)==\"string\" then return _b end",
+      "    end",
+      "    local _q=(type(_e.request)==\"function\" and _e.request) or (type(_e.http_request)==\"function\" and _e.http_request) or (type(_e.syn)==\"table\" and type(_e.syn.request)==\"function\" and _e.syn.request) or (type(_e.fluxus)==\"table\" and type(_e.fluxus.request)==\"function\" and _e.fluxus.request)",
+      "    if _q then",
+      "        local _a,_r=pcall(_q,{Url=_u,Method=\"GET\"})",
+      "        if _a and type(_r)==\"table\" and type(_r.Body)==\"string\" then return _r.Body end",
+      "    end",
+      "    return nil",
+    ];
     return [
       "local _u=" + endpoint,
       "local _c=" + cache,
@@ -161,16 +177,21 @@
       "    local _ok,_d=pcall(readfile,_c)",
       "    if _ok and type(_d)==\"string\" and #_d>100 and _d:find(\"IPUY\",1,true) then _s=_d end",
       "end",
-      "local _ok,_d=pcall(function() return game:HttpGet(_u) end)",
+      "local _ok,_d=pcall(function()",
+    ].concat(fetchLua, [
+      "end)",
       "if _ok and type(_d)==\"string\" and #_d>100 and _d:find(\"IPUY\",1,true) then",
       "    _s=_d",
       "    if type(writefile)==\"function\" then pcall(writefile,_c,_d) end",
       "end",
       "if not _s then error(\"IPUY HUB: cache kosong dan token/loader expired. Buka ulang hub untuk ambil loader baru.\") end",
-      "local _f,_e=loadstring(_s)",
-      "if not _f then error(_e) end",
-      "return _f()"
-    ].join("\n");
+      "local _e=(type(getfenv)==\"function\" and getfenv()) or _G",
+      "local _l=_e.loadstring or _e.load",
+      "if type(_l)~=\"function\" then error(\"IPUY HUB: executor tidak menyediakan loadstring\") end",
+      "local _f,_err=_l(_s)",
+      "if type(_f)~=\"function\" then error(_err) end",
+      "return _f()",
+    ]).join("\n");
   }
 
   function loaderForAsync(script) {
