@@ -238,7 +238,26 @@ async function loadLatestSource(id: string, admin: any) {
   return null;
 }
 
-// Admin toggle paid=true/false in script_overrides controls whether a FREE_LINKS entry is gated.
+// Catalog default: paid scripts stay gated until an override sets paid=false.
+const DEFAULT_PAID = new Set([
+  "ipuy-masak",
+  "ipuy-cats",
+  "ipuy-telur-mega",
+  "ipuy-bfa",
+  "ipuy-fapr",
+  "ipuy-ko",
+  "ipuy-pfa",
+  "ipuy-pfa-sharks",
+  "ipuy-gd",
+  "ipuy-avatar-ugc",
+  "ipuy-xmas",
+  "ipuy-cutafruit",
+  "ipuy-fz",
+  "ipuy-mir",
+  "ipuy-morgue",
+]);
+
+// Admin toggle paid=true/false in script_overrides controls whether a card is gated.
 async function freeBlocked(id: string) {
   const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
   const { data, error } = await admin
@@ -246,9 +265,10 @@ async function freeBlocked(id: string) {
     .select("paid,price")
     .eq("script_id", id)
     .maybeSingle();
-  if (error || !data) return false;
+  if (error || !data) return DEFAULT_PAID.has(id);
   if (typeof data.paid === "boolean") return data.paid === true;
-  return Number(data.price || 0) > 0;
+  if (data.price != null && data.price !== "") return Number(data.price) > 0;
+  return DEFAULT_PAID.has(id);
 }
 
 async function serveLoader(id: string, token: string) {
