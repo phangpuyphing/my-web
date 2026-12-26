@@ -329,6 +329,10 @@ async function syncFromPublic(ids: string[]) {
       continue;
     }
     try {
+      if (await freeBlocked(id)) {
+        result[id] = "skip: paid";
+        continue;
+      }
       const res = await fetch(
         `https://phangpuyphing.github.io/my-web/hub/scripts/${id}.lua?v=${Date.now()}`,
         { headers: { "Cache-Control": "no-cache" } },
