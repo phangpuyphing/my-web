@@ -26,6 +26,6 @@
 <rect x="414" y="302" width="348" height="66" rx="16" fill="#09040d" stroke="#ff3d9a" stroke-opacity=".45"/><text x="588" y="330" text-anchor="middle" font-size="13.5" font-weight="900" fill="#ffffff">Anti-AFK + Auto-Load</text><text x="588" y="351" text-anchor="middle" font-size="11.3" font-weight="600" fill="#ffb8dc">Reset idle tiap 55 detik · reload setelah teleport</text>
 
 <line x1="38" y1="390" x2="762" y2="390" stroke="url(#rline)" stroke-opacity=".4" stroke-width="1.5"/>
-<text x="38" y="414" font-size="11.5" font-weight="700" fill="#ffffff" opacity=".75">Window 30 menit :00 / :30 UTC (5 mnt) · Auto Candy Cane · Panel PC kursor bebas</text>
+<text x="38" y="414" font-size="11.5" font-weight="700" fill="#ffffff" opacity=".75">Window 30 menit :00 / :30 UTC (5 mnt) · Auto Candy Cane + Gingerbread · Panel PC kursor bebas</text>
 <text x="762" y="414" text-anchor="end" font-size="11.5" font-weight="800" fill="#ff9bd0">IPUY HUB · MORGUE SHIFT</text>
 <rect x="1.2" y="1.2" width="797.6" height="447.6" rx="25" fill="none" stroke="#ff3d9a" stroke-opacity=".35" stroke-width="2.4"/></svg>
