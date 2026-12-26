@@ -5,6 +5,7 @@
   var ready = false;
   var state = { user: null, token: null, isAdmin: false, isVip: false, entitlements: {} };
   var listeners = [];
+  var accessSeq = 0;
 
   function emit() {
     listeners.forEach(function (fn) { try { fn(state); } catch (e) {} });
@@ -39,19 +40,79 @@
   }
 
   function loadProfile() {
-    if (!client || !state.user) return Promise.resolve();
-    return client.from("profiles").select("is_admin,is_vip,email").eq("id", state.user.id).maybeSingle()
-      .then(function (r) {
-        state.isAdmin = !!(r && r.data && r.data.is_admin);
-        state.isVip = !!(r && r.data && r.data.is_vip);
-        return client.from("entitlements").select("script_id").eq("user_id", state.user.id);
-      })
-      .then(function (r) {
+    return refreshAccess();
+  }
+
+  // Baca ulang role + entitlement langsung ke REST supaya perubahan VIP dari admin
+  // (atau sesi yang baru login) langsung kebaca tanpa harus reload seluruh halaman.
+  function refreshAccess() {
+    if (!client || !state.user) return Promise.resolve(state);
+    var uid = state.user.id;
+    var seq = ++accessSeq;
+    return freshToken().then(function () {
+      var opts = { headers: restHeaders({ Accept: "application/json" }), cache: "no-store" };
+      function read(path) {
+        return fetch(apiUrl(path), opts).then(function (r) {
+          if (!r.ok) throw new Error("HTTP " + r.status);
+          return r.json();
+        }).then(function (data) { return { ok: true, data: data }; },
+                function (err) { return { ok: false, error: err }; });
+      }
+      return Promise.all([
+        read("profiles?id=eq." + encodeURIComponent(uid) + "&select=is_admin,is_vip,email"),
+        read("entitlements?user_id=eq." + encodeURIComponent(uid) + "&select=script_id")
+      ]);
+    }).then(function (res) {
+      if (seq !== accessSeq) return state; // respons lama kalah dari refresh terbaru
+      var prof = res[0];
+      if (prof && prof.ok) {
+        var row = Array.isArray(prof.data) ? prof.data[0] : prof.data;
+        state.isAdmin = !!(row && row.is_admin);
+        state.isVip = !!(row && row.is_vip);
+        if (row && row.email) state.user.email = row.email;
+      }
+      var ent = res[1];
+      if (ent && ent.ok) {
         state.entitlements = {};
-        ((r && r.data) || []).forEach(function (row) { state.entitlements[row.script_id] = true; });
-      })
-      .catch(function () {})
-      .then(function () { ready = true; emit(); syncNav(); });
+        (Array.isArray(ent.data) ? ent.data : []).forEach(function (e) {
+          if (e && e.script_id) state.entitlements[e.script_id] = true;
+        });
+      }
+      ready = true;
+      emit();
+      syncNav();
+      return state;
+    }).catch(function () {
+      ready = true;
+      emit();
+      syncNav();
+      return state;
+    });
+  }
+
+  // Dipakai sebelum buka loader: kalau state lokal masih bilang belum punya akses,
+  // cek ulang ke server dulu (mis. VIP baru diberikan admin saat tab masih terbuka).
+  function ensureAccess(script) {
+    if (!script || !script.paid) return Promise.resolve(true);
+    if (hasAccess(script)) return Promise.resolve(true);
+    return refreshAccess().then(function () { return hasAccess(script); });
+  }
+
+  function startAccessRefresh() {
+    var timer = null;
+    function schedule() {
+      clearTimeout(timer);
+      timer = setTimeout(function () {
+        if (!document.hidden && state.user) refreshAccess();
+        schedule();
+      }, 30000);
+    }
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden && state.user) refreshAccess();
+    });
+    window.addEventListener("focus", function () { if (state.user) refreshAccess(); });
+    window.addEventListener("online", function () { if (state.user) refreshAccess(); });
+    schedule();
   }
 
   function handleSession(session) {
@@ -82,6 +143,7 @@
       handleSession(r && r.data ? r.data.session : null);
       client.auth.onAuthStateChange(function (_evt, session) { handleSession(session); });
     });
+    startAccessRefresh();
   }
 
   function signIn(email, pass, captchaToken) {
@@ -196,11 +258,16 @@
 
   function loaderForAsync(script) {
     if (!script || !script.paid) return Promise.reject(new Error("Script gratis dibuka lewat link sponsor."));
-    if (!hasAccess(script)) return Promise.reject(new Error("Akses script ini belum aktif."));
     if (!String(CFG.SCRIPT_ENDPOINT || "").trim()) {
       return Promise.reject(new Error("Endpoint script berbayar belum diatur."));
     }
-    return whenReady().then(freshToken).then(function (token) {
+    return whenReady().then(function () {
+      if (hasAccess(script)) return true;
+      return ensureAccess(script);
+    }).then(function (ok) {
+      if (!ok) throw new Error("Akses script ini belum aktif. Pastikan akun yang login sudah VIP atau punya akses, lalu coba lagi.");
+      return freshToken();
+    }).then(function (token) {
       if (!token && !isFreeNow(script)) throw new Error("Masuk dulu untuk membuka script ini.");
       return loaderFor(script);
     });
@@ -410,6 +477,8 @@
     init: init,
     onChange: onChange,
     hasAccess: hasAccess,
+    ensureAccess: ensureAccess,
+    refreshAccess: refreshAccess,
     isFreeNow: isFreeNow,
     loaderFor: loaderFor,
     loaderForAsync: loaderForAsync,
