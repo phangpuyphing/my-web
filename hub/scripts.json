@@ -617,23 +617,23 @@
       "version": "3.0.0",
       "updated": "2026-12-26",
       "description": "Punch For Sharks! (place 136032207836841): auto farm Limited UGC penuh - putaran lempar, battle, Hit tepat di puncak meter (power ~0.97, rush), Ultimate 3 tap otomatis, catch; auto balik ke CastSpot, auto klaim ClaimReward saat Claimable.Won, tracker Window/Board/Rank, pengaturan jeda Cepat/Aman, Anti-AFK, hotkey Insert.",
-      "image": "assets/thumbs/ipuy-pfa.png?v=3",
+      "image": "assets/thumbs/ipuy-pfa-sharks.png?v=1",
       "paid": true,
       "tags": [
         "punch for sharks",
         "pfa",
-        "limited ugc",
         "auto farm",
+        "limited ugc",
         "auto ult",
         "perfect hit",
         "anglerfish lantern hat",
+        "puffer buddy",
         "auto claim",
-        "event",
         "paid"
       ],
       "type": "ugc",
       "features": [
-        "Auto Farm Limited UGC: lempar, battle, Hit tepat di puncak meter, Ultimate otomatis, catch",
+        "Auto Farm Limited UGC: lempar, battle, Hit tepat di puncak meter, Ultimate 3-tap otomatis, catch",
         "Dashboard tracker: Window Limited UGC, ItemId, Mode, sisa waktu, Rank, Top 10 Board",
         "Auto Klaim Reward saat Claimable.Won dan belum diklaim",
         "Auto kembali ke CastSpot jika karakter terdorong jauh",
@@ -642,27 +642,27 @@
       ],
       "notes": [
         "Script berbayar (Rp5.000); tombol salin butuh akses dari admin.",
-        "Semua fitur default OFF saat pertama di-inject; nyalakan sendiri di panel.",
-        "Mode cepat bisa dimatikan untuk bermain lebih aman.",
-        "Farm berjalan setelah tutorial game selesai."
+        "Auto farm default OFF; nyalakan dari tab FARM di panel.",
+        "Jeda Cepat 0.03s / Aman 0.35s; Anti-AFK bisa diatur di tab SET.",
+        "Tracker Window/Board/Rank dan auto klaim saat Claimable.Won."
       ],
       "price": 5000,
       "file": "ipuy-pfa-sharks.lua",
-      "map": "assets/maps/ipuy-pfa.svg?v=3",
+      "map": "assets/maps/ipuy-pfa-sharks.svg?v=1",
       "ugcCount": 2,
-      "ugcLabel": "Limited UGC harian",
+      "ugcLabel": "Limited UGC harian & mingguan",
       "ugcItems": [
-        "Champion Belt",
-        "Meat Bait Fishing Cap"
+        "Anglerfish Lantern Hat",
+        "Puffer Buddy"
       ],
       "ugcAssets": [
         {
-          "name": "Champion Belt",
-          "id": 89256205574016
+          "name": "Anglerfish Lantern Hat",
+          "id": 79058292670377
         },
         {
-          "name": "Meat Bait Fishing Cap",
-          "id": 83152860941576
+          "name": "Puffer Buddy",
+          "id": 93645234801010
         }
       ]
     },
@@ -675,17 +675,16 @@
       "version": "1.0.0",
       "updated": "2026-12-26",
       "description": "Punch For Sharks! versi gratis: satu putaran Limited UGC per klik (lempar, battle, Hit puncak, Ultimate, catch) dengan jeda 2 detik. Tombol ke CastSpot, refresh info Wins/Power, panel IPUY mobile-safe. Versi PAID menambah auto farm penuh, tracker, dan auto klaim.",
-      "image": "assets/thumbs/ipuy-pfa.png?v=3",
+      "image": "assets/thumbs/ipuy-pfa-sharks.png?v=1",
       "paid": false,
       "raw": "scripts/ipuy-pfa-sharks-free.lua",
       "tags": [
         "punch for sharks",
         "pfa",
+        "free",
         "limited ugc",
         "helper",
-        "free",
-        "anglerfish lantern hat",
-        "event"
+        "anglerfish lantern hat"
       ],
       "type": "ugc",
       "features": [
@@ -695,14 +694,22 @@
         "Panel IPUY HUB mobile-safe: drag, minimize, hotkey Insert"
       ],
       "ugcItems": [
-        "Anglerfish Lantern Hat"
+        "Anglerfish Lantern Hat",
+        "Puffer Buddy"
       ],
       "ugcAssets": [
         {
           "name": "Anglerfish Lantern Hat",
           "id": 79058292670377
+        },
+        {
+          "name": "Puffer Buddy",
+          "id": 93645234801010
         }
-      ]
+      ],
+      "map": "assets/maps/ipuy-pfa-sharks.svg?v=1",
+      "ugcCount": 2,
+      "ugcLabel": "Limited UGC harian & mingguan"
     },
     {
       "id": "ipuy-gd",
