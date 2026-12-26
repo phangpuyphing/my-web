@@ -1,4 +1,4 @@
-var STATE = { all: [], type: "all", cat: "all", q: "", sort: "updated", page: 1, loaded: false };
+var STATE = { all: [], catalog: null, type: "all", cat: "all", q: "", sort: "updated", page: 1, loaded: false };
 var PAGE_SIZE = 12;
 var OVERRIDE_KEY = "ipuyhub_overrides_v1";
 var $ = function (id) { return document.getElementById(id); };
@@ -84,7 +84,10 @@ function writeOverrides(data) {
 function applyOverrides(list) {
   var local = readOverrides();
   var remote = (STATE.remote && STATE.remote) || {};
-  return list.map(function (s) {
+  var base = STATE.catalog || list || [];
+  // Always rebuild from the catalog snapshot: removing an override must restore defaults.
+  return base.map(function (src) {
+    var s = Object.assign({}, src);
     var a = local[s.id] || {};
     var b = remote[s.id] || {};
     // Server row first, local browser preview on top.
@@ -350,6 +353,7 @@ function load(showSkeleton) {
     .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
     .then(function (data) {
       var list = normalize(Array.isArray(data.scripts) ? data.scripts : []);
+      STATE.catalog = list;
       STATE.all = applyOverrides(list);
       STATE.generated = data.generated || "";
       if (window.HUB_SCRIPTS) window.HUB_SCRIPTS.generated = STATE.generated;
