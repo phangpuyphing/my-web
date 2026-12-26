@@ -15,6 +15,34 @@ function rupiah(n) {
   return "Rp " + num.toLocaleString("id-ID");
 }
 
+// Mobile webview sering tidak punya navigator.clipboard; fallback textarea + execCommand.
+function legacyCopy(text) {
+  return new Promise(function (resolve, reject) {
+    try {
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.top = "-1000px";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      if (ta.setSelectionRange) ta.setSelectionRange(0, text.length);
+      var ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      if (ok) resolve(); else reject(new Error("copy gagal"));
+    } catch (e) { reject(e); }
+  });
+}
+
+function copyText(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    return navigator.clipboard.writeText(text).catch(function () { return legacyCopy(text); });
+  }
+  return legacyCopy(text);
+}
+
 function fmtDate(iso) {
   if (!iso) return "—";
   var d = new Date(iso);
@@ -778,8 +806,8 @@ function bindEvents() {
     if (act === "open") openScript(s.id);
     if (act === "buy") toast("Membuka WhatsApp admin…", "ok");
     if (act === "copyid") {
-      if (navigator.clipboard) navigator.clipboard.writeText(s.id).then(function () { toast("ID disalin: " + s.id, "ok"); });
-      else toast(s.id, "ok");
+      copyText(s.id).then(function () { toast("ID disalin: " + s.id, "ok"); })
+        .catch(function () { try { window.prompt("Salin ID manual:", s.id); } catch (e) {} });
     }
   });
 
@@ -811,12 +839,19 @@ function bindEvents() {
     codeLoader.disabled = true;
     HUB_AUTH.loaderForAsync(s).then(function (line) {
       if (!line) throw new Error("Loader tidak tersedia.");
-      if (!navigator.clipboard) throw new Error("Browser tidak izin clipboard.");
-      return navigator.clipboard.writeText(line).then(function () {
+      modal._loader = line;
+      return copyText(line).then(function () {
         toast("Loader disalin. Tempel di executor.", "ok");
+      }).catch(function () {
+        // Clipboard diblokir browser mobile: tampilkan popup salin manual.
+        try { window.prompt("Browser blokir clipboard. Salin manual loader ini:", line); } catch (e) {}
+        toast("Clipboard diblokir - salin manual dari popup.", "err");
       });
     }).catch(function (err) {
       toast(err.message || "Loader gagal dibuat.", "err");
+      if (modal._loader) {
+        try { window.prompt("Salin manual loader ini:", modal._loader); } catch (e) {}
+      }
     }).then(function () { codeLoader.disabled = false; });
   });
 
