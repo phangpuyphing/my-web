@@ -121,14 +121,24 @@
       if (s.paid) { fail("Script berbayar harus diambil lewat akun yang sudah login di hub."); return; }
 
       var loaderUrl = endpoint + "?id=" + encodeURIComponent(id) + "&t=" + encodeURIComponent(token);
-      return fetch(loaderUrl, { cache: "no-store" }).then(function (r) {
-        if (!r.ok) throw new Error("loader");
-        return r.text();
-      }).then(function (source) {
-        if (!source || !source.trim()) throw new Error("empty");
-        // Satu baris, transport berlapis (HttpGet / request / http_request / syn.request)
-        // + fallback load() untuk executor mobile yang fungsi globalnya beda.
-        var line = "(function()local u=" + JSON.stringify(loaderUrl) + " local e=(type(getfenv)==\"function\" and getfenv()) or _G local s=nil local h=game.HttpGet or game.HttpGetAsync if type(h)==\"function\" then local ok,d=pcall(h,game,u) if ok and type(d)==\"string\" and #d>50 then s=d end end if not s then local q=(type(e.request)==\"function\" and e.request) or (type(e.http_request)==\"function\" and e.http_request) or (type(e.syn)==\"table\" and type(e.syn.request)==\"function\" and e.syn.request) if q then local ok,r=pcall(q,{Url=u,Method=\"GET\"}) if ok and type(r)==\"table\" and type(r.Body)==\"string\" and #r.Body>50 then s=r.Body end end end if type(s)~=\"string\" or #s<50 then error(\"[IPUY HUB] gagal download script - cek koneksi lalu ambil ulang loader\") end local l=e.loadstring or e.load if type(l)~=\"function\" then error(\"[IPUY HUB] executor tidak menyediakan loadstring\") end local f,err=l(s) if type(f)~=\"function\" then error(\"[IPUY HUB] \"..tostring(err)) end return f() end)()";
+      // peek=1: validasi token + minta tiket sekali pakai kalau server baru sudah aktif.
+      return fetch(loaderUrl + "&peek=1", { cache: "no-store" }).then(function (r) {
+        if (!r.ok) throw new Error("link");
+        var ct = String((r.headers && r.headers.get("content-type")) || "");
+        if (ct.indexOf("json") !== -1) {
+          return r.json().then(function (j) {
+            if (j && j.loader) return String(j.loader);
+            if (j && j.url) return 'loadstring(game:HttpGet(' + JSON.stringify(String(j.url)) + '))()';
+            throw new Error("empty");
+          });
+        }
+        // Server lama (belum deploy): loader standar satu baris pakai URL token gate.
+        return r.text().then(function (source) {
+          if (!source || !source.trim()) throw new Error("empty");
+          return 'loadstring(game:HttpGet(' + JSON.stringify(loaderUrl) + '))()';
+        });
+      }).then(function (line) {
+        if (!line || !line.trim()) throw new Error("empty");
         noteEl.textContent = s.name + " \u00b7 v" + (s.version || "1.0.0") + " \u2014 loader siap. Klik Salin Loader lalu tempel ke executor Roblox. Link ini berlaku 30 menit; kalau basi, ambil ulang dari halaman script.";
         body.hidden = false;
 

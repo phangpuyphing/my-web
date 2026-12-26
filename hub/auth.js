@@ -210,50 +210,25 @@
     if (!script || !script.paid) return "";
     var url = scriptEndpoint(script);
     if (!url) return "";
-    // Paid loader: cache the fetched script in the executor workspace so a
-    // copied loader keeps working after the Supabase access token expires.
-    var cacheId = String(script.id || "script").replace(/[^A-Za-z0-9_-]/g, "_");
-    var cache = JSON.stringify(cacheId + ".luau");
-    var endpoint = JSON.stringify(url);
-    // Transport berlapis: game:HttpGet, lalu request/http_request/syn.request,
-    // supaya loader tetap jalan di executor PC maupun mobile yang belum punya salah satunya.
-    var fetchLua = [
-      "    local _e=(type(getfenv)==\"function\" and getfenv()) or _G",
-      "    local _h=game.HttpGet or game.HttpGetAsync",
-      "    if type(_h)==\"function\" then",
-      "        local _a,_b=pcall(_h,game,_u)",
-      "        if _a and type(_b)==\"string\" then return _b end",
-      "    end",
-      "    local _q=(type(_e.request)==\"function\" and _e.request) or (type(_e.http_request)==\"function\" and _e.http_request) or (type(_e.syn)==\"table\" and type(_e.syn.request)==\"function\" and _e.syn.request) or (type(_e.fluxus)==\"table\" and type(_e.fluxus.request)==\"function\" and _e.fluxus.request)",
-      "    if _q then",
-      "        local _a,_r=pcall(_q,{Url=_u,Method=\"GET\"})",
-      "        if _a and type(_r)==\"table\" and type(_r.Body)==\"string\" then return _r.Body end",
-      "    end",
-      "    return nil",
-    ];
-    return [
-      "local _u=" + endpoint,
-      "local _c=" + cache,
-      "local _s=nil",
-      "if type(readfile)==\"function\" then",
-      "    local _ok,_d=pcall(readfile,_c)",
-      "    if _ok and type(_d)==\"string\" and #_d>100 and _d:find(\"IPUY\",1,true) then _s=_d end",
-      "end",
-      "local _ok,_d=pcall(function()",
-    ].concat(fetchLua, [
-      "end)",
-      "if _ok and type(_d)==\"string\" and #_d>100 and _d:find(\"IPUY\",1,true) then",
-      "    _s=_d",
-      "    if type(writefile)==\"function\" then pcall(writefile,_c,_d) end",
-      "end",
-      "if not _s then error(\"IPUY HUB: cache kosong dan token/loader expired. Buka ulang hub untuk ambil loader baru.\") end",
-      "local _e=(type(getfenv)==\"function\" and getfenv()) or _G",
-      "local _l=_e.loadstring or _e.load",
-      "if type(_l)~=\"function\" then error(\"IPUY HUB: executor tidak menyediakan loadstring\") end",
-      "local _f,_err=_l(_s)",
-      "if type(_f)~=\"function\" then error(_err) end",
-      "return _f()",
-    ]).join("\n");
+    // Loader standar satu baris (kompatibel executor mobile); URL membawa id + token sesi user.
+    return 'loadstring(game:HttpGet("' + url + '"))()';
+  }
+
+  function ticketLoaderFor(script, token) {
+    var endpoint = String(CFG.SCRIPT_ENDPOINT || "").replace(/\/$/, "");
+    if (!endpoint) return Promise.resolve("");
+    var sep = endpoint.indexOf("?") === -1 ? "?" : "&";
+    var url = endpoint + sep + "action=ticket&script=" + encodeURIComponent(script.id);
+    if (token) url += "&token=" + encodeURIComponent(token);
+    return fetch(url, { headers: { Accept: "application/json" }, cache: "no-store" }).then(function (r) {
+      var ct = String((r.headers && r.headers.get("content-type")) || "");
+      if (ct.indexOf("json") === -1) return "";
+      return r.json().then(function (j) {
+        if (j && j.loader) return String(j.loader);
+        if (j && j.url) return 'loadstring(game:HttpGet(' + JSON.stringify(String(j.url)) + '))()';
+        throw new Error((j && j.error) ? String(j.error) : "Loader tidak tersedia.");
+      }, function () { return ""; });
+    }, function () { return ""; });
   }
 
   function loaderForAsync(script) {
@@ -269,7 +244,10 @@
       return freshToken();
     }).then(function (token) {
       if (!token && !isFreeNow(script)) throw new Error("Masuk dulu untuk membuka script ini.");
-      return loaderFor(script);
+      // Server baru: tiket sekali pakai. Server lama: fallback URL token langsung.
+      return ticketLoaderFor(script, token).then(function (line) {
+        return line || loaderFor(script);
+      });
     });
   }
 

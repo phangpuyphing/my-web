@@ -1,13 +1,9 @@
-// IPUY HUB — free script gate.
+// IPUY HUB - free script gate.
 //
-// Each click of "Buka Script" calls this function (POST, body {id}). It mints a
-// short-lived signed token and asks LootLabs Redirect API (Anti-Bypass) to wrap
-// a fresh unlock URL in the script's LootLabs link. Completing the ad lands on
-// unlock.html?id=...&t=<token>. That page fetches this same function
-// (GET ?id=...&t=<token>) to get the loader line. The loader points back here
-// with the same token; the function streams the Lua from the private
-// paid-scripts bucket while the token is valid. Shared links die when the token
-// expires (30 min) or when a new script version is uploaded to the bucket.
+// POST {id} -> mint short-lived signed gate token, wrap unlock.html in the
+// script's LootLabs link. unlock.html GET ?id&t&peek=1 verifies the gate token,
+// claims its nonce once and returns a one-time loader ticket. The loader fetches
+// ?id&x=<ticket>, which burns the ticket and streams Lua from the private bucket.
 
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -20,8 +16,11 @@ const SYNC_KEY = Deno.env.get("SYNC_KEY") || "";
 
 const BUCKET = "paid-scripts";
 const PREFIX = "free";
+const TICKET_DIR = "tickets";
+const GATE_LOCK_DIR = "gate-locks";
 const UNLOCK_PAGE = "https://phangpuyphing.github.io/my-web/hub/unlock.html";
 const TTL_MS = 30 * 60 * 1000;
+const TICKET_TTL_MS = 10 * 60 * 1000;
 
 const FREE_LINKS: Record<string, string> = {
   "ipuy-visual-changer": "https://lootdest.org/s?7hfTDLYA",
@@ -35,6 +34,8 @@ const FREE_LINKS: Record<string, string> = {
   "ipuy-masak-free": "https://loot-link.com/s?kF2UgscT",
   "ipuy-stargirl-ugc": "https://loot-link.com/s?kF2UgscT",
   "ipuy-cats-free": "https://loot-link.com/s?kF2UgscT",
+  "ipuy-telur-mega-free": "https://loot-link.com/s?kF2UgscT",
+  "ipuy-pfa-sharks-free": "https://loot-link.com/s?kF2UgscT",
 };
 
 const cors = {
@@ -42,6 +43,8 @@ const cors = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-sync-key",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
 };
+
+const encoder = new TextEncoder();
 
 function replyText(body: string, status = 200) {
   return new Response(body, {
@@ -65,7 +68,9 @@ function replyJson(value: unknown, status = 200) {
   });
 }
 
-const encoder = new TextEncoder();
+function loaderForUrl(target: string) {
+  return `loadstring(game:HttpGet(${JSON.stringify(target)}))()`;
+}
 
 async function hmacHex(message: string) {
   const key = await crypto.subtle.importKey(
@@ -105,6 +110,57 @@ async function verifyToken(id: string, token: string) {
   return safeEqual(expected, sig);
 }
 
+async function sha256Hex(value: string) {
+  const digest = await crypto.subtle.digest("SHA-256", encoder.encode(value));
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+async function issueTicket(admin: any, record: Record<string, unknown>) {
+  const raw = Array.from(crypto.getRandomValues(new Uint8Array(24)))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+  const path = `${TICKET_DIR}/${await sha256Hex(raw)}.json`;
+  const up = await admin.storage.from(BUCKET).upload(
+    path,
+    encoder.encode(JSON.stringify(record)),
+    { contentType: "application/json", upsert: false, cacheControl: "0" },
+  );
+  if (up.error) return null;
+  return raw;
+}
+
+async function burnTicket(admin: any, raw: string) {
+  if (!/^[a-f0-9]{32,128}$/i.test(raw)) return null;
+  const path = `${TICKET_DIR}/${await sha256Hex(raw)}.json`;
+  const { data: blob, error } = await admin.storage.from(BUCKET).download(path);
+  if (error || !blob) return null;
+  // Burn before releasing the source so a second fetch cannot reuse it.
+  const rm = await admin.storage.from(BUCKET).remove([path]);
+  if (rm.error) return null;
+  let rec: any = null;
+  try {
+    rec = JSON.parse(await blob.text());
+  } catch {
+    return null;
+  }
+  if (!rec || typeof rec.s !== "string" || typeof rec.e !== "number") return null;
+  if (rec.e < Date.now()) return null;
+  return rec;
+}
+
+// upsert:false acts as the create-if-absent lock for a gate token nonce.
+async function claimGate(admin: any, nonce: string) {
+  const path = `${GATE_LOCK_DIR}/${await sha256Hex(nonce)}.json`;
+  const up = await admin.storage.from(BUCKET).upload(
+    path,
+    encoder.encode(JSON.stringify({ e: Date.now() + TTL_MS })),
+    { contentType: "application/json", upsert: false, cacheControl: "0" },
+  );
+  return !up.error;
+}
+
 function cleanId(value: unknown) {
   return String(value == null ? "" : value).trim().toLowerCase();
 }
@@ -128,7 +184,13 @@ async function createGateUrl(id: string) {
 }
 
 async function loadLatestSource(id: string) {
-  // GitHub Pages is the source of truth; unique query bypasses its CDN cache.
+  // Private bucket first; GitHub Pages only as fallback for not-yet-synced files.
+  const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
+  const { data: blob, error } = await admin.storage.from(BUCKET).download(`${PREFIX}/${id}.lua`);
+  if (!error && blob) {
+    const text = await blob.text();
+    if (text.trim()) return text;
+  }
   try {
     const res = await fetch(
       `https://phangpuyphing.github.io/my-web/hub/scripts/${id}.lua?v=${Date.now()}`,
@@ -139,12 +201,9 @@ async function loadLatestSource(id: string) {
       if (text.trim()) return text;
     }
   } catch {
-    // fall through to the storage copy
+    // no fallback available
   }
-  const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
-  const { data: blob, error } = await admin.storage.from(BUCKET).download(`${PREFIX}/${id}.lua`);
-  if (error || !blob) return null;
-  return await blob.text();
+  return null;
 }
 
 async function serveLoader(id: string, token: string) {
@@ -152,6 +211,41 @@ async function serveLoader(id: string, token: string) {
   if (!HMAC_KEY || !SERVICE_KEY) return replyText("server not configured", 500);
   if (!(await verifyToken(id, token))) return replyText("link expired - buka lewat halaman sponsor", 403);
 
+  const source = await loadLatestSource(id);
+  if (!source || !source.trim()) return replyText("script not found", 404);
+  return replyText(`-- IPUY HUB free script: ${id} - ${new Date().toISOString()}\n${source}`);
+}
+
+async function servePeek(id: string, token: string) {
+  if (!FREE_LINKS[id]) return replyJson({ error: "unknown script" }, 404);
+  if (!HMAC_KEY || !SERVICE_KEY) return replyJson({ error: "server not configured" }, 500);
+  if (!(await verifyToken(id, token))) {
+    return replyJson({ error: "link expired - buka lewat halaman sponsor" }, 403);
+  }
+  const nonce = token.split(".")[1] || "";
+  const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
+  if (!(await claimGate(admin, nonce))) {
+    return replyJson({ error: "link sudah dipakai - buka ulang dari halaman sponsor" }, 403);
+  }
+  const ticket = await issueTicket(admin, {
+    s: id,
+    k: "free",
+    e: Date.now() + TICKET_TTL_MS,
+  });
+  if (!ticket) return replyJson({ error: "ticket unavailable" }, 500);
+  const base = `${SUPABASE_URL.replace(/\/$/, "")}/functions/v1/free-gate`;
+  const target = `${base}?id=${encodeURIComponent(id)}&x=${encodeURIComponent(ticket)}`;
+  return replyJson({ loader: loaderForUrl(target), expires: Date.now() + TICKET_TTL_MS });
+}
+
+async function serveTicket(id: string, raw: string) {
+  if (!FREE_LINKS[id]) return replyText("unknown script", 404);
+  if (!SERVICE_KEY) return replyText("server not configured", 500);
+  const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
+  const rec = await burnTicket(admin, raw);
+  if (!rec || rec.k !== "free" || rec.s !== id) {
+    return replyText("link expired - buka lewat halaman sponsor", 403);
+  }
   const source = await loadLatestSource(id);
   if (!source || !source.trim()) return replyText("script not found", 404);
   return replyText(`-- IPUY HUB free script: ${id} - ${new Date().toISOString()}\n${source}`);
@@ -199,6 +293,9 @@ serve(async (req) => {
   if (req.method === "GET") {
     const id = cleanId(url.searchParams.get("id"));
     const token = (url.searchParams.get("t") || "").trim();
+    const x = (url.searchParams.get("x") || url.searchParams.get("ticket") || "").trim();
+    if (x) return await serveTicket(id, x);
+    if ((url.searchParams.get("peek") || "") === "1") return await servePeek(id, token);
     return await serveLoader(id, token);
   }
 
