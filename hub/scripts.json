@@ -614,9 +614,9 @@
       "game": "Punch For Sharks!",
       "gameUrl": "https://www.roblox.com/games/136032207836841",
       "category": "Event",
-      "version": "3.0.0",
+      "version": "3.2.0",
       "updated": "2026-12-26",
-      "description": "Punch For Sharks! (place 136032207836841): auto farm Limited UGC penuh - putaran lempar, battle, Hit tepat di puncak meter (power ~0.97, rush), Ultimate 3 tap otomatis, catch; auto balik ke CastSpot, auto klaim ClaimReward saat Claimable.Won, tracker Window/Board/Rank, pengaturan jeda Cepat/Aman, Anti-AFK, hotkey Insert.",
+      "description": "Punch For Sharks! (place 136032207836841): auto farm Limited UGC penuh - putaran lempar, battle, Hit tepat di puncak meter dengan timing RTT-aware (power ~0.97-1.0, rush), Ultimate 3 tap otomatis, catch; deteksi win via delta Wins, auto balik ke CastSpot, auto klaim ClaimReward saat Claimable.Won, tracker Window/Board/Rank, pengaturan jeda Cepat/Aman, Anti-AFK, hotkey Insert.",
       "image": "assets/thumbs/ipuy-pfa-sharks.png?v=1",
       "paid": true,
       "tags": [
@@ -633,7 +633,7 @@
       ],
       "type": "ugc",
       "features": [
-        "Auto Farm Limited UGC: lempar, battle, Hit tepat di puncak meter, Ultimate 3-tap otomatis, catch",
+        "Auto Farm Limited UGC: lempar, battle, Hit puncak meter RTT-aware, Ultimate 3-tap otomatis, catch, deteksi win via delta Wins",
         "Dashboard tracker: Window Limited UGC, ItemId, Mode, sisa waktu, Rank, Top 10 Board",
         "Auto Klaim Reward saat Claimable.Won dan belum diklaim",
         "Auto kembali ke CastSpot jika karakter terdorong jauh",
@@ -672,9 +672,9 @@
       "game": "Punch For Sharks!",
       "gameUrl": "https://www.roblox.com/games/136032207836841",
       "category": "Event",
-      "version": "1.0.0",
+      "version": "1.2.0",
       "updated": "2026-12-26",
-      "description": "Punch For Sharks! versi gratis: satu putaran Limited UGC per klik (lempar, battle, Hit puncak, Ultimate, catch) dengan jeda 2 detik. Tombol ke CastSpot, refresh info Wins/Power, panel IPUY mobile-safe. Versi PAID menambah auto farm penuh, tracker, dan auto klaim.",
+      "description": "Punch For Sharks! versi gratis: satu putaran Limited UGC per klik (lempar, battle, Hit puncak meter, Ultimate, catch) dengan jeda 1.5 detik. Tombol ke CastSpot, refresh info Wins/Power, panel IPUY mobile-safe. Versi PAID menambah auto farm penuh, tracker, dan auto klaim.",
       "image": "assets/thumbs/ipuy-pfa-sharks.png?v=1",
       "paid": false,
       "raw": "scripts/ipuy-pfa-sharks-free.lua",
@@ -688,8 +688,8 @@
       ],
       "type": "ugc",
       "features": [
-        "FARM 1 PUTARAN: satu kali lempar, battle, Hit puncak, Ultimate, catch",
-        "Jeda 2 detik antar putaran (versi gratis)",
+        "FARM 1 PUTARAN: satu kali lempar, battle, Hit puncak, Ultimate, catch + deteksi win via delta Wins",
+        "Jeda 1.5 detik antar putaran (versi gratis)",
         "Tombol ke CastSpot dan refresh Wins/Power",
         "Panel IPUY HUB mobile-safe: drag, minimize, hotkey Insert"
       ],
