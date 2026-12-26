@@ -33,7 +33,8 @@ window.HUB_CONFIG = {
     "ipuy-masak-free": "https://loot-link.com/s?kF2UgscT",
     "ipuy-stargirl-ugc": "https://loot-link.com/s?kF2UgscT",
     "ipuy-cats-free": "https://loot-link.com/s?kF2UgscT",
-    "ipuy-telur-mega-free": "https://loot-link.com/s?kF2UgscT"
+    "ipuy-telur-mega-free": "https://loot-link.com/s?kF2UgscT",
+    "ipuy-pfa-free": "https://loot-link.com/s?kF2UgscT"
   },
 
   // Edge Function yang bikin link LootLabs baru (anti-bypass) tiap klik + loader tervalidasi.

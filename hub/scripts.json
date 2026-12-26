@@ -554,33 +554,35 @@
     },
     {
       "id": "ipuy-pfa",
-      "name": "Punch For Animals - Limited UGC",
-      "game": "Punch For Animals",
-      "gameUrl": "https://www.roblox.com/games/120401631274570",
-      "category": "Utility",
-      "version": "2.1.0",
-      "updated": "2026-12-18",
-      "description": "Punch For Animals: pelacak Limited UGC, auto farm cepat, timing pukulan otomatis, auto jual pet, auto klaim reward, dan server hop.",
-      "image": "assets/thumbs/ipuy-pfa.png?v=2",
+      "name": "Punch For Sharks! - Auto Limited UGC (Paid)",
+      "game": "Punch For Sharks!",
+      "gameUrl": "https://www.roblox.com/games/136032207836841",
+      "category": "Event",
+      "version": "3.0.0",
+      "updated": "2026-12-26",
+      "description": "Punch For Sharks! (place 136032207836841): auto farm Limited UGC penuh - putaran lempar, battle, Hit tepat di puncak meter (power ~0.97, rush), Ultimate 3 tap otomatis, catch; auto balik ke CastSpot, auto klaim ClaimReward saat Claimable.Won, tracker Window/Board/Rank, pengaturan jeda Cepat/Aman, Anti-AFK, hotkey Insert.",
+      "image": "assets/thumbs/ipuy-pfa.png?v=3",
       "paid": true,
       "tags": [
-        "punch for animals",
+        "punch for sharks",
+        "pfa",
         "limited ugc",
         "auto farm",
-        "turbo",
-        "ugc",
-        "pfa"
+        "auto ult",
+        "perfect hit",
+        "anglerfish lantern hat",
+        "auto claim",
+        "event",
+        "paid"
       ],
       "type": "ugc",
       "features": [
-        "Pelacak Limited UGC: item, ID, wins, rank, Top 100, likes",
-        "Auto farm cepat dengan urutan lempar, battle, dan tempatkan pet",
-        "Timing pukulan otomatis untuk hasil pukulan optimal",
-        "Mode Aman dengan tempo lebih santai, bisa dipilih di tab Farm",
-        "Auto jual pet saat kandang penuh",
-        "Latihan Strength otomatis",
-        "Auto klaim reward Limited UGC dan reward harian",
-        "Server hop, anti-AFK, pengaturan tersimpan, panel responsif PC dan mobile"
+        "Auto Farm Limited UGC: lempar, battle, Hit tepat di puncak meter, Ultimate otomatis, catch",
+        "Dashboard tracker: Window Limited UGC, ItemId, Mode, sisa waktu, Rank, Top 10 Board",
+        "Auto Klaim Reward saat Claimable.Won dan belum diklaim",
+        "Auto kembali ke CastSpot jika karakter terdorong jauh",
+        "Setting jeda Cepat 0.03s / Aman 0.35s dan Anti-AFK",
+        "Panel IPUY HUB mobile-safe: drag, minimize, tab, hotkey Insert"
       ],
       "notes": [
         "Script berbayar (Rp5.000); tombol salin butuh akses dari admin.",
@@ -605,6 +607,44 @@
         {
           "name": "Meat Bait Fishing Cap",
           "id": 83152860941576
+        }
+      ]
+    },
+    {
+      "id": "ipuy-pfa-free",
+      "name": "Punch For Sharks! - Limited UGC Helper (Free)",
+      "game": "Punch For Sharks!",
+      "gameUrl": "https://www.roblox.com/games/136032207836841",
+      "category": "Event",
+      "version": "1.0.0",
+      "updated": "2026-12-26",
+      "description": "Punch For Sharks! versi gratis: satu putaran Limited UGC per klik (lempar, battle, Hit puncak, Ultimate, catch) dengan jeda 2 detik. Tombol ke CastSpot, refresh info Wins/Power, panel IPUY mobile-safe. Versi PAID menambah auto farm penuh, tracker, dan auto klaim.",
+      "image": "assets/thumbs/ipuy-pfa.png?v=3",
+      "paid": false,
+      "raw": "scripts/ipuy-pfa-free.lua",
+      "tags": [
+        "punch for sharks",
+        "pfa",
+        "limited ugc",
+        "helper",
+        "free",
+        "anglerfish lantern hat",
+        "event"
+      ],
+      "type": "ugc",
+      "features": [
+        "FARM 1 PUTARAN: satu kali lempar, battle, Hit puncak, Ultimate, catch",
+        "Jeda 2 detik antar putaran (versi gratis)",
+        "Tombol ke CastSpot dan refresh Wins/Power",
+        "Panel IPUY HUB mobile-safe: drag, minimize, hotkey Insert"
+      ],
+      "ugcItems": [
+        "Anglerfish Lantern Hat"
+      ],
+      "ugcAssets": [
+        {
+          "name": "Anglerfish Lantern Hat",
+          "id": 79058292670377
         }
       ]
     },
