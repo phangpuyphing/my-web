@@ -574,10 +574,9 @@ function closeModal(id) {
   if (!document.querySelector(".modal:not([hidden])")) document.body.style.overflow = "";
 }
 
-function openCode(s, text) {
+function openCode(s) {
   $("codeTitle").textContent = s.name;
   $("codeSub").textContent = s.id + " · v" + (s.version || "1.0.0");
-  $("codeBody").textContent = text;
   $("codeModal")._script = s;
   $("codeModal").hidden = false;
   document.body.style.overflow = "hidden";
@@ -594,7 +593,7 @@ function openScriptNow(s) {
   load.then(function (line) {
     if (!line || !line.trim()) throw new Error("Loader tidak tersedia.");
     closeModal("detailModal");
-    openCode(s, line);
+    openCode(s);
   }).catch(function (err) {
     toast(err.message || "Loader tidak bisa dibuat.", "err");
   });

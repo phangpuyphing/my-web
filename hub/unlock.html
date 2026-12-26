@@ -6,7 +6,7 @@
 <title>Loader Script — IPUY HUB</title>
 <meta name="theme-color" content="#0b0714" />
 <link rel="icon" type="image/png" href="assets/favicon.png" />
-<link rel="stylesheet" href="style.css?v=41" />
+<link rel="stylesheet" href="style.css?v=42" />
 <style>
 .unlock-wrap{position:relative;z-index:1;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:28px 18px}
 .unlock-card{width:min(100%,620px);background:var(--panel);border:1px solid var(--line-2);border-radius:22px;box-shadow:var(--shadow);overflow:hidden}
@@ -16,7 +16,10 @@
 .unlock-head span{font-size:.76rem;color:var(--muted)}
 .unlock-body{padding:20px}
 .unlock-body p{margin:0 0 14px;font-size:.86rem;color:var(--muted);line-height:1.6}
-.unlock-body pre{background:#0b0617;border:1px solid var(--line);border-radius:14px;padding:14px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.78rem;line-height:1.6;color:#cfc5ea;white-space:pre-wrap;word-break:break-all;margin:0 0 14px}
+.unlock-body .unlock-hidden{display:flex;align-items:flex-start;gap:12px;background:#0b0617;border:1px solid var(--line);border-radius:14px;padding:16px;color:#cfc5ea;font-size:.84rem;line-height:1.55;margin:0 0 14px}
+.unlock-hidden b{display:block;color:#fff;margin-bottom:3px}
+.unlock-hidden span{display:block;color:var(--muted)}
+.unlock-hidden .unlock-lock{flex:0 0 auto;display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:rgba(255,61,154,.14);border:1px solid rgba(255,61,154,.35);font-size:1.1rem;color:#fff}
 .unlock-actions{display:flex;flex-wrap:wrap;gap:10px}
 .unlock-actions .btn{flex:1 1 160px;justify-content:center;text-align:center}
 .unlock-msg{padding:20px;font-size:.88rem;color:var(--muted)}
@@ -38,7 +41,13 @@
     </header>
     <div class="unlock-body" id="unlockBody" hidden>
       <p id="unlockNote"></p>
-      <pre id="unlockLoader"></pre>
+      <div class="unlock-hidden" id="unlockLoader" role="status">
+        <span class="unlock-lock" aria-hidden="true">🔒</span>
+        <div>
+          <b>Loader disembunyikan</b>
+          <span>Isi loader berisi token akses dan sengaja tidak ditampilkan. Klik <strong>Salin Loader</strong>, lalu tempel ke executor Roblox.</span>
+        </div>
+      </div>
       <div class="unlock-actions">
         <button class="btn btn-primary" type="button" id="unlockCopy">Salin Loader</button>
         <a class="btn btn-ghost" href="index.html">Kembali ke Hub</a>
@@ -53,7 +62,6 @@
 (function () {
   var body = document.getElementById("unlockBody");
   var errBox = document.getElementById("unlockError");
-  var loaderEl = document.getElementById("unlockLoader");
   var noteEl = document.getElementById("unlockNote");
   var copyBtn = document.getElementById("unlockCopy");
 
@@ -91,8 +99,7 @@
       }).then(function (source) {
         if (!source || !source.trim()) throw new Error("empty");
         var line = 'loadstring(game:HttpGet("' + loaderUrl + '"))()';
-        loaderEl.textContent = line;
-        noteEl.textContent = s.name + " \u00b7 v" + (s.version || "1.0.0") + " \u2014 tempel satu baris di bawah ke executor Roblox. Link ini berlaku 30 menit; kalau basi, ambil ulang dari halaman script.";
+        noteEl.textContent = s.name + " \u00b7 v" + (s.version || "1.0.0") + " \u2014 loader siap. Klik Salin Loader lalu tempel ke executor Roblox. Link ini berlaku 30 menit; kalau basi, ambil ulang dari halaman script.";
         body.hidden = false;
 
         copyBtn.addEventListener("click", function () {
