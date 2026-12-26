@@ -45,7 +45,6 @@
         "Kalau panel nunjukin Error/timeout, tekan Refresh; koneksi quest di-retry otomatis tiap beberapa detik.",
         "Anti AFK cuma nahan idle-kick Roblox; kalau server pindah karena update map, tetap load ulang script."
       ],
-      "raw": "scripts/ipuy-stargirl-ugc.lua",
       "map": "assets/maps/ipuy-stargirl-ugc.svg?v=3",
       "ugcCount": 1,
       "ugcLabel": "UGC reward Winter Quest (Winter Hair)",
@@ -156,7 +155,6 @@
         "Server tetap memegang skor, kualitas, win, dan reward UGC.",
         "Jalankan setelah masuk Masak untuk Kucing!; tekan JOIN QUEUE lalu COOK NEXT STEP tiap langkah."
       ],
-      "raw": "scripts/ipuy-masak-free.lua",
       "map": "assets/maps/ipuy-masak.svg?v=4",
       "ugcCount": 2,
       "ugcLabel": "UGC reward server (Best Chef! Hat, Show Tix Backpack)",
@@ -272,7 +270,6 @@
         "Server tetap memegang biaya, reward, dan validitas aksi.",
         "Untuk otomatisasi penuh, gunakan versi PAID di IPUY HUB."
       ],
-      "raw": "scripts/ipuy-cats-free.lua",
       "map": "assets/maps/ipuy-cats.svg?v=1",
       "ugcCount": 0,
       "ugcLabel": "Bukan UGC",
@@ -379,7 +376,6 @@
         "Urutan manual: Beli -> Taruh Nest -> Hold + Release -> Inkubasi Tool -> Buka Siap. Slot penuh? Jual Low dulu.",
         "Untuk otomatisasi penuh, gunakan versi PAID di IPUY HUB."
       ],
-      "raw": "scripts/ipuy-telur-mega-free.lua",
       "map": "assets/maps/ipuy-telur-mega.svg?v=1",
       "ugcCount": 0,
       "ugcLabel": "Bukan UGC",
@@ -677,7 +673,6 @@
       "description": "Punch For Sharks! versi gratis v1.3.0 OP: satu putaran Limited UGC per klik (lempar, battle, Early Finish RTT-aware, Hit puncak meter, Ultimate, catch) dengan jeda 0.75 detik. Tombol ke CastSpot, refresh info Wins/Power, panel IPUY mobile-safe. Versi PAID menambah auto farm penuh, tracker, dan auto klaim instan.",
       "image": "assets/thumbs/ipuy-pfa-sharks.png?v=1",
       "paid": false,
-      "raw": "scripts/ipuy-pfa-sharks-free.lua",
       "tags": [
         "punch for sharks",
         "pfa",
@@ -787,7 +782,6 @@
       "updated": "2026-12-11",
       "description": "Ubah tampilan karakter secara client-side: salin avatar dari username Roblox, Korblox, horns, crown, headless, dan Deathwalker eyes.",
       "image": "assets/thumbs/ipuy-visual-changer.png",
-      "raw": "scripts/ipuy-visual-changer.lua",
       "tags": [
         "visual",
         "avatar",
@@ -829,7 +823,6 @@
       "updated": "2026-12-10",
       "description": "Terbang universal untuk PC dan mobile: toggle, slider kecepatan, tombol naik/turun, dan panel yang bisa digeser.",
       "image": "assets/thumbs/ipuy-fly-universal.png",
-      "raw": "scripts/ipuy-fly-universal.lua",
       "tags": [
         "fly",
         "movement",
@@ -1238,7 +1231,6 @@
         "Semua aksi lewat alur resmi game; server tetap penentu progresi dan syarat UGC.",
         "Butuh executor yang mendukung require modul game."
       ],
-      "raw": "scripts/ipuy-mir-free.lua",
       "map": "assets/maps/ipuy-mir.svg?v=2",
       "ugcCount": 1,
       "ugcLabel": "Limited UGC gratis (0 Robux, stok 500)",
@@ -1262,7 +1254,6 @@
       "updated": "2026-12-20",
       "description": "MVS Duels: Giftsplosion Auto Gift Hunt - masuk match 1v1, kumpulkan gift otomatis dengan jeda aman, dan klaim reward event.",
       "image": "assets/thumbs/ipuy-giftsplosion.png?v=2",
-      "raw": "scripts/ipuy-giftsplosion.lua",
       "tags": [
         "mvs duels",
         "giftsplosion",
@@ -1303,7 +1294,6 @@
       "updated": "2026-12-21",
       "description": "NBA Champions: helper event Christmas - buat match privat, atur sesi, tembak 3 poin otomatis, dan klaim reward Step 1 dan seterusnya.",
       "image": "assets/thumbs/ipuy-nba-event.png?v=2",
-      "raw": "scripts/ipuy-nba-event.lua",
       "tags": [
         "nba champions",
         "christmas event",
@@ -1343,7 +1333,6 @@
       "updated": "2026-12-22",
       "description": "Pixel Blade: auto farm event Frost Invasion - serang target otomatis, pilih banner dan upgrade, lalu bertahan sampai wave 5 untuk reward event.",
       "image": "assets/thumbs/ipuy-pixelblade.png?v=1",
-      "raw": "scripts/ipuy-pixelblade.lua",
       "tags": [
         "pixel blade",
         "frost invasion",
@@ -1385,7 +1374,6 @@
       "description": "Wonder Chase: helper klaim UGC instan dan auto coin, dengan pemilih target UGC aktif, retry saat stok kosong, dan tombol buka pembelian.",
       "image": "assets/thumbs/ipuy-wonder-chase.png?v=1",
       "map": "assets/maps/ipuy-wonder-chase.svg?v=2",
-      "raw": "scripts/ipuy-wonder-chase.lua",
       "paid": false,
       "tags": [
         "wonder chase",
@@ -1453,7 +1441,6 @@
       "description": "Catalog Avatar Creator: helper klaim poin gratis lewat reward favorit, grup, dan like, dengan auto claim dan pelacak poin.",
       "image": "assets/thumbs/ipuy-cac-free-points.png?v=1",
       "map": "assets/maps/ipuy-cac-free-points.svg?v=2",
-      "raw": "scripts/ipuy-cac-free-points.lua",
       "paid": false,
       "tags": [
         "catalog avatar creator",
