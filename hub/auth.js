@@ -1,4 +1,4 @@
-/* Supabase auth + role helper (vip-role v2) */
+/* Supabase auth + role helper (vip-role v3, cached paid loader) */
 (function () {
   var CFG = window.HUB_CONFIG || {};
   var client = null;
@@ -146,7 +146,30 @@
   function loaderFor(script) {
     if (!script || !script.paid) return "";
     var url = scriptEndpoint(script);
-    return url ? 'loadstring(game:HttpGet("' + url + '"))()' : "";
+    if (!url) return "";
+    // Paid loader: cache the fetched script in the executor workspace so a
+    // copied loader keeps working after the Supabase access token expires.
+    var cacheId = String(script.id || "script").replace(/[^A-Za-z0-9_-]/g, "_");
+    var cache = JSON.stringify(cacheId + ".luau");
+    var endpoint = JSON.stringify(url);
+    return [
+      "local _u=" + endpoint,
+      "local _c=" + cache,
+      "local _s=nil",
+      "if type(readfile)==\"function\" then",
+      "    local _ok,_d=pcall(readfile,_c)",
+      "    if _ok and type(_d)==\"string\" and #_d>100 and _d:find(\"IPUY\",1,true) then _s=_d end",
+      "end",
+      "local _ok,_d=pcall(function() return game:HttpGet(_u) end)",
+      "if _ok and type(_d)==\"string\" and #_d>100 and _d:find(\"IPUY\",1,true) then",
+      "    _s=_d",
+      "    if type(writefile)==\"function\" then pcall(writefile,_c,_d) end",
+      "end",
+      "if not _s then error(\"IPUY HUB: cache kosong dan token/loader expired. Buka ulang hub untuk ambil loader baru.\") end",
+      "local _f,_e=loadstring(_s)",
+      "if not _f then error(_e) end",
+      "return _f()"
+    ].join("\n");
   }
 
   function loaderForAsync(script) {
@@ -385,7 +408,7 @@
     grant: grant,
     revoke: revoke,
     token: function () { return state.token; },
-    version: "7",
+    version: "8",
     configOk: hasConfig
   };
 })();
