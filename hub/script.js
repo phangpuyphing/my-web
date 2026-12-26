@@ -127,6 +127,15 @@ function loadRemoteOverrides() {
         free_until: row.free_until || undefined
       };
     });
+    // Local preview entries are only valid while their server row exists.
+    if (res && !res.fallback) {
+      var local = readOverrides();
+      var pruned = false;
+      Object.keys(local).forEach(function (id) {
+        if (!map[id]) { delete local[id]; pruned = true; }
+      });
+      if (pruned) writeOverrides(local);
+    }
     STATE.remote = map;
     STATE.all = applyOverrides(STATE.all);
     buildChips();
