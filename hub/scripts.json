@@ -187,9 +187,9 @@
       "game": "Simpan & Kumpulkan Kucing",
       "gameUrl": "https://www.roblox.com/games/118900256112763",
       "category": "Utility",
-      "version": "1.0.0",
-      "updated": "2026-12-24",
-      "description": "Simpan & Kumpulkan Kucing (place 118900256112763): auto ambil telur lockpick, auto hatch dengan cek biaya, auto buka inkubator siap, auto klaim offline cash + seluruh slot, auto Cat Hat, auto upgrade HatchCost, filter rarity, dan panel kontrol IPUY HUB.",
+      "version": "1.0.1",
+      "updated": "2026-12-26",
+      "description": "Simpan & Kumpulkan Kucing (place 118900256112763): auto ambil telur lockpick, auto hatch dengan cek biaya, auto buka semua 10 inkubator (termasuk yang jauh dari base), auto klaim offline cash + seluruh slot, auto Cat Hat, auto upgrade HatchCost, filter rarity, dan panel kontrol IPUY HUB.",
       "image": "assets/thumbs/ipuy-cats.png?v=1",
       "paid": true,
       "price": 5000,
@@ -208,7 +208,8 @@
       "features": [
         "Auto Ambil Telur: lockpick otomatis memakai alur resmi prompt + attempt server",
         "Auto Hatch: hatch otomatis saat cash cukup, inkubator kosong, dan biaya sesuai rarity",
-        "Auto Buka: membuka inkubator yang sudah siap dan mengklaim hasilnya",
+        "Auto Buka: membuka semua inkubator siap dengan mendekat ke tiap inkubator dulu (10/10, termasuk Inkubator 6..10 yang jauh dari base)",
+        "Auto Hatch: hatch otomatis saat cash cukup, inkubator kosong, dan biaya sesuai rarity",
         "Auto Klaim Cash: klaim offline cash lalu seluruh slot generator yang punya cash",
         "Auto Klaim Topi: mengirim ClaimCatHat saat hadiah belum diklaim",
         "Auto Upgrade: membeli upgrade HatchCost selama cash masih aman",
@@ -223,6 +224,7 @@
         "Butuh executor dengan fireproximityprompt dan getconnections.",
         "Jalankan setelah karakter spawn dan data pemain selesai dimuat.",
         "Klaim slot memerlukan karakter dekat plot; script sudah memindahkan karakter ke tombol slot sebelum klaim.",
+        "v1.0.1: server menolak buka inkubator kalau karakter jauh; script sekarang teleport ke tiap inkubator sebelum OpenIncubator, jadi Inkubator 6..10 ikut kebuka dan tidak stuck menunggu inkubator siap.",
         "Reward, biaya, dan validitas aksi tetap ditentukan server; script mengikuti state server terbaru.",
         "Aktifkan toggle otomatis sesuai kebutuhan lewat panel IPUY HUB."
       ],
@@ -239,9 +241,9 @@
       "game": "Simpan & Kumpulkan Kucing",
       "gameUrl": "https://www.roblox.com/games/118900256112763",
       "category": "Utility",
-      "version": "1.0.0",
-      "updated": "2026-12-24",
-      "description": "Simpan & Kumpulkan Kucing versi gratis: ambil satu telur kecil, hatch sekali, buka inkubator siap, dan klaim cash lewat tombol manual satu klik.",
+      "version": "1.0.1",
+      "updated": "2026-12-26",
+      "description": "Simpan & Kumpulkan Kucing versi gratis: ambil satu telur kecil, hatch sekali, buka inkubator siap (mendekat otomatis ke inkubator yang dituju), dan klaim cash lewat tombol manual satu klik.",
       "image": "assets/thumbs/ipuy-cats.png?v=1",
       "paid": false,
       "tags": [
@@ -258,7 +260,7 @@
       "features": [
         "Ambil Telur Kecil manual: satu klik mengambil satu telur dari kandang kecil",
         "Hatch Sekali manual: satu klik hatch telur yang sedang dipegang",
-        "Buka Siap manual: membuka satu inkubator yang sudah siap",
+        "Buka Siap manual: mendekat otomatis ke inkubator siap lalu membukanya (semua slot 1..10)",
         "Klaim Cash manual: klaim offline cash + slot generator",
         "Panel IPUY HUB FREE: drag judul, minimize, close, hotkey Insert",
         "Skala UI responsif untuk PC dan mobile"
