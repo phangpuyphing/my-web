@@ -27,6 +27,7 @@ const DEFAULT_FREE_LINK = "https://loot-link.com/s?kF2UgscT";
 // Every catalog card can be switched to free from the admin panel; missing
 // entries fall back to the default LootLabs campaign link.
 const FREE_LINKS: Record<string, string> = {
+  "ipuy-run-for-ugc": "https://loot-link.com/s?kF2UgscT",
   "ipuy-visual-changer": "https://lootdest.org/s?7hfTDLYA",
   "ipuy-fly-universal": "https://lootdest.org/s?FEpmQSI0",
   "ipuy-giftsplosion": "https://loot-link.com/s?FMcB6RkW",

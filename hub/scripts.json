@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-26",
+  "generated": "2026-12-29",
   "scripts": [
     {
       "id": "ipuy-stargirl-ugc",
@@ -1529,6 +1529,87 @@
       "ugcLabel": "Bukan UGC",
       "ugcItems": [],
       "ugcAssets": []
+    },
+    {
+      "id": "ipuy-run-for-ugc",
+      "name": "RUN FOR UGC Auto Grind & Anti AFK",
+      "game": "RUN FOR UGC",
+      "gameUrl": "https://www.roblox.com/games/93513017905455",
+      "category": "Utility",
+      "version": "1.1.1",
+      "updated": "2026-12-29",
+      "description": "Helper auto grind RUN FOR UGC: klaim hadiah harian/playtime/friend/group, spin wheel saat gratis, upgrade treadmill otomatis, buka UGC shop, serta anti-AFK. Semua transaksi tetap divalidasi server.",
+      "image": "assets/thumbs/ipuy-run-for-ugc.png?v=1",
+      "paid": false,
+      "tags": [
+        "run for ugc",
+        "auto grind",
+        "auto claim",
+        "wheel spin",
+        "treadmill",
+        "anti afk",
+        "ugc helper",
+        "free"
+      ],
+      "type": "ugc",
+      "features": [
+        "Auto Claim: hadiah daily, playtime, friend, dan group langsung diklaim saat tersedia",
+        "Auto Spin: pakai free spin wheel begitu cooldown 5 menit selesai dan tunggu hasil spin",
+        "Auto Upgrade: beli tier treadmill berikutnya selama cash cukup",
+        "Auto Redeem: panggil RedeemUGC hanya saat cash cukup dan stok tersedia, tanpa bypass harga server",
+        "Anti AFK: hub Idled dan pulse VirtualUser biar nggak ke-kick saat idle",
+        "GUI IPUY HUB v1.1.23 dengan animasi, tab Home/Settings, dan toggle Ctrl",
+        "Status panel real-time: cash, rate treadmill, spin, dan log aktivitas"
+      ],
+      "notes": [
+        "Semua fitur auto (claim/spin/upgrade/redeem) default OFF; Anti AFK default ON.",
+        "Tidak ada instant UGC atau bypass harga: cash & kepemilikan UGC tetap ditentukan server Roblox.",
+        "Jalankan di dalam game RUN FOR UGC setelah karakter spawn.",
+        "Butuh executor dengan loadstring + HttpGet.",
+        "Tekan tombol X di panel atau getgenv().IPUY_RUNFORUGC.destroy() untuk mematikan script."
+      ],
+      "map": "assets/maps/ipuy-run-for-ugc.svg?v=1",
+      "ugcCount": 5,
+      "ugcLabel": "UGC shop RUN FOR UGC",
+      "ugcItems": [
+        {
+          "name": "Blue Storm Headphones"
+        },
+        {
+          "name": "Santa Dominus"
+        },
+        {
+          "name": "Elf Dominus"
+        },
+        {
+          "name": "Galaxy Dominus"
+        },
+        {
+          "name": "Galaxy Wings"
+        }
+      ],
+      "ugcAssets": [
+        {
+          "name": "Blue Storm Headphones",
+          "id": "109452066105791"
+        },
+        {
+          "name": "Santa Dominus",
+          "id": "136431946117525"
+        },
+        {
+          "name": "Elf Dominus",
+          "id": "98588722602471"
+        },
+        {
+          "name": "Galaxy Dominus",
+          "id": "96962489983378"
+        },
+        {
+          "name": "Galaxy Wings",
+          "id": "103013562586146"
+        }
+      ]
     }
   ]
 }
