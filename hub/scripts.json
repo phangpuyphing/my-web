@@ -1539,7 +1539,7 @@
       "version": "1.1.1",
       "updated": "2026-12-29",
       "description": "Helper auto grind RUN FOR UGC: klaim hadiah harian/playtime/friend/group, spin wheel saat gratis, upgrade treadmill otomatis, buka UGC shop, serta anti-AFK. Semua transaksi tetap divalidasi server.",
-      "image": "assets/thumbs/ipuy-run-for-ugc.png?v=1",
+      "image": "assets/thumbs/ipuy-run-for-ugc.png?v=2",
       "paid": false,
       "tags": [
         "run for ugc",
@@ -1568,7 +1568,7 @@
         "Butuh executor dengan loadstring + HttpGet.",
         "Tekan tombol X di panel atau getgenv().IPUY_RUNFORUGC.destroy() untuk mematikan script."
       ],
-      "map": "assets/maps/ipuy-run-for-ugc.svg?v=1",
+      "map": "assets/maps/ipuy-run-for-ugc.svg?v=2",
       "ugcCount": 5,
       "ugcLabel": "UGC shop RUN FOR UGC",
       "ugcItems": [
