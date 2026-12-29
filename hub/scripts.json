@@ -1536,9 +1536,9 @@
       "game": "RUN FOR UGC",
       "gameUrl": "https://www.roblox.com/games/93513017905455",
       "category": "Utility",
-      "version": "1.1.1",
+      "version": "1.1.2",
       "updated": "2026-12-29",
-      "description": "Helper auto grind RUN FOR UGC: klaim hadiah harian/playtime/friend/group, spin wheel saat gratis, upgrade treadmill otomatis, buka UGC shop, serta anti-AFK. Semua transaksi tetap divalidasi server.",
+      "description": "Helper auto grind RUN FOR UGC: klaim hadiah harian/playtime/friend/group, spin wheel saat gratis, upgrade treadmill otomatis, buka UGC shop, serta anti-AFK. Semua transaksi tetap divalidasi server. GUI auto-fit di layar HP kecil.",
       "image": "assets/thumbs/ipuy-run-for-ugc.png?v=2",
       "paid": false,
       "tags": [
