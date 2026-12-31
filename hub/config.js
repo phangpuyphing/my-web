@@ -9,7 +9,7 @@ window.HUB_CONFIG = {
 
   WHATSAPP: "6285640935762",
   PAYMENT_MESSAGE: "Halo admin, saya mau beli script: ",
-  DISCORD_INVITE: "https://discord.gg/9x2dPjQn",
+  DISCORD_INVITE: "https://discord.gg/2RW7rxWuJq",
 
   // Endpoint Supabase Edge Function untuk script berbayar (bucket private).
   SCRIPT_ENDPOINT: "https://abmwxstlvuccuzamsfqp.supabase.co/functions/v1/get-script",

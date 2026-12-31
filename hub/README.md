@@ -70,4 +70,4 @@ Klik tombol **Admin** setelah login sebagai admin. Isinya:
 3. Jalankan `supabase/schema.sql`, `supabase/admin-guard.sql`, `supabase/script-overrides.sql`, dan `supabase/storage-policies.sql` bila database baru.
 4. Upload file `.lua` berbayar ke bucket private `paid-scripts` (`supabase/upload-paid.py` atau Dashboard Storage).
 5. Deploy edge function `get-script` dari `supabase/functions/get-script/index.ts`, matikan Verify JWT (auth dicek di dalam function), lalu pastikan `SCRIPT_ENDPOINT` di `config.js` mengarah ke `https://<project>.supabase.co/functions/v1/get-script`.
-6. Link Discord IPUY HUB: `https://discord.gg/9x2dPjQn`.
+6. Link Discord IPUY HUB: `https://discord.gg/2RW7rxWuJq`.
