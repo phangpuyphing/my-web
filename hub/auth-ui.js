@@ -4,6 +4,7 @@
   var authMode = "login";
   var users = [];
   var allEnts = [];
+  var subs = [];
   var selectedUserId = "";
   var accessUserCombo = null;
   var grantScriptCombo = null;
@@ -12,6 +13,7 @@
   var adminTab = "overview";
   var userPage = 1;
   var USER_PAGE_SIZE = 25;
+  var VIP_PLANS = ["Lifetime"].concat([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(function (n) { return n + " Bulan"; }));
 
   function toast(msg, kind) { if (window.HUB_TOAST) window.HUB_TOAST(msg, kind); }
   function esc(t) {
@@ -403,12 +405,15 @@
     if (!api) return;
     Promise.all([
       api.listUsers ? api.listUsers() : Promise.resolve({ data: [] }),
-      api.listAllEntitlements ? api.listAllEntitlements() : Promise.resolve({ data: [] })
+      api.listAllEntitlements ? api.listAllEntitlements() : Promise.resolve({ data: [] }),
+      api.listSubscriptions ? api.listSubscriptions() : Promise.resolve({ data: [] })
     ]).then(function (res) {
       var ures = res[0] || {};
       var eres = res[1] || {};
+      var sres = res[2] || {};
       users = Array.isArray(ures.data) ? ures.data : [];
       allEnts = Array.isArray(eres.data) ? eres.data : [];
+      subs = Array.isArray(sres.data) ? sres.data : [];
       adminLoaded = true;
       if (ures.error) toast("Gagal memuat pengguna: " + (ures.error.message || "akses ditolak"), "err");
       renderAllAdmin();
@@ -441,6 +446,43 @@
     if ($("ovAdmins")) $("ovAdmins").textContent = users.length + " akun terdaftar";
     if ($("ovAccess")) $("ovAccess").textContent = allEnts.length;
     if ($("ovGenerated")) $("ovGenerated").textContent = "Katalog " + fmtDate((window.HUB_SCRIPTS && window.HUB_SCRIPTS.generated) || "");
+
+    var vipUsers = users.filter(function (u) { return !u.is_admin && tierState(u, "vip").active; });
+    var vvipUsers = users.filter(function (u) { return !u.is_admin && tierState(u, "vvip").active; });
+    if ($("ovVip")) $("ovVip").textContent = vipUsers.length;
+    if ($("ovVvip")) $("ovVvip").textContent = vvipUsers.length;
+    if ($("ovVipNote")) $("ovVipNote").textContent = vvipUsers.length + " di antaranya VVIP";
+    if ($("ovVvipNote")) $("ovVvipNote").textContent = "Semua script berbayar";
+    if ($("ovSubCount")) $("ovSubCount").textContent = (vipUsers.length + vvipUsers.length) + " aktif";
+
+    var activeList = vvipUsers.map(function (u) { return { u: u, tier: "vvip" }; })
+      .concat(vipUsers.filter(function (u) { return !tierState(u, "vvip").active; }).map(function (u) { return { u: u, tier: "vip" }; }))
+      .sort(function (a, b) {
+        var ea = tierState(a.u, a.tier).expires, eb = tierState(b.u, b.tier).expires;
+        if (!ea) return -1;
+        if (!eb) return 1;
+        return Date.parse(ea) - Date.parse(eb);
+      });
+    if ($("ovSubs")) {
+      $("ovSubs").innerHTML = activeList.length ? activeList.map(function (it) {
+        var st = tierState(it.u, it.tier);
+        return '<div class="ov-item">' +
+          '<span class="pill ' + (it.tier === "vvip" ? "vvip" : "vip") + '">' + (it.tier === "vvip" ? "VVIP" : "VIP") + "</span>" +
+          '<div><b>' + esc(it.u.email || it.u.id) + '</b><span>' + esc(st.plan || (it.tier === "vvip" ? "VVIP" : "VIP")) + " · " + esc(st.timeText) + "</span></div>" +
+          '<span class="tier-time ' + (it.tier === "vvip" ? "vvip" : "") + '">' + (st.left != null ? "<b>" + st.left + " hr</b>" : "<b>∞</b>") + "</span>" +
+        "</div>";
+      }).join("") : '<p class="muted">Belum ada VIP / VVIP aktif.</p>';
+    }
+    if ($("ovSubHistory")) {
+      $("ovSubHistory").innerHTML = subs.length ? subs.slice(0, 6).map(function (s) {
+        var u = users.find(function (x) { return x.id === s.user_id; });
+        return '<div class="ov-item">' +
+          '<span class="pill ' + (s.tier === "vvip" ? "vvip" : "vip") + '">' + String(s.tier || "").toUpperCase() + "</span>" +
+          '<div><b>' + esc((u && u.email) || s.user_id) + '</b><span>' + esc(s.plan || "-") + " · " + fmtDateTime(s.created_at) + "</span></div>" +
+          '<span class="tier-time ' + (s.tier === "vvip" ? "vvip" : "") + '">' + esc(s.expires_at ? ("s/d " + fmtDate(s.expires_at)) : "Lifetime") + "</span>" +
+        "</div>";
+      }).join("") : '<p class="muted">Belum ada riwayat pembelian.</p>';
+    }
 
     var recent = list.slice().sort(function (a, b) {
       return String(b.updated || "").localeCompare(String(a.updated || ""));
@@ -493,6 +535,48 @@
     return d.toLocaleString("id-ID", {
       day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit"
     });
+  }
+  function latestSub(userId, tier) {
+    for (var i = 0; i < subs.length; i++) {
+      if (subs[i].user_id === userId && subs[i].tier === tier) return subs[i];
+    }
+    return null;
+  }
+  function daysUntil(iso) {
+    if (!iso) return null;
+    var diff = Date.parse(iso) - Date.now();
+    return isNaN(diff) ? null : Math.max(0, Math.ceil(diff / 86400000));
+  }
+  function tierState(u, tier) {
+    var flag = tier === "vvip" ? !!u.is_vvip : !!u.is_vip;
+    var sub = latestSub(u.id, tier);
+    var expires = sub ? (sub.expires_at || null) : (tier === "vvip" ? (u.vvip_expires_at || null) : null);
+    var plan = sub ? (sub.plan || "") : (tier === "vvip" ? String(u.vvip_plan || "").replace(/^VIP:/i, "") : String(u.vvip_plan || "").replace(/^VIP:/i, ""));
+    if (tier === "vip" && !sub && /^VIP:/i.test(String(u.vvip_plan || ""))) {
+      expires = u.vvip_expires_at || null;
+      plan = String(u.vvip_plan).slice(4);
+    }
+    if (tier === "vvip" && /^VIP:/i.test(String(u.vvip_plan || "")) && !sub) {
+      expires = null;
+      plan = "";
+    }
+    var expired = !!(expires && Date.parse(expires) <= Date.now());
+    var active = flag && !expired;
+    var left = daysUntil(expires);
+    var timeText = !active ? (expired ? "Kedaluwarsa " + fmtDateTime(expires) : "-")
+      : (expires ? "s/d " + fmtDateTime(expires) + (left != null ? " (" + left + " hr lagi)" : "") : "Lifetime");
+    return { flag: flag, active: active, expired: expired, expires: expires, plan: plan, timeText: timeText, left: left, sub: sub };
+  }
+  function pillFor(u, me) {
+    var admin = !!(u.is_admin || (me && u.id === me.id && isAdmin()));
+    if (admin) return '<span class="pill admin">Admin</span>';
+    var vvip = tierState(u, "vvip");
+    if (vvip.active) return '<span class="pill vvip">VVIP</span>';
+    var vip = tierState(u, "vip");
+    if (vip.active) return '<span class="pill vip">VIP</span>';
+    if (vvip.flag && vvip.expired) return '<span class="pill expired">VVIP Expired</span>';
+    if (vip.flag && vip.expired) return '<span class="pill expired">VIP Expired</span>';
+    return '<span class="pill user">Pengguna</span>';
   }
 
   function promoInfo(fromRaw, untilRaw) {
@@ -595,14 +679,29 @@
       var initial = email.charAt(0).toUpperCase();
       var count = allEnts.filter(function (e) { return e.user_id === u.id; }).length;
       var admin = !!(u.is_admin || (me && u.id === me.id && isAdmin()));
-      var vip = !!u.is_vip;
-      var role = admin
-        ? '<span class="pill admin">Admin</span>'
-        : vip ? '<span class="pill vip">VIP</span>' : '<span class="pill user">Pengguna</span>';
+      var stVip = tierState(u, "vip");
+      var stVvip = tierState(u, "vvip");
+      var main = stVvip.active ? stVvip : stVip;
+      var timeCls = main.expired ? "expired" : (stVvip.active ? "vvip" : "");
+      var planLabel = main.plan ? esc(main.plan) + " · " : "";
+      var planOptions = VIP_PLANS.map(function (p) {
+        return '<option value="' + esc(p) + '"' + (stVvip.plan === p ? " selected" : "") + ">" + esc(p) + "</option>";
+      }).join("");
       return '<tr data-user="' + esc(u.id) + '">' +
         '<td><div class="u-cell"><span class="u-av">' + esc(initial) + '</span><div><b>' + esc(email) + '</b><span>' + esc(u.id) + "</span></div></div></td>" +
-        "<td>" + role + "</td>" +
-        '<td><label class="toggle vip-toggle" title="Akses semua script berbayar"><input type="checkbox" class="user-vip"' + (vip ? " checked" : "") + (admin ? " disabled" : "") + ' /><span>Role email VIP</span></label></td>' +
+        "<td>" + pillFor(u, me) + "</td>" +
+        '<td><div class="tier-cell">' +
+          '<div class="tier-toggles">' +
+            '<label class="toggle vip-toggle" title="Akses semua script berbayar"><input type="checkbox" class="user-vip"' + (stVip.flag ? " checked" : "") + (admin ? " disabled" : "") + ' /><span>VIP</span></label>' +
+            '<label class="toggle vvip-toggle" title="VVIP: semua script berbayar + prioritas"><input type="checkbox" class="user-vvip"' + (stVvip.flag ? " checked" : "") + (admin ? " disabled" : "") + ' /><span>VVIP</span></label>' +
+          "</div>" +
+          '<div class="tier-time ' + timeCls + '">' + (main.flag ? planLabel + "<b>" + esc(main.timeText) + "</b>" : "—") + "</div>" +
+          (admin ? "" : '<div class="vvip-edit" data-user="' + esc(u.id) + '">' +
+            '<select class="vvip-plan" aria-label="Paket VVIP">' + planOptions + "</select>" +
+            '<input class="vvip-until" type="datetime-local" value="' + esc(toLocalInput(stVvip.expires)) + '"' + (stVvip.expires ? "" : " disabled") + ' aria-label="Berlaku sampai" />' +
+            '<button class="btn btn-primary btn-sm vvip-save" type="button">Set waktu</button>' +
+          "</div>") +
+        "</div></td>" +
         "<td>" + esc(fmtDate(u.created_at)) + "</td>" +
         "<td>" + count + " script</td>" +
       "</tr>";
@@ -1011,6 +1110,70 @@
         cb.disabled = false;
         cb.checked = !enabled;
         toast("Gagal menyimpan role VIP: " + (err && err.message ? err.message : "kesalahan"), "err");
+      });
+    });
+    if ($("userList")) $("userList").addEventListener("change", function (e) {
+      var row = e.target.closest("tr");
+      if (!row) return;
+      var userId = row.getAttribute("data-user");
+      var api = authApi();
+      if (!userId || !api || !api.setVvip) return;
+      if (e.target.matches(".user-vvip")) {
+        var cb = e.target;
+        var enabled = cb.checked;
+        cb.disabled = true;
+        api.setVvip(userId, enabled, null, enabled ? "VVIP" : null).then(function (r) {
+          cb.disabled = false;
+          if (r && r.error) {
+            cb.checked = !enabled;
+            toast("Gagal menyimpan role VVIP: " + (r.error.message || "ditolak"), "err");
+            return;
+          }
+          var u = users.find(function (x) { return x.id === userId; });
+          if (u) {
+            u.is_vvip = enabled;
+            u.vvip_expires_at = null;
+            u.vvip_plan = enabled ? "VVIP" : null;
+          }
+          toast(enabled ? "VVIP aktif (lifetime). Atur waktu lewat 'Set waktu'." : "Role VVIP dicabut.", "ok");
+          refreshAdmin();
+        }).catch(function (err) {
+          cb.disabled = false;
+          cb.checked = !enabled;
+          toast("Gagal menyimpan role VVIP: " + (err && err.message ? err.message : "kesalahan"), "err");
+        });
+      } else if (e.target.matches(".vvip-plan")) {
+        var until = row.querySelector(".vvip-until");
+        if (until) {
+          until.disabled = e.target.value === "Lifetime";
+          if (!until.disabled && !until.value) until.value = toLocalInput(new Date(Date.now() + 30 * 86400000).toISOString());
+        }
+      }
+    });
+    if ($("userList")) $("userList").addEventListener("click", function (e) {
+      var btn = e.target.closest(".vvip-save");
+      if (!btn) return;
+      var row = btn.closest("tr");
+      if (!row) return;
+      var userId = row.getAttribute("data-user");
+      var plan = row.querySelector(".vvip-plan") ? row.querySelector(".vvip-plan").value : "Lifetime";
+      var untilEl = row.querySelector(".vvip-until");
+      var expiresAt = plan === "Lifetime" ? null : (untilEl ? fromLocalInput(untilEl.value) : null);
+      if (plan !== "Lifetime" && (!expiresAt || Date.parse(expiresAt) <= Date.now())) {
+        toast("Pilih waktu berlaku VVIP di masa depan.", "err");
+        return;
+      }
+      var api = authApi();
+      if (!api || !api.setVvip) return;
+      btn.disabled = true;
+      api.setVvip(userId, true, expiresAt, plan).then(function (r) {
+        btn.disabled = false;
+        if (r && r.error) { toast("Gagal menyimpan waktu VVIP: " + (r.error.message || "ditolak"), "err"); return; }
+        toast("VVIP " + plan + " tersimpan" + (expiresAt ? (" s/d " + fmtDateTime(expiresAt)) : " (lifetime)") + ".", "ok");
+        refreshAdmin();
+      }).catch(function (err) {
+        btn.disabled = false;
+        toast("Gagal menyimpan waktu VVIP: " + (err && err.message ? err.message : "kesalahan"), "err");
       });
     });
 

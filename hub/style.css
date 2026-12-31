@@ -67,6 +67,17 @@ html::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,#ff74c6,#a
 .profile{display:inline-flex;align-items:center;gap:8px;padding:4px 12px 4px 4px;border-radius:999px;background:var(--panel-2);border:1px solid var(--line)}
 .profile .avatar{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--pink),var(--violet));font-weight:800;font-size:.82rem;color:#fff}
 .profile .who-mail{font-size:.8rem;color:var(--soft);max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.profile.has-vvip{border-color:rgba(255,225,74,.55);box-shadow:0 0 0 1px rgba(255,225,74,.15),0 0 22px rgba(255,61,154,.22)}
+.profile.has-vip{border-color:rgba(47,224,164,.45);box-shadow:0 0 18px rgba(47,224,164,.14)}
+.profile.has-admin{border-color:rgba(255,225,74,.45)}
+.role-badge{position:relative;display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;font-size:.68rem;font-weight:800;letter-spacing:.7px;line-height:1;overflow:hidden;isolation:isolate;white-space:nowrap;text-transform:uppercase}
+.role-badge .badge-icon{display:inline-flex;align-items:center;filter:drop-shadow(0 0 6px currentColor)}
+.role-badge::after{content:"";position:absolute;inset:-60% -30%;width:45%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.45),transparent);transform:translateX(-180%) rotate(18deg);animation:badge-shine 3.6s ease-in-out infinite;pointer-events:none}
+.role-badge.vvip{background:linear-gradient(120deg,#3b1140 0%,#6c164f 45%,#2b174f 100%);color:#ffe992;border:1px solid rgba(255,225,74,.65);box-shadow:0 0 16px rgba(255,61,154,.4),inset 0 0 12px rgba(255,225,74,.12);animation:badge-pulse 2.8s ease-in-out infinite}
+.role-badge.vip{background:linear-gradient(120deg,#0b3b34,#145c4b);color:#9dffd2;border:1px solid rgba(47,224,164,.55);box-shadow:0 0 14px rgba(47,224,164,.22)}
+.role-badge.admin{background:linear-gradient(120deg,#4d3508,#704a0d);color:#ffe14a;border:1px solid rgba(255,225,74,.55)}
+@keyframes badge-shine{0%,55%{transform:translateX(-180%) rotate(18deg)}80%,100%{transform:translateX(420%) rotate(18deg)}}
+@keyframes badge-pulse{0%,100%{box-shadow:0 0 14px rgba(255,61,154,.32),inset 0 0 10px rgba(255,225,74,.1)}50%{box-shadow:0 0 24px rgba(255,61,154,.6),inset 0 0 16px rgba(255,225,74,.22)}}
 
 /* BUTTONS */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid transparent;border-radius:12px;padding:9px 16px;font-weight:700;font-size:.88rem;line-height:1.2;transition:transform .15s,box-shadow .2s,background .2s,border-color .2s,color .2s;white-space:nowrap}
@@ -375,7 +386,21 @@ html::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,#ff74c6,#a
 .pill{display:inline-flex;padding:3px 9px;border-radius:999px;font-size:.68rem;font-weight:800;letter-spacing:.3px;background:rgba(255,255,255,.08);color:var(--soft)}
 .pill.admin{background:rgba(255,225,74,.16);color:var(--yellow)}
 .pill.vip{background:rgba(34,197,94,.18);color:#7dffb0}
+.pill.vvip{background:linear-gradient(120deg,rgba(255,61,154,.28),rgba(255,225,74,.22));color:#ffe992;border:1px solid rgba(255,225,74,.45);box-shadow:0 0 12px rgba(255,61,154,.25)}
+.pill.expired{background:rgba(255,93,108,.16);color:#ff9aa5}
 .pill.user{background:rgba(139,107,255,.16);color:#c7b8ff}
+.stat-card.stat-vip{border-color:rgba(47,224,164,.35);background:linear-gradient(145deg,rgba(47,224,164,.08),rgba(22,13,43,.9))}
+.stat-card.stat-vvip{border-color:rgba(255,225,74,.4);background:linear-gradient(145deg,rgba(255,61,154,.12),rgba(255,225,74,.07),rgba(22,13,43,.9))}
+.tier-cell{display:flex;flex-direction:column;gap:6px;min-width:190px}
+.tier-toggles{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.tier-time{font-size:.7rem;color:var(--muted);line-height:1.35}
+.tier-time b{color:#9dffd2}
+.tier-time.vvip b{color:#ffe992}
+.tier-time.expired b{color:#ff9aa5}
+.vvip-edit{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:2px}
+.vvip-edit input,.vvip-edit select{background:#0f0820;border:1px solid var(--line-2);border-radius:8px;padding:4px 7px;font-size:.72rem;color:var(--text)}
+.vvip-edit input[type=datetime-local]{max-width:180px}
+.vvip-edit .btn-sm{padding:4px 9px;font-size:.7rem}
 .grant-card{margin-bottom:14px}
 .grant-row{display:grid;grid-template-columns:1.2fr 1.2fr auto;gap:12px;align-items:end}
 .grant-row .field{margin-bottom:0}

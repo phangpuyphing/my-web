@@ -3,9 +3,45 @@
   var CFG = window.HUB_CONFIG || {};
   var client = null;
   var ready = false;
-  var state = { user: null, token: null, isAdmin: false, isVip: false, entitlements: {} };
+  var state = {
+    user: null, token: null,
+    isAdmin: false, isVip: false, isVvip: false,
+    vipExpiresAt: null, vvipExpiresAt: null,
+    vipPlan: null, vvipPlan: null,
+    entitlements: {}
+  };
   var listeners = [];
   var accessSeq = 0;
+
+  function notExpired(iso) {
+    if (!iso) return true;
+    var t = Date.parse(iso);
+    return isNaN(t) ? true : t > Date.now();
+  }
+  function isVvipActive() { return !!state.isVvip && notExpired(state.vvipExpiresAt); }
+  function isVipActive() { return (!!state.isVip && notExpired(state.vipExpiresAt)) || isVvipActive(); }
+
+  function accessInfo() {
+    var tier = state.isAdmin ? "admin" : (isVvipActive() ? "vvip" : (isVipActive() ? "vip" : null));
+    if (!tier) return null;
+    var expiresAt = tier === "vvip" ? state.vvipExpiresAt : state.vipExpiresAt;
+    var plan = tier === "vvip" ? state.vvipPlan : state.vipPlan;
+    var daysLeft = null;
+    if (expiresAt) {
+      var diff = Date.parse(expiresAt) - Date.now();
+      daysLeft = isNaN(diff) ? null : Math.max(0, Math.ceil(diff / 86400000));
+    }
+    var timeText = expiresAt ? ("Aktif s/d " + fmtShort(expiresAt) + (daysLeft != null ? " (" + daysLeft + " hari lagi)" : ""))
+      : "Lifetime";
+    return { tier: tier, plan: plan || (tier === "vvip" ? "VVIP" : tier === "vip" ? "VIP" : "Admin"),
+      expiresAt: expiresAt || null, daysLeft: daysLeft, timeText: timeText };
+  }
+
+  function fmtShort(iso) {
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return "-";
+    return d.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
+  }
 
   function emit() {
     listeners.forEach(function (fn) { try { fn(state); } catch (e) {} });
@@ -30,6 +66,28 @@
         var mail = document.getElementById("whoMail");
         if (av) av.textContent = email ? email.charAt(0).toUpperCase() : "?";
         if (mail) mail.textContent = email;
+        var badge = document.getElementById("whoBadge");
+        if (badge) {
+          var tier = state.isAdmin ? "admin" : (isVvipActive() ? "vvip" : (isVipActive() ? "vip" : ""));
+          var info = accessInfo();
+          if (tier) {
+            badge.hidden = false;
+            badge.className = "role-badge " + tier;
+            badge.setAttribute("data-tier", tier);
+            badge.innerHTML = '<i class="badge-icon" aria-hidden="true">' +
+              (tier === "vvip" ? '<svg viewBox="0 0 24 24" width="13" height="13"><path fill="currentColor" d="M3 7.5 7.5 11 12 4.5 16.5 11 21 7.5l-1.7 10.2H4.7L3 7.5Zm1.9 12h14.2v1.8H4.9V19.5Z"/></svg>' :
+               tier === "admin" ? '<svg viewBox="0 0 24 24" width="13" height="13"><path fill="currentColor" d="M12 2 4 5v6.2c0 4.8 3.3 9.2 8 10.8 4.7-1.6 8-6 8-10.8V5l-8-3Zm0 3 4.5 1.8v4.4c0 3.2-2 6.2-4.5 7.4-2.5-1.2-4.5-4.2-4.5-7.4V6.8L12 5Z"/></svg>' :
+               '<svg viewBox="0 0 24 24" width="13" height="13"><path fill="currentColor" d="M12 2 3 9l9 13 9-13-9-7Zm0 3.2L17.4 9 12 16.6 6.6 9 12 5.2Z"/></svg>') +
+              '</i><span>' + (tier === "vvip" ? "VVIP" : tier === "admin" ? "ADMIN" : "VIP") + "</span>";
+            who.title = email + " • " + (tier === "vvip" ? "VVIP" : tier === "admin" ? "Admin" : "VIP") +
+              (info && info.timeText ? " • " + info.timeText : "");
+            who.classList.add("has-" + tier);
+          } else {
+            badge.hidden = true;
+            badge.innerHTML = "";
+            who.classList.remove("has-vvip", "has-vip", "has-admin");
+          }
+        }
       }
       if (adminBtn) adminBtn.hidden = !state.isAdmin;
     } else {
@@ -59,8 +117,9 @@
                 function (err) { return { ok: false, error: err }; });
       }
       return Promise.all([
-        read("profiles?id=eq." + encodeURIComponent(uid) + "&select=is_admin,is_vip,email"),
-        read("entitlements?user_id=eq." + encodeURIComponent(uid) + "&select=script_id")
+        read("profiles?id=eq." + encodeURIComponent(uid) + "&select=is_admin,is_vip,is_vvip,vvip_expires_at,vvip_plan,email"),
+        read("entitlements?user_id=eq." + encodeURIComponent(uid) + "&select=script_id"),
+        read("subscriptions?user_id=eq." + encodeURIComponent(uid) + "&select=tier,plan,expires_at&order=created_at.desc&limit=50")
       ]);
     }).then(function (res) {
       if (seq !== accessSeq) return state; // respons lama kalah dari refresh terbaru
@@ -69,7 +128,29 @@
         var row = Array.isArray(prof.data) ? prof.data[0] : prof.data;
         state.isAdmin = !!(row && row.is_admin);
         state.isVip = !!(row && row.is_vip);
+        state.isVvip = !!(row && row.is_vvip);
         if (row && row.email) state.user.email = row.email;
+        var plan = String((row && row.vvip_plan) || "");
+        var vipPrefix = /^VIP:/i.test(plan);
+        state.vipPlan = vipPrefix ? plan.slice(4) : null;
+        state.vvipPlan = (plan && !vipPrefix) ? plan : null;
+        state.vipExpiresAt = vipPrefix ? ((row && row.vvip_expires_at) || null) : null;
+        state.vvipExpiresAt = (!vipPrefix && (row && row.vvip_expires_at)) ? row.vvip_expires_at : null;
+      }
+      var subs = res[2];
+      if (subs && subs.ok && Array.isArray(subs.data)) {
+        var latest = {};
+        subs.data.forEach(function (s) {
+          if (s && s.tier && !latest[s.tier]) latest[s.tier] = s;
+        });
+        if (latest.vip) {
+          state.vipPlan = latest.vip.plan || state.vipPlan;
+          state.vipExpiresAt = latest.vip.expires_at || state.vipExpiresAt;
+        }
+        if (latest.vvip) {
+          state.vvipPlan = latest.vvip.plan || state.vvipPlan;
+          state.vvipExpiresAt = latest.vvip.expires_at || state.vvipExpiresAt;
+        }
       }
       var ent = res[1];
       if (ent && ent.ok) {
@@ -121,6 +202,11 @@
     if (!state.user) {
       state.isAdmin = false;
       state.isVip = false;
+      state.isVvip = false;
+      state.vipExpiresAt = null;
+      state.vvipExpiresAt = null;
+      state.vipPlan = null;
+      state.vvipPlan = null;
       state.entitlements = {};
       ready = true;
       emit();
@@ -193,7 +279,7 @@
   function hasAccess(script) {
     if (!script || !script.paid) return true;
     if (isFreeNow(script)) return true;
-    if (state.isAdmin || state.isVip) return true;
+    if (state.isAdmin || isVipActive()) return true;
     return !!state.entitlements[script.id];
   }
 
@@ -392,7 +478,7 @@
     var rows = [];
     function next(offset) {
       return Promise.resolve(client.from("profiles")
-        .select("id,email,is_admin,is_vip,created_at")
+        .select("id,email,is_admin,is_vip,is_vvip,vvip_plan,vvip_expires_at,created_at")
         .order("created_at", { ascending: false })
         .range(offset, offset + PAGE - 1)).then(function (r) {
           if (r && r.error) return { data: rows, error: r.error };
@@ -420,6 +506,43 @@
       if (r && r.error) return { error: r.error };
       var row = Array.isArray(r && r.data) ? r.data[0] : (r && r.data);
       return { data: { id: userId, is_vip: !!(row ? row.is_vip : enabled) } };
+    }).catch(function (e) {
+      return { error: { message: (e && e.message) ? e.message : String(e) } };
+    });
+  }
+  function listSubscriptions() {
+    if (!client) return Promise.resolve({ data: [] });
+    return Promise.resolve(client.from("subscriptions")
+      .select("user_id,tier,plan,expires_at,created_at")
+      .order("created_at", { ascending: false })
+      .limit(2000)).then(function (r) {
+        return r && r.error ? { data: [], error: r.error } : { data: (r && r.data) || [] };
+      }).catch(function (e) {
+        return { data: [], error: { message: (e && e.message) ? e.message : String(e) } };
+      });
+  }
+  function setVvip(userId, enabled, expiresAt, plan) {
+    if (!client) return Promise.resolve({ error: { message: "Supabase belum dikonfigurasi" } });
+    return Promise.resolve(client.rpc("admin_set_vvip", {
+      p_user_id: userId,
+      p_is_vvip: !!enabled,
+      p_expires_at: enabled ? (expiresAt || null) : null,
+      p_plan: enabled ? (plan || null) : null
+    })).then(function (r) {
+      var msg = String((r && r.error && r.error.message) || "");
+      if (r && r.error && /(function|schema cache|does not exist|PGRST202)/i.test(msg)) {
+        return client.from("profiles").update({
+          is_vvip: !!enabled,
+          vvip_expires_at: enabled ? (expiresAt || null) : null,
+          vvip_plan: enabled ? (plan || null) : null,
+          vvip_updated_at: new Date().toISOString()
+        }).eq("id", userId).select("id,is_vvip,vvip_expires_at,vvip_plan").maybeSingle();
+      }
+      return r;
+    }).then(function (r) {
+      if (r && r.error) return { error: r.error };
+      var row = Array.isArray(r && r.data) ? r.data[0] : (r && r.data);
+      return { data: row || { id: userId, is_vvip: !!enabled, vvip_expires_at: expiresAt || null, vvip_plan: plan || null } };
     }).catch(function (e) {
       return { error: { message: (e && e.message) ? e.message : String(e) } };
     });
@@ -463,6 +586,10 @@
     getUser: function () { return state.user; },
     isAdmin: function () { return state.isAdmin; },
     isVip: function () { return state.isVip; },
+    isVvip: function () { return state.isVvip; },
+    isVipActive: isVipActive,
+    isVvipActive: isVvipActive,
+    accessInfo: accessInfo,
     signIn: signIn,
     signUp: signUp,
     signInWithOAuth: signInWithOAuth,
@@ -470,6 +597,8 @@
     signOut: signOut,
     listUsers: listUsers,
     setVip: setVip,
+    setVvip: setVvip,
+    listSubscriptions: listSubscriptions,
     listOverrides: listOverrides,
     saveOverride: saveOverride,
     listAllEntitlements: listAllEntitlements,
@@ -477,7 +606,7 @@
     grant: grant,
     revoke: revoke,
     token: function () { return state.token; },
-    version: "8",
+    version: "9",
     configOk: hasConfig
   };
 })();

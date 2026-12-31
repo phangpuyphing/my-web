@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="id">
 <head>
 <meta charset="UTF-8" />
@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0b0714" /><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" /><meta http-equiv="Pragma" content="no-cache" /><meta http-equiv="Expires" content="0" />
 <link rel="icon" type="image/png" href="assets/favicon.png" />
 <link rel="preload" href="assets/fonts/Poppins-ExtraBold.ttf" as="font" type="font/ttf" crossorigin />
-<link rel="stylesheet" href="style.css?v=42" />
+<link rel="stylesheet" href="style.css?v=43" />
 </head>
 <body>
 <div class="bg" aria-hidden="true"></div>
@@ -34,6 +34,7 @@
       <span class="profile" id="who" hidden>
         <span class="avatar" id="whoAvatar">?</span>
         <span class="who-mail" id="whoMail"></span>
+        <span class="role-badge" id="whoBadge" hidden></span>
       </span>
       <button class="btn btn-ghost" id="authBtn" type="button">Masuk</button>
       <button class="btn btn-admin" id="adminBtn" type="button" hidden>Admin</button>
@@ -319,6 +320,8 @@
             <article class="stat-card"><span>Berbayar</span><b id="ovPaid">—</b><small>Butuh akses</small></article>
             <article class="stat-card"><span>Pengguna</span><b id="ovUsers">—</b><small id="ovAdmins">—</small></article>
             <article class="stat-card"><span>Total akses</span><b id="ovAccess">—</b><small>Script diberikan ke user</small></article>
+            <article class="stat-card stat-vip"><span>VIP aktif</span><b id="ovVip">—</b><small id="ovVipNote">Member akses berbayar</small></article>
+            <article class="stat-card stat-vvip"><span>VVIP aktif</span><b id="ovVvip">—</b><small id="ovVvipNote">Akses semua script</small></article>
           </div>
           <div class="admin-grid-2">
             <article class="panel-card">
@@ -328,6 +331,16 @@
             <article class="panel-card">
               <div class="panel-card-head"><h3>Sebaran tipe</h3></div>
               <div class="ov-bars" id="ovBars"></div>
+            </article>
+          </div>
+          <div class="admin-grid-2" style="margin-top:14px">
+            <article class="panel-card">
+              <div class="panel-card-head"><h3>VIP &amp; VVIP aktif</h3><span class="muted" id="ovSubCount"></span></div>
+              <div class="ov-recent" id="ovSubs"></div>
+            </article>
+            <article class="panel-card">
+              <div class="panel-card-head"><h3>Riwayat pembelian terbaru</h3></div>
+              <div class="ov-recent" id="ovSubHistory"></div>
             </article>
           </div>
         </section>
@@ -357,7 +370,7 @@
           </div>
           <div class="table-wrap">
             <table class="admin-table">
-              <thead><tr><th>Pengguna</th><th>Peran</th><th>Role VIP</th><th>Terdaftar</th><th>Akses</th></tr></thead>
+              <thead><tr><th>Pengguna</th><th>Peran</th><th>VIP / VVIP &amp; Masa Aktif</th><th>Terdaftar</th><th>Akses</th></tr></thead>
               <tbody id="userList"><tr><td colspan="5" class="muted">Memuat pengguna…</td></tr></tbody>
             </table>
           </div>
@@ -473,8 +486,8 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js?v=20"></script>
-<script src="auth.js?v=23"></script>
-<script src="auth-ui.js?v=33"></script>
+<script src="auth.js?v=24"></script>
+<script src="auth-ui.js?v=34"></script>
 <script src="script.js?v=44"></script>
 </body>
 </html>
