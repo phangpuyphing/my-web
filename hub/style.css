@@ -580,3 +580,5 @@ html::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,#ff74c6,#a
   .prof-avatar{width:58px;height:58px;flex:0 0 58px;font-size:1.4rem}
   .prof-actions .btn{flex:1;min-width:0}
 }
+.prof-provider{font-size:.74rem;color:var(--pink-soft);font-weight:600;margin:2px 0 2px;word-break:break-word}
+.prof-head p#profEmail{font-size:.76rem;color:var(--muted);word-break:break-all}
