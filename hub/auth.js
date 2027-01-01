@@ -8,8 +8,22 @@
     isAdmin: false, isVip: false, isVvip: false,
     vipExpiresAt: null, vvipExpiresAt: null,
     vipPlan: null, vvipPlan: null,
+    displayName: null, avatarUrl: null,
     entitlements: {}
   };
+  function avatarKey() { return "ipuy_avatar_" + (state.user ? state.user.id : ""); }
+  function localAvatar() {
+    try { return state.user ? (localStorage.getItem(avatarKey()) || null) : null; } catch (e) { return null; }
+  }
+  function setLocalAvatar(url) {
+    try { if (state.user) localStorage.setItem(avatarKey(), url || ""); } catch (e) {}
+  }
+  function displayName() {
+    var email = state.user ? (state.user.email || "") : "";
+    var meta = (state.user && state.user.user_metadata) || {};
+    return state.displayName || meta.display_name || meta.full_name || (email ? email.split("@")[0] : "Member");
+  }
+  function avatarUrl() { return state.avatarUrl || localAvatar() || ""; }
   var listeners = [];
   var accessSeq = 0;
 
@@ -60,12 +74,19 @@
       btn.textContent = "Keluar";
       if (who) {
         var email = state.user.email || "";
+        var name = displayName();
         who.hidden = false;
         who.title = email;
         var av = document.getElementById("whoAvatar");
+        var avImg = document.getElementById("whoAvatarImg");
         var mail = document.getElementById("whoMail");
-        if (av) av.textContent = email ? email.charAt(0).toUpperCase() : "?";
-        if (mail) mail.textContent = email;
+        var pic = avatarUrl();
+        if (av) av.textContent = name ? name.charAt(0).toUpperCase() : "?";
+        if (avImg) {
+          if (pic) { avImg.src = pic; avImg.hidden = false; }
+          else { avImg.removeAttribute("src"); avImg.hidden = true; }
+        }
+        if (mail) mail.textContent = name;
         var badge = document.getElementById("whoBadge");
         if (badge) {
           var tier = state.isAdmin ? "admin" : (isVvipActive() ? "vvip" : (isVipActive() ? "vip" : ""));
@@ -79,7 +100,7 @@
                tier === "admin" ? '<svg viewBox="0 0 24 24" width="13" height="13"><path fill="currentColor" d="M12 2 4 5v6.2c0 4.8 3.3 9.2 8 10.8 4.7-1.6 8-6 8-10.8V5l-8-3Zm0 3 4.5 1.8v4.4c0 3.2-2 6.2-4.5 7.4-2.5-1.2-4.5-4.2-4.5-7.4V6.8L12 5Z"/></svg>' :
                '<svg viewBox="0 0 24 24" width="13" height="13"><path fill="currentColor" d="M12 2 3 9l9 13 9-13-9-7Zm0 3.2L17.4 9 12 16.6 6.6 9 12 5.2Z"/></svg>') +
               '</i><span>' + (tier === "vvip" ? "VVIP" : tier === "admin" ? "ADMIN" : "VIP") + "</span>";
-            who.title = email + " • " + (tier === "vvip" ? "VVIP" : tier === "admin" ? "Admin" : "VIP") +
+            who.title = name + " • " + email + " • " + (tier === "vvip" ? "VVIP" : tier === "admin" ? "Admin" : "VIP") +
               (info && info.timeText ? " • " + info.timeText : "");
             who.classList.add("has-" + tier);
           } else {
@@ -117,7 +138,7 @@
                 function (err) { return { ok: false, error: err }; });
       }
       return Promise.all([
-        read("profiles?id=eq." + encodeURIComponent(uid) + "&select=is_admin,is_vip,is_vvip,vvip_expires_at,vvip_plan,email"),
+        read("profiles?id=eq." + encodeURIComponent(uid) + "&select=is_admin,is_vip,is_vvip,vvip_expires_at,vvip_plan,email,display_name,avatar_url"),
         read("entitlements?user_id=eq." + encodeURIComponent(uid) + "&select=script_id"),
         read("subscriptions?user_id=eq." + encodeURIComponent(uid) + "&select=tier,plan,expires_at&order=created_at.desc&limit=50")
       ]);
@@ -130,6 +151,8 @@
         state.isVip = !!(row && row.is_vip);
         state.isVvip = !!(row && row.is_vvip);
         if (row && row.email) state.user.email = row.email;
+        if (row && row.display_name) state.displayName = row.display_name;
+        if (row && row.avatar_url) state.avatarUrl = row.avatar_url;
         var plan = String((row && row.vvip_plan) || "");
         var vipPrefix = /^VIP:/i.test(plan);
         state.vipPlan = vipPrefix ? plan.slice(4) : null;
@@ -207,6 +230,8 @@
       state.vvipExpiresAt = null;
       state.vipPlan = null;
       state.vvipPlan = null;
+      state.displayName = null;
+      state.avatarUrl = null;
       state.entitlements = {};
       ready = true;
       emit();
@@ -371,6 +396,40 @@
       }).catch(function () { return state.token; });
     }
     return Promise.resolve(state.token);
+  }
+
+  function updateProfile(name, avatarDataUrl) {
+    if (!state.user) return Promise.resolve({ error: { message: "Belum masuk" } });
+    var cleanName = String(name == null ? displayName() : name).trim().slice(0, 32);
+    if (!cleanName) cleanName = displayName();
+    var pic = avatarDataUrl === undefined ? (state.avatarUrl || localAvatar() || "") : String(avatarDataUrl || "");
+    if (pic.length > 400000) return Promise.resolve({ error: { message: "Foto terlalu besar" } });
+    state.displayName = cleanName;
+    state.avatarUrl = pic || null;
+    setLocalAvatar(pic || null);
+    syncNav();
+    emit();
+    var metaP = (client && client.auth && client.auth.updateUser)
+      ? Promise.resolve(client.auth.updateUser({ data: { display_name: cleanName, avatar_url: pic || null } })).catch(function () {})
+      : Promise.resolve();
+    return metaP.then(function () { return freshToken(); }).then(function () {
+      if (!CFG.SUPABASE_URL) return { data: { display_name: cleanName, avatar_url: pic }, local: true };
+      var body = { display_name: cleanName, avatar_url: pic || null };
+      return fetch(apiUrl("profiles?id=eq." + encodeURIComponent(state.user.id)), {
+        method: "PATCH",
+        headers: restHeaders({ "Content-Type": "application/json", Prefer: "return=representation" }),
+        body: JSON.stringify(body)
+      }).then(function (r) {
+        return r.text().then(function (txt) {
+          var data = null;
+          try { data = JSON.parse(txt); } catch (e) {}
+          if (!r.ok) return { error: { message: (data && data.message) || ("HTTP " + r.status) }, local: true };
+          return { data: (Array.isArray(data) && data[0]) || body, local: false };
+        });
+      }).catch(function (e) {
+        return { error: { message: (e && e.message) || "Gagal menyimpan ke server" }, local: true };
+      });
+    });
   }
 
   function listOverrides() {
@@ -611,6 +670,9 @@
     loaderFor: loaderFor,
     loaderForAsync: loaderForAsync,
     getUser: function () { return state.user; },
+    getDisplayName: displayName,
+    getAvatarUrl: avatarUrl,
+    updateProfile: updateProfile,
     isAdmin: function () { return state.isAdmin; },
     isVip: function () { return state.isVip; },
     isVvip: function () { return state.isVvip; },
@@ -634,7 +696,7 @@
     grant: grant,
     revoke: revoke,
     token: function () { return state.token; },
-    version: "10",
+    version: "11",
     configOk: hasConfig
   };
 })();
