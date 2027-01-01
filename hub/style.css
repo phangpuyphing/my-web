@@ -61,14 +61,16 @@ html::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,#ff74c6,#a
 .nav-links{display:flex;align-items:center;gap:4px;margin-left:8px}
 .nav-links a{padding:8px 14px;border-radius:999px;font-size:.9rem;font-weight:600;color:var(--muted);transition:color .2s,background .2s}
 .nav-links a:hover,.nav-links a.active{color:var(--text);background:rgba(255,255,255,.06)}
-.nav-right{margin-left:auto;display:flex;align-items:center;gap:10px;min-width:0}
+.nav-right{margin-left:auto;display:flex;align-items:center;gap:10px;min-width:0;flex:1 1 auto;justify-content:flex-end}
+.nav-right .btn{flex:0 0 auto}
 .discord-mini{display:inline-flex;align-items:center;gap:7px;padding:8px 12px;border-radius:999px;color:#c9c0ff;font-size:.86rem;font-weight:700;border:1px solid rgba(139,107,255,.35);background:rgba(139,107,255,.12);transition:background .2s,transform .2s}
 .discord-mini:hover{background:rgba(139,107,255,.24);transform:translateY(-1px)}
-.profile{display:inline-flex;align-items:center;gap:8px;padding:4px 12px 4px 4px;border-radius:999px;background:var(--panel-2);border:1px solid var(--line);cursor:pointer;transition:transform .15s,border-color .2s,background .2s}
+.profile{display:inline-flex;align-items:center;gap:8px;padding:4px 12px 4px 4px;border-radius:999px;background:var(--panel-2);border:1px solid var(--line);cursor:pointer;transition:transform .15s,border-color .2s,background .2s;min-width:0;max-width:min(42vw,340px);overflow:hidden}
 .profile:hover{background:rgba(255,255,255,.09);border-color:var(--line-2);transform:translateY(-1px)}
 .profile .avatar{position:relative;width:30px;height:30px;flex:0 0 30px;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:linear-gradient(135deg,var(--pink),var(--violet));font-weight:800;font-size:.82rem;color:#fff}
 .profile .avatar-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%}
-.profile .who-mail{font-size:.8rem;font-weight:600;color:var(--text);max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.profile .who-mail{font-size:.8rem;font-weight:600;color:var(--text);min-width:0;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1 1 auto}
+.profile .role-badge{flex:0 0 auto}
 .profile.has-vvip{border-color:rgba(255,225,74,.55);box-shadow:0 0 0 1px rgba(255,225,74,.15),0 0 22px rgba(255,61,154,.22)}
 .profile.has-vip{border-color:rgba(47,224,164,.45);box-shadow:0 0 18px rgba(47,224,164,.14)}
 .profile.has-admin{border-color:rgba(255,225,74,.45)}
@@ -501,11 +503,11 @@ html::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,#ff74c6,#a
   .brand img{width:36px;height:36px}
   .nav-inner{gap:8px}
   .nav-right{gap:6px}
-  .nav-right .btn{padding:8px 10px;font-size:.8rem}
+  .nav-right .btn{padding:8px 10px;font-size:.8rem;flex:0 0 auto}
   .discord-mini{display:none}
   .nav-links{display:none}
-  .who-mail{display:inline-block;max-width:96px;font-size:.74rem}
-  .profile{padding:3px 8px 3px 3px;gap:6px}
+  .who-mail{display:inline-block;max-width:92px;font-size:.74rem}
+  .profile{padding:3px 8px 3px 3px;gap:6px;max-width:52vw}
   .profile .avatar{width:26px;height:26px;flex:0 0 26px;font-size:.74rem}
   .role-badge{padding:4px 7px;font-size:.62rem}
   .hero{padding-top:26px}
@@ -528,6 +530,9 @@ html::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,#ff74c6,#a
 @media (max-width:480px){
   .brand-word{display:none}
   .brand img{width:38px;height:38px}
+  .who-mail{max-width:72px}
+  .profile{max-width:46vw;gap:5px}
+  .role-badge{padding:3px 6px;font-size:.58rem}
   .card-map-tag{font-size:.56rem;padding:3px 6px;left:10px;bottom:8px}
   .tabs{display:flex;max-width:100%;overflow-x:auto;scrollbar-width:none}
   .tabs::-webkit-scrollbar{display:none}
