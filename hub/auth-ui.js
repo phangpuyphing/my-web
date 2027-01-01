@@ -1309,6 +1309,37 @@
     var providerLabel = ({ google: "Google", discord: "Discord", email: "Email", github: "GitHub" })[String(provider).toLowerCase()] || String(provider);
     if ($("profProvider")) $("profProvider").textContent = "Masuk dengan: " + providerLabel;
     if ($("profEmail")) $("profEmail").textContent = "Email akun: " + (user.email || "-");
+
+    var accessBox = $("profAccess");
+    var info = api && api.accessInfo ? api.accessInfo() : null;
+    if (accessBox) {
+      accessBox.hidden = false;
+      accessBox.className = "prof-access " + (info ? ("is-" + info.tier) : "is-free");
+      var tierEl = $("profAccessTier");
+      var planEl = $("profAccessPlan");
+      var timeEl = $("profAccessTime");
+      var expEl = $("profAccessExp");
+      if (!info) {
+        if (tierEl) tierEl.textContent = "FREE";
+        if (planEl) planEl.textContent = "Belum ada akses VIP/VVIP";
+        if (timeEl) timeEl.textContent = "Upgrade untuk buka script premium";
+        if (expEl) expEl.textContent = "";
+      } else {
+        var tierLabel = info.tier === "vvip" ? "VVIP" : (info.tier === "admin" ? "ADMIN" : "VIP");
+        if (tierEl) tierEl.textContent = tierLabel;
+        if (planEl) planEl.textContent = info.plan || (info.tier === "admin" ? "Akses penuh" : "Aktif");
+        if (info.tier === "admin") {
+          if (timeEl) timeEl.textContent = "Akses penuh tanpa batas waktu";
+          if (expEl) expEl.textContent = "";
+        } else if (info.lifetime) {
+          if (timeEl) timeEl.textContent = "♾️ Lifetime — akses selamanya";
+          if (expEl) expEl.textContent = "Tidak ada masa kedaluwarsa";
+        } else {
+          if (timeEl) timeEl.textContent = "⏳ " + (info.timeText || "Waktu aktif tidak tersedia");
+          if (expEl) expEl.textContent = info.expiresAt ? ("Berakhir: " + fmtDate(info.expiresAt)) : "";
+        }
+      }
+    }
     if ($("profName")) $("profName").value = name;
     if ($("profFile")) $("profFile").value = "";
     renderProfAvatar(pic || name.charAt(0).toUpperCase());
@@ -1322,8 +1353,8 @@
   function renderProfAvatar(val) {
     var box = $("profAvatarPreview");
     if (!box) return;
-    if (val && /^data:image\//i.test(val)) {
-      box.innerHTML = '<img src="' + val + '" alt="Foto profil" />';
+    if (val && /^(data:image\/|https?:\/\/)/i.test(val)) {
+      box.innerHTML = '<img src="' + val.replace(/"/g, "&quot;") + '" alt="Foto profil" />';
     } else {
       box.textContent = String(val || "?").charAt(0).toUpperCase();
     }
