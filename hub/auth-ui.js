@@ -1305,7 +1305,10 @@
     profPicture = null;
     var name = (api.getDisplayName && api.getDisplayName()) || (user.email ? user.email.split("@")[0] : "Member");
     var pic = (api.getAvatarUrl && api.getAvatarUrl()) || "";
-    if ($("profEmail")) $("profEmail").textContent = user.email || "";
+    var provider = (user.app_metadata && (user.app_metadata.provider || (Array.isArray(user.app_metadata.providers) && user.app_metadata.providers[0]))) || "email";
+    var providerLabel = ({ google: "Google", discord: "Discord", email: "Email", github: "GitHub" })[String(provider).toLowerCase()] || String(provider);
+    if ($("profProvider")) $("profProvider").textContent = "Masuk dengan: " + providerLabel;
+    if ($("profEmail")) $("profEmail").textContent = "Email akun: " + (user.email || "-");
     if ($("profName")) $("profName").value = name;
     if ($("profFile")) $("profFile").value = "";
     renderProfAvatar(pic || name.charAt(0).toUpperCase());
