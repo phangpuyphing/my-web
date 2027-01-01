@@ -1,12 +1,20 @@
 -- ============================================================
--- Bucket private untuk script berbayar
--- Jalankan di Supabase -> SQL Editor -> Run
--- File di-upload lewat supabase/upload-paid.py atau Dashboard Storage.
+-- Bucket private untuk script berbayar (paid-scripts)
+-- Semua unduhan user (paid maupun free) lewat Edge Function
+-- service-role: get-script (tiket sekali pakai) dan free-gate.
+-- Karena itu SELECT langsung ke Storage dikunci admin-only:
+-- member VIP/VVIP biasa pun tidak bisa list/download bucket langsung.
 -- ============================================================
 
 insert into storage.buckets (id, name, public)
 values ('paid-scripts', 'paid-scripts', false)
 on conflict (id) do update set public = false;
+
+-- Bersihkan policy SELECT lama yang pernah membuka akses anon/entitlement.
+drop policy if exists "free window anon read" on storage.objects;
+drop policy if exists "paid scripts entitlement read" on storage.objects;
+drop policy if exists "paid scripts member read" on storage.objects;
+drop policy if exists "paid scripts public read" on storage.objects;
 
 drop policy if exists "paid scripts read" on storage.objects;
 create policy "paid scripts read"
@@ -14,19 +22,7 @@ on storage.objects for select
 to authenticated
 using (
   bucket_id = 'paid-scripts'
-  and (
-    public.is_admin(auth.uid())
-    or exists (
-      select 1
-      from public.entitlements e
-      left join public.script_overrides o on o.script_id = e.script_id
-      where e.user_id = auth.uid()
-        and (
-          e.script_id = split_part(storage.objects.name, '.', 1)
-          or o.file = storage.objects.name
-        )
-    )
-  )
+  and public.is_admin(auth.uid())
 );
 
 drop policy if exists "paid scripts admin insert" on storage.objects;
