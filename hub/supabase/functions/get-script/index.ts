@@ -296,7 +296,7 @@ serve(async (req) => {
     p_script: scriptId,
   });
   if (allowedRate !== true) {
-    return replyJson({ error: "Terlalu banyak permintaan tiket. Tungwu beberapa detik." }, 429);
+    return replyJson({ error: "Terlalu banyak permintaan tiket. Tunggu beberapa detik." }, 429);
   }
 
   // Fail closed: no active obfuscated variant means no source at all.
