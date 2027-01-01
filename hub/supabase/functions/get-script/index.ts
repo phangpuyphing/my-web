@@ -7,8 +7,8 @@ const BUCKET = Deno.env.get("PAID_BUCKET") || "paid-scripts";
 const TICKET_DIR = "tickets";
 const TICKET_LOCK_DIR = "ticket-locks";
 const AUDIT_DIR = "audit-logs";
-const TICKET_TTL_MS = 10 * 60 * 1000;
-const BUILD_TAG = "2027-01-01-paidlock";
+const TICKET_TTL_MS = 180 * 1000;
+const BUILD_TAG = "2027-01-01-obfvariants";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -210,33 +210,40 @@ serve(async (req) => {
     if (!rec || rec.k !== "paid") return reply("ticket invalid or used", 403);
     if (rec.s !== scriptId) return reply("ticket mismatch", 403);
     const file = typeof rec.f === "string" ? rec.f : "";
-    if (!safeFile(file)) return reply("invalid file", 400);
+    const variant = typeof rec.v === "number" ? rec.v : 0;
+    if (!safeFile(file) || !file.startsWith("pv-") || !variant) return reply("invalid file", 400);
+
+    // Kill-switch: only variants still marked active may be delivered.
+    const { data: sv } = await admin
+      .from("script_variants")
+      .select("file_name,active")
+      .eq("script_id", scriptId)
+      .eq("variant_no", variant)
+      .maybeSingle();
+    if (!sv || !sv.active || sv.file_name !== file) return reply("variant revoked", 410);
+
     const source = await downloadSource(admin, file);
     if (!source) return reply("script not found", 404);
-    const who = typeof rec.w === "string" && rec.w ? rec.w : "member";
     const fwd = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim();
     const ipHash = fwd ? (await sha256Hex(fwd)).slice(0, 16) : "";
     await writeAudit(admin, {
       kind: "paid_ticket_used",
       script: scriptId,
+      variant,
       file,
       uid: typeof rec.u === "string" ? rec.u : null,
-      owner: who,
       ipHash,
       ua: String(req.headers.get("user-agent") || "").slice(0, 160),
       at: new Date().toISOString(),
     });
-    const stamp = `-- IPUY HUB license: ${who} - ${new Date().toISOString()}\n`;
-    return reply(stamp + source);
+    return reply(source);
   }
 
   let userId: string | null = null;
-  let userEmail: string | null = null;
   if (token) {
     const { data: userData, error } = await admin.auth.getUser(token);
     if (!error && userData && userData.user) {
       userId = userData.user.id;
-      userEmail = userData.user.email || null;
     }
   }
 
@@ -284,14 +291,28 @@ serve(async (req) => {
     return reply("one-time ticket required", 410);
   }
 
-  const file = (ov && ov.file ? String(ov.file) : scriptId + ".lua").trim();
-  if (!safeFile(file)) return reply("invalid file", 400);
+  const { data: allowedRate } = await admin.rpc("check_paid_ticket_rate", {
+    p_uid: userId,
+    p_script: scriptId,
+  });
+  if (allowedRate !== true) {
+    return replyJson({ error: "Terlalu banyak permintaan tiket. Tungwu beberapa detik." }, 429);
+  }
 
-  const who = `${String(userEmail || userId).replace(/[\r\n]/g, " ").slice(0, 120)} (${userId})`;
+  // Fail closed: no active obfuscated variant means no source at all.
+  const { data: variants, error: vErr } = await admin.rpc("pick_paid_variant", {
+    p_uid: userId,
+    p_script: scriptId,
+  });
+  const pick = Array.isArray(variants) ? variants[0] : null;
+  if (vErr || !pick || !pick.variant_no || !safeFile(String(pick.file_name || ""))) {
+    return replyJson({ error: "script variant unavailable" }, 503);
+  }
+
   const raw = await issueTicket(admin, {
     s: scriptId,
-    f: file,
-    w: who,
+    f: String(pick.file_name),
+    v: Number(pick.variant_no),
     u: userId,
     k: "paid",
     e: Date.now() + TICKET_TTL_MS,
