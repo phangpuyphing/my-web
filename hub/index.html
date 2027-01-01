@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0b0714" /><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" /><meta http-equiv="Pragma" content="no-cache" /><meta http-equiv="Expires" content="0" />
 <link rel="icon" type="image/png" href="assets/favicon.png" />
 <link rel="preload" href="assets/fonts/Poppins-ExtraBold.ttf" as="font" type="font/ttf" crossorigin />
-<link rel="stylesheet" href="style.css?v=44" />
+<link rel="stylesheet" href="style.css?v=45" />
 </head>
 <body>
 <div class="bg" aria-hidden="true"></div>
@@ -31,11 +31,11 @@
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M20.3 4.5A19 19 0 0 0 15.6 3l-.6 1.3a17.6 17.6 0 0 0-6 0L8.4 3a18.9 18.9 0 0 0-4.7 1.5C.9 9 .2 13.3.6 17.6A19.2 19.2 0 0 0 6.4 21l1.2-2a12 12 0 0 1-1.9-.9l.5-.4a13.7 13.7 0 0 0 11.6 0l.5.4c-.6.4-1.2.7-1.9.9l1.2 2a19 19 0 0 0 5.8-3.4c.5-5-.8-9.3-3.1-13.1ZM8.4 15c-1.1 0-2-1-2-2.3s.9-2.3 2-2.3 2.1 1 2 2.3c0 1.3-.9 2.3-2 2.3Zm7.2 0c-1.1 0-2-1-2-2.3s.9-2.3 2-2.3 2.1 1 2 2.3c0 1.3-.9 2.3-2 2.3Z"/></svg>
         <span>Discord</span>
       </a>
-      <span class="profile" id="who" hidden>
-        <span class="avatar" id="whoAvatar">?</span>
+      <button class="profile" id="who" type="button" hidden aria-label="Buka profil">
+        <span class="avatar" id="whoAvatar">?<img class="avatar-img" id="whoAvatarImg" alt="" hidden /></span>
         <span class="who-mail" id="whoMail"></span>
         <span class="role-badge" id="whoBadge" hidden></span>
-      </span>
+      </button>
       <button class="btn btn-ghost" id="authBtn" type="button">Masuk</button>
       <button class="btn btn-admin" id="adminBtn" type="button" hidden>Admin</button>
     </div>
@@ -482,12 +482,46 @@
   </div>
 </div>
 
+<!-- Profile modal -->
+<div class="modal" id="profileModal" hidden>
+  <div class="modal-backdrop" data-close="profileModal"></div>
+  <div class="prof-sheet" role="dialog" aria-modal="true" aria-labelledby="profTitle">
+    <button class="icon-btn modal-x" type="button" id="profClose" aria-label="Tutup">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+    <header class="prof-head">
+      <span class="eyebrow"><i></i> Profil IPUY HUB</span>
+      <h2 id="profTitle">Atur profilmu</h2>
+      <p id="profEmail"></p>
+    </header>
+    <div class="prof-body">
+      <div class="prof-avatar-row">
+        <div class="prof-avatar" id="profAvatarPreview">?</div>
+        <div class="prof-avatar-actions">
+          <label class="btn btn-primary btn-sm" for="profFile">Pilih Foto</label>
+          <input id="profFile" type="file" accept="image/png,image/jpeg,image/webp" hidden />
+          <button class="btn btn-outline btn-sm" type="button" id="profRemove">Hapus Foto</button>
+          <span class="prof-hint">PNG / JPG / WebP, maks 5 MB. Otomatis dikompres ke 256×256.</span>
+        </div>
+      </div>
+      <label class="prof-field">
+        <span>Nama tampilan</span>
+        <input id="profName" type="text" maxlength="32" placeholder="Masukkan nama profil" autocomplete="nickname" />
+      </label>
+      <div class="prof-actions">
+        <button class="btn btn-ghost" type="button" id="profCancel">Batal</button>
+        <button class="btn btn-primary" type="button" id="profSave">Simpan Profil</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js?v=20"></script>
-<script src="auth.js?v=25"></script>
-<script src="auth-ui.js?v=35"></script>
+<script src="auth.js?v=26"></script>
+<script src="auth-ui.js?v=36"></script>
 <script src="script.js?v=44"></script>
 </body>
 </html>
