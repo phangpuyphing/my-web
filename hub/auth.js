@@ -77,10 +77,11 @@
         var name = displayName();
         who.hidden = false;
         who.title = email;
-        var av = document.getElementById("whoAvatar");
+        var av = document.getElementById("whoAvatarLetter");
         var avImg = document.getElementById("whoAvatarImg");
         var mail = document.getElementById("whoMail");
         var pic = avatarUrl();
+        if (!av && document.getElementById("whoAvatar")) av = document.getElementById("whoAvatar");
         if (av) av.textContent = name ? name.charAt(0).toUpperCase() : "?";
         if (avImg) {
           if (pic) { avImg.src = pic; avImg.hidden = false; }
