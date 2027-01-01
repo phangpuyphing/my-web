@@ -319,11 +319,8 @@
   }
 
   function loaderFor(script) {
-    if (!script || !script.paid) return "";
-    var url = scriptEndpoint(script);
-    if (!url) return "";
-    // Loader standar satu baris (kompatibel executor mobile); URL membawa id + token sesi user.
-    return 'loadstring(game:HttpGet("' + url + '"))()';
+    // Legacy direct token URL dimatikan: paid selalu lewat loaderForAsync -> tiket sekali pakai.
+    return "";
   }
 
   function ticketLoaderFor(script, token) {
@@ -356,10 +353,8 @@
       return freshToken();
     }).then(function (token) {
       if (!token && !isFreeNow(script)) throw new Error("Masuk dulu untuk membuka script ini.");
-      // Server baru: tiket sekali pakai. Server lama: fallback URL token langsung.
-      return ticketLoaderFor(script, token).then(function (line) {
-        return line || loaderFor(script);
-      });
+      // Tiket sekali pakai saja; jalur direct lama sudah ditutup di server.
+      return ticketLoaderFor(script, token);
     });
   }
 
@@ -572,25 +567,13 @@
   }
   function setVipTimed(userId, enabled, expiresAt, plan) {
     if (!client) return Promise.resolve({ error: { message: "Supabase belum dikonfigurasi" } });
-    // Kolom profil dipakai bersama (vvip_plan/vvip_expires_at). Konvensi VIP: prefix "VIP:".
-    // Jika VVIP aktif, jangan timpa slot waktu VVIP; simpan status VIP saja.
-    return Promise.resolve(client.from("profiles")
-      .select("id,is_vvip,vvip_plan,vvip_expires_at")
-      .eq("id", userId).maybeSingle()
-    ).then(function (cur) {
-      var row = (cur && cur.data) || {};
-      var vvipActive = !!row.is_vvip && !/^VIP:/i.test(String(row.vvip_plan || ""));
-      var payload = {
-        is_vip: !!enabled,
-        vvip_updated_at: new Date().toISOString()
-      };
-      if (!(vvipActive && enabled)) {
-        payload.vvip_plan = (enabled && plan) ? ("VIP:" + plan) : (vvipActive ? row.vvip_plan : null);
-        payload.vvip_expires_at = enabled ? (expiresAt || null) : (vvipActive ? row.vvip_expires_at : null);
-      }
-      return client.from("profiles").update(payload)
-        .eq("id", userId).select("id,is_vip,is_vvip,vvip_expires_at,vvip_plan").maybeSingle();
-    }).then(function (r) {
+    // Tier hanya bisa diubah lewat RPC SECURITY DEFINER (kolom tier tidak punya grant UPDATE).
+    return Promise.resolve(client.rpc("admin_set_vip_timed", {
+      p_user_id: userId,
+      p_is_vip: !!enabled,
+      p_expires_at: enabled ? (expiresAt || null) : null,
+      p_plan: enabled ? (plan || null) : null
+    })).then(function (r) {
       if (r && r.error) return { error: r.error };
       return { data: (r && r.data) ? r.data : { id: userId } };
     }).catch(function (e) {
