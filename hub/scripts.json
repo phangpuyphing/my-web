@@ -1374,7 +1374,7 @@
       "description": "Wonder Chase: helper klaim UGC instan dan auto coin, dengan pemilih target UGC aktif, retry saat stok kosong, dan tombol buka pembelian.",
       "image": "assets/thumbs/ipuy-wonder-chase.png?v=1",
       "map": "assets/maps/ipuy-wonder-chase.svg?v=2",
-      "paid": false,
+      "paid": true,
       "tags": [
         "wonder chase",
         "bbc",
