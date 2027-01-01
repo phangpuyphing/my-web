@@ -5,7 +5,10 @@ const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || Deno.env.get("SB_SECRET_KEY")!;
 const BUCKET = Deno.env.get("PAID_BUCKET") || "paid-scripts";
 const TICKET_DIR = "tickets";
+const TICKET_LOCK_DIR = "ticket-locks";
+const AUDIT_DIR = "audit-logs";
 const TICKET_TTL_MS = 10 * 60 * 1000;
+const BUILD_TAG = "2027-01-01-paidlock";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -22,6 +25,7 @@ function reply(body: string, status = 200) {
       ...cors,
       "Content-Type": "text/plain; charset=utf-8",
       "Cache-Control": "no-store",
+      "X-Hub-Build": BUILD_TAG,
     },
   });
 }
@@ -33,6 +37,7 @@ function replyJson(value: unknown, status = 200) {
       ...cors,
       "Content-Type": "application/json; charset=utf-8",
       "Cache-Control": "no-store",
+      "X-Hub-Build": BUILD_TAG,
     },
   });
 }
@@ -45,19 +50,20 @@ function loaderForUrl(target: string) {
   return `loadstring(game:HttpGet(${JSON.stringify(target)}))()`;
 }
 
-async function downloadSource(admin: any, scriptId: string, file: string) {
+// Matches hub/auth.js notExpired: null means lifetime / no expiry set.
+function notExpired(iso: string | null | undefined) {
+  if (!iso) return true;
+  const t = Date.parse(iso);
+  return Number.isNaN(t) ? true : t > Date.now();
+}
+
+async function downloadSource(admin: any, file: string) {
+  // Paid builds never fall back to the free/ prefix; free-gate owns that path.
+  if (!safeFile(file) || file.startsWith("free/") || file.startsWith("tickets/")) return null;
   const first = await admin.storage.from(BUCKET).download(file);
   if (!first.error && first.data) {
     const text = await first.data.text();
     if (text.trim()) return text;
-  }
-  // Scripts started in the free/ folder before being switched to paid.
-  if (file === `${scriptId}.lua`) {
-    const alt = await admin.storage.from(BUCKET).download(`free/${scriptId}.lua`);
-    if (!alt.error && alt.data) {
-      const text = await alt.data.text();
-      if (text.trim()) return text;
-    }
   }
   return null;
 }
@@ -83,14 +89,23 @@ async function issueTicket(admin: any, record: Record<string, unknown>) {
   return raw;
 }
 
+// Atomic single-use ticket: the create-if-absent lock (upsert:false) is won by
+// exactly one request even when two fetches race in parallel.
 async function burnTicket(admin: any, raw: string) {
   if (!/^[a-f0-9]{32,128}$/i.test(raw)) return null;
-  const path = `${TICKET_DIR}/${await sha256Hex(raw)}.json`;
+  const hash = await sha256Hex(raw);
+  const lockPath = `${TICKET_LOCK_DIR}/${hash}.lock`;
+  const lock = await admin.storage.from(BUCKET).upload(
+    lockPath,
+    encoder.encode(String(Date.now())),
+    { contentType: "text/plain", upsert: false, cacheControl: "0" },
+  );
+  if (lock.error) return null;
+
+  const path = `${TICKET_DIR}/${hash}.json`;
   const { data: blob, error } = await admin.storage.from(BUCKET).download(path);
   if (error || !blob) return null;
-  // Burn before releasing the source so a second fetch cannot reuse it.
-  const rm = await admin.storage.from(BUCKET).remove([path]);
-  if (rm.error) return null;
+  await admin.storage.from(BUCKET).remove([path]);
   let rec: any = null;
   try {
     rec = JSON.parse(await blob.text());
@@ -102,8 +117,82 @@ async function burnTicket(admin: any, raw: string) {
   return rec;
 }
 
+// Best-effort cleanup of stale ticket locks (>15 min, past ticket TTL).
+async function cleanupTicketLocks(admin: any) {
+  try {
+    const { data, error } = await admin.storage.from(BUCKET).list(TICKET_LOCK_DIR, {
+      limit: 100,
+      sortBy: { column: "created_at", order: "asc" },
+    });
+    if (error || !Array.isArray(data) || !data.length) return;
+    const cutoff = Date.now() - 15 * 60 * 1000;
+    const stale = data
+      .filter((o: any) => o && o.name && Date.parse(o.created_at || "") < cutoff)
+      .map((o: any) => `${TICKET_LOCK_DIR}/${o.name}`);
+    if (stale.length) await admin.storage.from(BUCKET).remove(stale);
+  } catch {
+    // never block ticket issuing on housekeeping
+  }
+}
+
+async function writeAudit(admin: any, entry: Record<string, unknown>) {
+  try {
+    const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+    const who = String(entry.uid || "unknown").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 40);
+    const sid = String(entry.script || "unknown").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 40);
+    const rnd = crypto.getRandomValues(new Uint8Array(4)).reduce((a, b) => a + b.toString(16).padStart(2, "0"), "");
+    const path = `${AUDIT_DIR}/${stamp}_${who}_${sid}_${rnd}.json`;
+    await admin.storage.from(BUCKET).upload(path, encoder.encode(JSON.stringify(entry)), {
+      contentType: "application/json",
+      upsert: false,
+      cacheControl: "0",
+    });
+  } catch {
+    // audit failure must never leak or block source delivery path logic
+  }
+}
+
+// Mirrors hub/auth.js loadProfile + isVipActive/hasAccess so UI and server agree.
+async function checkTierAccess(admin: any, userId: string) {
+  const [profRes, subRes] = await Promise.all([
+    admin
+      .from("profiles")
+      .select("is_admin,is_vip,is_vvip,vvip_expires_at,vvip_plan")
+      .eq("id", userId)
+      .maybeSingle(),
+    admin
+      .from("subscriptions")
+      .select("tier,plan,expires_at")
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false })
+      .limit(50),
+  ]);
+  const prof = profRes && profRes.data;
+  if (!prof) return { admin: false, tier: false };
+
+  const plan = String(prof.vvip_plan || "");
+  const vipPrefix = /^VIP:/i.test(plan);
+  let vipExpiresAt = vipPrefix ? (prof.vvip_expires_at || null) : null;
+  let vvipExpiresAt = !vipPrefix && prof.vvip_expires_at ? prof.vvip_expires_at : null;
+
+  const subs = subRes && subRes.data;
+  if (Array.isArray(subs)) {
+    const latest: Record<string, any> = {};
+    for (const s of subs) {
+      if (s && s.tier && !latest[s.tier]) latest[s.tier] = s;
+    }
+    if (latest.vip) vipExpiresAt = latest.vip.expires_at || vipExpiresAt;
+    if (latest.vvip) vvipExpiresAt = latest.vvip.expires_at || vvipExpiresAt;
+  }
+
+  const isAdmin = !!prof.is_admin;
+  const isVvipActive = !!prof.is_vvip && notExpired(vvipExpiresAt);
+  const isVipActive = (!!prof.is_vip && notExpired(vipExpiresAt)) || isVvipActive;
+  return { admin: isAdmin, tier: isAdmin || isVipActive };
+}
+
 serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method === "OPTIONS") return new Response("ok", { headers: { ...cors, "X-Hub-Build": BUILD_TAG } });
   if (req.method !== "GET") return reply("method not allowed", 405);
 
   const url = new URL(req.url);
@@ -122,9 +211,21 @@ serve(async (req) => {
     if (rec.s !== scriptId) return reply("ticket mismatch", 403);
     const file = typeof rec.f === "string" ? rec.f : "";
     if (!safeFile(file)) return reply("invalid file", 400);
-    const source = await downloadSource(admin, scriptId, file);
+    const source = await downloadSource(admin, file);
     if (!source) return reply("script not found", 404);
     const who = typeof rec.w === "string" && rec.w ? rec.w : "member";
+    const fwd = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim();
+    const ipHash = fwd ? (await sha256Hex(fwd)).slice(0, 16) : "";
+    await writeAudit(admin, {
+      kind: "paid_ticket_used",
+      script: scriptId,
+      file,
+      uid: typeof rec.u === "string" ? rec.u : null,
+      owner: who,
+      ipHash,
+      ua: String(req.headers.get("user-agent") || "").slice(0, 160),
+      at: new Date().toISOString(),
+    });
     const stamp = `-- IPUY HUB license: ${who} - ${new Date().toISOString()}\n`;
     return reply(stamp + source);
   }
@@ -145,8 +246,9 @@ serve(async (req) => {
     .eq("script_id", scriptId)
     .maybeSingle();
 
-  // Promo gratis (free_from..free_until) terbuka untuk semua tanpa login.
-  // Token tetap dipakai kalau ada supaya admin/VIP/entitlement ikut dihitung.
+  // Promo window only applies to a verified account; anonymous calls never get source.
+  if (!userId) return reply(token ? "forbidden" : "unauthorized", token ? 403 : 401);
+
   const now = Date.now();
   let promoAllowed = false;
   if (ov) {
@@ -157,17 +259,11 @@ serve(async (req) => {
 
   let allowed = promoAllowed;
   if (!allowed) {
-    if (!userId) return reply(token ? "forbidden" : "unauthorized", token ? 403 : 401);
-    const { data: prof } = await admin
-      .from("profiles")
-      .select("is_admin,is_vip")
-      .eq("id", userId)
-      .maybeSingle();
-    if (prof && (prof.is_admin || prof.is_vip)) allowed = true;
+    const tierAccess = await checkTierAccess(admin, userId);
+    if (tierAccess.tier) allowed = true;
   }
 
   if (!allowed) {
-    if (!userId) return reply("unauthorized", 401);
     const { data: ent } = await admin
       .from("entitlements")
       .select("script_id")
@@ -184,30 +280,25 @@ serve(async (req) => {
     return reply("forbidden", 403);
   }
 
+  if ((url.searchParams.get("action") || "") !== "ticket") {
+    return reply("one-time ticket required", 410);
+  }
+
   const file = (ov && ov.file ? String(ov.file) : scriptId + ".lua").trim();
   if (!safeFile(file)) return reply("invalid file", 400);
 
-  const who = userId
-    ? `${String(userEmail || userId).replace(/[\r\n]/g, " ").slice(0, 120)} (${userId})`
-    : "promo public";
-
-  if ((url.searchParams.get("action") || "") === "ticket") {
-    const raw = await issueTicket(admin, {
-      s: scriptId,
-      f: file,
-      w: who,
-      k: "paid",
-      e: Date.now() + TICKET_TTL_MS,
-    });
-    if (!raw) return replyJson({ error: "ticket unavailable" }, 500);
-    const base = `${SUPABASE_URL.replace(/\/$/, "")}/functions/v1/get-script`;
-    const ticketUrl = `${base}?script=${encodeURIComponent(scriptId)}&ticket=${encodeURIComponent(raw)}`;
-    return replyJson({ loader: loaderForUrl(ticketUrl), expires: Date.now() + TICKET_TTL_MS });
-  }
-
-  // Legacy direct mode for cached clients; expires with the user's JWT.
-  const source = await downloadSource(admin, scriptId, file);
-  if (!source) return reply("script not found", 404);
-  const stamp = `-- IPUY HUB license: ${who} - ${new Date().toISOString()}\n`;
-  return reply(stamp + source);
+  const who = `${String(userEmail || userId).replace(/[\r\n]/g, " ").slice(0, 120)} (${userId})`;
+  const raw = await issueTicket(admin, {
+    s: scriptId,
+    f: file,
+    w: who,
+    u: userId,
+    k: "paid",
+    e: Date.now() + TICKET_TTL_MS,
+  });
+  if (!raw) return replyJson({ error: "ticket unavailable" }, 500);
+  if (Math.random() < 0.05) await cleanupTicketLocks(admin);
+  const base = `${SUPABASE_URL.replace(/\/$/, "")}/functions/v1/get-script`;
+  const ticketUrl = `${base}?script=${encodeURIComponent(scriptId)}&ticket=${encodeURIComponent(raw)}`;
+  return replyJson({ loader: loaderForUrl(ticketUrl), expires: Date.now() + TICKET_TTL_MS });
 });
