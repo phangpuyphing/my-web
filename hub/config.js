@@ -35,22 +35,8 @@ window.HUB_CONFIG = {
     "ipuy-stargirl-ugc": "https://loot-link.com/s?kF2UgscT",
     "ipuy-cats-free": "https://loot-link.com/s?kF2UgscT",
     "ipuy-telur-mega-free": "https://loot-link.com/s?kF2UgscT",
-    "ipuy-pfa-sharks-free": "https://loot-link.com/s?kF2UgscT",
-    "ipuy-masak": "https://loot-link.com/s?kF2UgscT",
-    "ipuy-cats": "https://loot-link.com/s?kF2UgscT",
-    "ipuy-telur-mega": "https://loot-link.com/s?kF2UgscT",
-    "ipuy-bfa": "https://loot-link.com/s?kF2UgscT",
-    "ipuy-fapr": "https://loot-link.com/s?kF2UgscT",
-    "ipuy-ko": "https://loot-link.com/s?kF2UgscT",
-    "ipuy-pfa": "https://loot-link.com/s?kF2UgscT",
-    "ipuy-pfa-sharks": "https://loot-link.com/s?kF2UgscT",
-    "ipuy-gd": "https://loot-link.com/s?kF2UgscT",
-    "ipuy-avatar-ugc": "https://loot-link.com/s?kF2UgscT",
-    "ipuy-xmas": "https://loot-link.com/s?kF2UgscT",
-    "ipuy-cutafruit": "https://loot-link.com/s?kF2UgscT",
-    "ipuy-fz": "https://loot-link.com/s?kF2UgscT",
-    "ipuy-mir": "https://loot-link.com/s?kF2UgscT",
-    "ipuy-morgue": "https://loot-link.com/s?kF2UgscT"
+    "ipuy-pfa-sharks-free": "https://loot-link.com/s?kF2UgscT"
+    // 15 script berbayar sengaja tidak punya AD_LINKS: tidak boleh jatuh ke gate sponsor.
   },
 
   // Edge Function yang bikin link LootLabs baru (anti-bypass) tiap klik + loader tervalidasi.
