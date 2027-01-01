@@ -639,7 +639,7 @@ function openScriptNow(s) {
   toast("Menyiapkan loader " + s.name + "…");
   var load = window.HUB_AUTH && HUB_AUTH.loaderForAsync
     ? HUB_AUTH.loaderForAsync(s)
-    : Promise.resolve(window.HUB_AUTH ? HUB_AUTH.loaderFor(s) : "");
+    : Promise.reject(new Error("Endpoint tiket belum tersedia."));
   load.then(function (line) {
     if (!line || !line.trim()) throw new Error("Loader tidak tersedia.");
     closeModal("detailModal");
