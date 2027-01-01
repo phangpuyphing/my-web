@@ -1294,6 +1294,112 @@
 
   /* ================= BIND ================= */
 
+  var profPicture = null;
+
+  function openProfile() {
+    var api = authApi();
+    var user = api && api.getUser && api.getUser();
+    if (!user) { openAuth("login"); return; }
+    var modal = $("profileModal");
+    if (!modal) return;
+    profPicture = null;
+    var name = (api.getDisplayName && api.getDisplayName()) || (user.email ? user.email.split("@")[0] : "Member");
+    var pic = (api.getAvatarUrl && api.getAvatarUrl()) || "";
+    if ($("profEmail")) $("profEmail").textContent = user.email || "";
+    if ($("profName")) $("profName").value = name;
+    if ($("profFile")) $("profFile").value = "";
+    renderProfAvatar(pic || name.charAt(0).toUpperCase());
+    modal.hidden = false;
+  }
+  function closeProfile() {
+    var m = $("profileModal");
+    if (m) m.hidden = true;
+    profPicture = null;
+  }
+  function renderProfAvatar(val) {
+    var box = $("profAvatarPreview");
+    if (!box) return;
+    if (val && /^data:image\//i.test(val)) {
+      box.innerHTML = '<img src="' + val + '" alt="Foto profil" />';
+    } else {
+      box.textContent = String(val || "?").charAt(0).toUpperCase();
+    }
+  }
+  function compressImage(file) {
+    return new Promise(function (resolve, reject) {
+      if (!file || !/^image\/(png|jpeg|webp)$/i.test(file.type)) { reject(new Error("Format harus PNG, JPG, atau WebP.")); return; }
+      if (file.size > 5 * 1024 * 1024) { reject(new Error("Ukuran file maks 5 MB.")); return; }
+      var reader = new FileReader();
+      reader.onerror = function () { reject(new Error("Gagal membaca file.")); };
+      reader.onload = function () {
+        var img = new Image();
+        img.onerror = function () { reject(new Error("Gambar tidak bisa dibuka.")); };
+        img.onload = function () {
+          var size = 256;
+          var canvas = document.createElement("canvas");
+          canvas.width = size; canvas.height = size;
+          var ctx = canvas.getContext("2d");
+          var scale = Math.max(size / img.width, size / img.height);
+          var w = img.width * scale, h = img.height * scale;
+          ctx.drawImage(img, (size - w) / 2, (size - h) / 2, w, h);
+          var out = canvas.toDataURL("image/webp", 0.82);
+          if (!/^data:image\/webp/i.test(out)) out = canvas.toDataURL("image/jpeg", 0.82);
+          if (out.length > 400000) out = canvas.toDataURL("image/jpeg", 0.7);
+          resolve(out);
+        };
+        img.src = String(reader.result);
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+  function bindProfile() {
+    var who = $("who");
+    if (who) who.addEventListener("click", openProfile);
+    if ($("profClose")) $("profClose").addEventListener("click", closeProfile);
+    if ($("profCancel")) $("profCancel").addEventListener("click", closeProfile);
+    var backdrop = document.querySelector('#profileModal .modal-backdrop');
+    if (backdrop) backdrop.addEventListener("click", closeProfile);
+    if ($("profFile")) $("profFile").addEventListener("change", function (e) {
+      var file = e.target.files && e.target.files[0];
+      if (!file) return;
+      compressImage(file).then(function (url) {
+        profPicture = url;
+        renderProfAvatar(url);
+      }).catch(function (err) {
+        toast(err && err.message ? err.message : "Gagal memproses foto", "err");
+        e.target.value = "";
+      });
+    });
+    if ($("profRemove")) $("profRemove").addEventListener("click", function () {
+      profPicture = "";
+      var api = authApi();
+      var name = ($("profName") && $("profName").value) || (api && api.getDisplayName && api.getDisplayName()) || "?";
+      renderProfAvatar(name.charAt(0).toUpperCase());
+      if ($("profFile")) $("profFile").value = "";
+    });
+    if ($("profSave")) $("profSave").addEventListener("click", function () {
+      var api = authApi();
+      if (!api || !api.updateProfile) return;
+      var name = ($("profName") && $("profName").value || "").trim();
+      if (!name) { toast("Nama tampilan tidak boleh kosong.", "err"); return; }
+      var btn = $("profSave");
+      btn.disabled = true;
+      var arg = profPicture === null ? undefined : profPicture;
+      Promise.resolve(api.updateProfile(name, arg)).then(function (r) {
+        btn.disabled = false;
+        if (r && r.error) {
+          toast("Profil tersimpan di perangkat ini (server: " + (r.error.message || "ditolak") + ").", "ok");
+        } else {
+          toast("Profil berhasil disimpan.", "ok");
+        }
+        closeProfile();
+      }).catch(function (err) {
+        btn.disabled = false;
+        toast("Gagal menyimpan profil: " + (err && err.message ? err.message : "kesalahan"), "err");
+      });
+    });
+  }
+
   function bindAuth() {
     var m = $("authModal");
     if (m) {
@@ -1334,11 +1440,13 @@
   function init() {
     bindAuth();
     bindAdmin();
+    bindProfile();
     refreshProviders();
     document.addEventListener("keydown", function (e) {
       if (e.key !== "Escape") return;
-      var a = $("authModal"), d = $("adminModal");
-      if (a && !a.hidden) closeAuth();
+      var a = $("authModal"), d = $("adminModal"), p = $("profileModal");
+      if (p && !p.hidden) closeProfile();
+      else if (a && !a.hidden) closeAuth();
       else if (d && !d.hidden) closeAdmin();
     });
     if (window.HUB_AUTH && HUB_AUTH.onChange) {
