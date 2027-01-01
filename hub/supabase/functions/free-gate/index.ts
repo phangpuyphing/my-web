@@ -208,33 +208,15 @@ function safeFile(name: unknown) {
 }
 
 async function loadLatestSource(id: string, admin: any) {
-  // Free scripts live under free/<id>.lua; a paid script switched to free stays
-  // in the bucket root (or its custom override file).
-  const { data: row } = await admin
-    .from("script_overrides")
-    .select("file")
-    .eq("script_id", id)
-    .maybeSingle();
-  const names = [`${PREFIX}/${id}.lua`, `${id}.lua`];
-  if (row && safeFile(row.file)) names.unshift(row.file);
+  // Only the private free/ prefix is readable here. Never read paid root files
+  // or public GitHub Pages builds: those become permanent source leaks.
+  const names = [`${PREFIX}/${id}.lua`];
   for (const name of names) {
     const { data: blob, error } = await admin.storage.from(BUCKET).download(name);
     if (!error && blob) {
       const text = await blob.text();
       if (text.trim()) return text;
     }
-  }
-  try {
-    const res = await fetch(
-      `https://phangpuyphing.github.io/my-web/hub/scripts/${id}.lua?v=${Date.now()}`,
-      { headers: { "Cache-Control": "no-cache" } },
-    );
-    if (res.ok) {
-      const text = await res.text();
-      if (text.trim()) return text;
-    }
-  } catch {
-    // no fallback available
   }
   return null;
 }
@@ -259,6 +241,7 @@ const DEFAULT_PAID = new Set([
 ]);
 
 // Admin toggle paid=true/false in script_overrides controls whether a card is gated.
+// DEFAULT_PAID stays fail-closed on price=0 unless paid=false is set explicitly.
 async function freeBlocked(id: string) {
   const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
   const { data, error } = await admin
@@ -268,8 +251,9 @@ async function freeBlocked(id: string) {
     .maybeSingle();
   if (error || !data) return DEFAULT_PAID.has(id);
   if (typeof data.paid === "boolean") return data.paid === true;
+  if (DEFAULT_PAID.has(id)) return true;
   if (data.price != null && data.price !== "") return Number(data.price) > 0;
-  return DEFAULT_PAID.has(id);
+  return false;
 }
 
 async function serveLoader(id: string, token: string) {
@@ -321,7 +305,8 @@ async function serveTicket(id: string, raw: string) {
   return replyText(`-- IPUY HUB free script: ${id} - ${new Date().toISOString()}\n${source}`);
 }
 
-async function syncFromPublic(ids: string[]) {
+async function syncProtected(ids: string[]) {
+  // Verify protected builds in the private free/ prefix; no public fetch.
   const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
   const result: Record<string, unknown> = {};
   for (const id of ids) {
@@ -329,33 +314,12 @@ async function syncFromPublic(ids: string[]) {
       result[id] = "skip: not a free script";
       continue;
     }
-    try {
-      if (await freeBlocked(id)) {
-        result[id] = "skip: paid";
-        continue;
-      }
-      const res = await fetch(
-        `https://phangpuyphing.github.io/my-web/hub/scripts/${id}.lua?v=${Date.now()}`,
-        { headers: { "Cache-Control": "no-cache" } },
-      );
-      if (!res.ok) {
-        result[id] = `fetch ${res.status}`;
-        continue;
-      }
-      const bytes = new Uint8Array(await res.arrayBuffer());
-      if (!bytes.length) {
-        result[id] = "empty";
-        continue;
-      }
-      const up = await admin.storage.from(BUCKET).upload(`${PREFIX}/${id}.lua`, bytes, {
-        contentType: "application/octet-stream",
-        upsert: true,
-        cacheControl: "0",
-      });
-      result[id] = up.error ? `upload: ${up.error.message}` : `ok ${bytes.length}`;
-    } catch (err) {
-      result[id] = `error: ${String(err)}`;
+    if (await freeBlocked(id)) {
+      result[id] = "skip: paid";
+      continue;
     }
+    const { data: blob, error } = await admin.storage.from(BUCKET).download(`${PREFIX}/${id}.lua`);
+    result[id] = error || !blob ? "missing in private bucket" : `ok ${blob.size}`;
   }
   return result;
 }
@@ -381,7 +345,7 @@ serve(async (req) => {
       const body = await req.json().catch(() => ({}));
       const requested = Array.isArray(body && body.ids) ? body.ids.map(cleanId) : [];
       const ids = requested.length ? requested : Object.keys(FREE_LINKS);
-      return replyJson({ synced: await syncFromPublic(ids) });
+      return replyJson({ synced: await syncProtected(ids) });
     }
 
     if (!LOOT_API_TOKEN || !HMAC_KEY) return replyJson({ error: "server not configured" }, 500);
