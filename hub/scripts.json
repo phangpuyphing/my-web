@@ -1618,7 +1618,7 @@
       "category": "Utility",
       "version": "1.1.23",
       "updated": "2027-01-02",
-      "description": "CTE Floors UGC: auto farm endless descent untuk push Day32 dengan Turbo Drive, result-skip, auto claim UGC saat stok terbaca aman (fail-closed), dan panel IPUY HUB standar v1.1.23.",
+      "description": "DON'T CLOSE THE ELEVATOR [ANOMALY]: auto farm lantai otomatis, anti-AFK, dan klaim UGC saat stok aman dengan panel standar IPUY HUB.",
       "image": "assets/thumbs/ipuy-cte-ugc.png?v=2",
       "map": "assets/maps/ipuy-cte-ugc.svg?v=1",
       "paid": false,
@@ -1635,19 +1635,19 @@
       ],
       "type": "ugc",
       "features": [
-        "Auto farm endless descent (play 99 true) dengan Turbo Drive + result skip",
-        "Auto close/shut30 timing aman (profil aman / turbo)",
-        "Auto claim UGC target saat won + stok terbaca >= 50 (fail-closed)",
-        "Anti-AFK VirtualUser aktif otomatis",
-        "Tab Main/Log/Settings standar IPUY HUB v1.1.23 (log rapi, scroll manual, mobile aman)",
-        "Panel draggable, minimize, close, hotkey RightShift/Insert"
+        "Auto farm lantai otomatis dari awal sampai selesai",
+        "Pilihan mode kecepatan (Aman / Cepat) sesuai kondisi server",
+        "Auto klaim target UGC hanya saat hadiah terbuka dan stok aman (min. 50)",
+        "Anti-AFK otomatis supaya tidak terkena kick idle",
+        "Panel standar IPUY HUB (Main, Log, Settings), ringan di HP dan PC",
+        "Panel bisa digeser, minimize, dan hotkey buka/tutup"
       ],
       "notes": [
-        "Script UGC: claim hanya jalan saat stok terbaca >= 50; stok nil/tidak terbaca atau < 50 = claim diblokir (fail-closed).",
-        "Stok tidak bisa dibaca langsung dari dalam Roblox; auto claim UGC membutuhkan getgenv().IPUY_CTE_STOCK terisi. Auto farm tetap jalan tanpa itu.",
-        "Jalankan setelah spawn di DON'T CLOSE THE ELEVATOR [ANOMALY] (placeId 76598328332552).",
-        "Skor Day32 dihitung server-side (+1 per descent); script mengotomasi input, bukan forge skor.",
-        "Gunakan akun uji; risiko kick/ban tetap ada di game UGC kompetitif."
+        "Auto klaim UGC bersifat fail-closed: jika stok belum diisi atau di bawah 50, klaim tidak dijalankan demi keamanan akun.",
+        "Stok item tidak dapat dibaca otomatis dari dalam game. Cara mengisi stok dan tombol Refresh Stok tersedia di tab Settings / Main pada panel script.",
+        "Auto farm tetap berjalan normal meskipun auto klaim UGC sedang diblokir.",
+        "Jalankan script setelah spawn di map DON'T CLOSE THE ELEVATOR [ANOMALY].",
+        "Progres lantai dihitung oleh server game. Gunakan akun uji terlebih dahulu karena risiko kick/ban tetap ada di game kompetitif."
       ],
       "ugcCount": 1,
       "ugcLabel": "Target UGC",
