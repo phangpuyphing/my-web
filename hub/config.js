@@ -34,7 +34,8 @@ window.HUB_CONFIG = {
     "ipuy-stargirl-ugc": "https://loot-link.com/s?kF2UgscT",
     "ipuy-cats-free": "https://loot-link.com/s?kF2UgscT",
     "ipuy-telur-mega-free": "https://loot-link.com/s?kF2UgscT",
-    "ipuy-pfa-sharks-free": "https://loot-link.com/s?kF2UgscT"
+    "ipuy-pfa-sharks-free": "https://loot-link.com/s?kF2UgscT",
+    "ipuy-cte-ugc": "https://loot-link.com/s?kF2UgscT"
     // 15 script berbayar sengaja tidak punya AD_LINKS: tidak boleh jatuh ke gate sponsor.
   },
 

@@ -40,6 +40,7 @@ const FREE_LINKS: Record<string, string> = {
   "ipuy-cats-free": "https://loot-link.com/s?kF2UgscT",
   "ipuy-telur-mega-free": "https://loot-link.com/s?kF2UgscT",
   "ipuy-pfa-sharks-free": "https://loot-link.com/s?kF2UgscT",
+  "ipuy-cte-ugc": "https://loot-link.com/s?kF2UgscT",
   "ipuy-masak": DEFAULT_FREE_LINK,
   "ipuy-cats": DEFAULT_FREE_LINK,
   "ipuy-telur-mega": DEFAULT_FREE_LINK,

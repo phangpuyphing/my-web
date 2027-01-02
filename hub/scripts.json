@@ -1609,6 +1609,57 @@
           "id": "103013562586146"
         }
       ]
+    },
+    {
+      "id": "ipuy-cte-ugc",
+      "name": "CTE Floors UGC - Auto Farm (Free)",
+      "game": "DON'T CLOSE THE ELEVATOR [ANOMALY]",
+      "gameUrl": "https://www.roblox.com/games/76598328332552",
+      "category": "Utility",
+      "version": "1.1.23",
+      "updated": "2027-01-02",
+      "description": "CTE Floors UGC: auto farm endless descent untuk push Day32 dengan Turbo Drive, result-skip, auto claim UGC saat stok terbaca aman (fail-closed), dan panel IPUY HUB standar v1.1.23.",
+      "image": "assets/thumbs/ipuy-cte-ugc.png?v=1",
+      "map": "assets/maps/ipuy-cte-ugc.svg?v=1",
+      "paid": false,
+      "tags": [
+        "cte",
+        "close the elevator",
+        "anomaly",
+        "floors ugc",
+        "auto farm",
+        "day32",
+        "ugc",
+        "free",
+        "mobile"
+      ],
+      "type": "ugc",
+      "features": [
+        "Auto farm endless descent (play 99 true) dengan Turbo Drive + result skip",
+        "Auto close/shut30 timing aman (profil aman / turbo)",
+        "Auto claim UGC target saat won + stok terbaca >= 50 (fail-closed)",
+        "Anti-AFK VirtualUser aktif otomatis",
+        "Tab Main/Log/Settings standar IPUY HUB v1.1.23 (log rapi, scroll manual, mobile aman)",
+        "Panel draggable, minimize, close, hotkey RightShift/Insert"
+      ],
+      "notes": [
+        "Script UGC: claim hanya jalan saat stok terbaca >= 50; stok nil/tidak terbaca atau < 50 = claim diblokir (fail-closed).",
+        "Stok tidak bisa dibaca langsung dari dalam Roblox; auto claim UGC membutuhkan getgenv().IPUY_CTE_STOCK terisi. Auto farm tetap jalan tanpa itu.",
+        "Jalankan setelah spawn di DON'T CLOSE THE ELEVATOR [ANOMALY] (placeId 76598328332552).",
+        "Skor Day32 dihitung server-side (+1 per descent); script mengotomasi input, bukan forge skor.",
+        "Gunakan akun uji; risiko kick/ban tetap ada di game UGC kompetitif."
+      ],
+      "ugcCount": 1,
+      "ugcLabel": "Target UGC",
+      "ugcItems": [
+        "Creepy Plush Bunny Hood"
+      ],
+      "ugcAssets": [
+        {
+          "name": "Creepy Plush Bunny Hood",
+          "id": 121778084790775
+        }
+      ]
     }
   ]
 }
